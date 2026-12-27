@@ -37,7 +37,7 @@ struct ReportSnapshotTests {
         try Data(recovered.utf8).write(to: newest)
         let refreshed = ReportFolder.readSnapshot(in: folder, managedFolder: folder)
         #expect(refreshed.report?.observedAt == refreshed.latest?.observedAt)
-        #expect(refreshed.report?.held.count == 0)
+        #expect(refreshed.report?.held.isEmpty == true)
     }
 
     @Test func prefersTheNewestObservationAndKeepsItDuringTheNextRun() throws {
