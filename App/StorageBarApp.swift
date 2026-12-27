@@ -1,36 +1,32 @@
-import AppKit
 import SwiftUI
 
 @main
 struct StorageBarApp: App {
+    @State private var preview = CleanupPreview()
+
     var body: some Scene {
-        let indicator = MenuBarIndicator(eligibleCount: 0)
+        let indicator = MenuBarIndicator(eligibleCount: preview.ready.count)
 
         MenuBarExtra {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("No storage report connected.")
-                    .foregroundStyle(.secondary)
-                Divider()
-                Button("Quit StorageBar", action: quit)
-                    .keyboardShortcut("q")
-            }
-            .padding(16)
-            .frame(minWidth: 235)
+            PreviewMenu(preview: preview)
         } label: {
             Image(systemName: MenuBarIndicator.symbol)
                 .overlay(alignment: .topTrailing) {
                     if indicator.showsBadge {
                         Circle()
+                            .fill(PrototypePalette.apricot)
                             .frame(width: 5, height: 5)
                             .accessibilityHidden(true)
                     }
                 }
                 .accessibilityLabel(indicator.accessibilityLabel)
         }
-        .menuBarExtraStyle(.window)
-    }
+        .menuBarExtraStyle(.menu)
 
-    private func quit() {
-        NSApplication.shared.terminate(nil)
+        Window("Review Cleanup", id: "cleanup") {
+            CleanupReview(preview: preview)
+        }
+        .defaultSize(width: 490, height: 420)
+        .defaultLaunchBehavior(.presented)
     }
 }
