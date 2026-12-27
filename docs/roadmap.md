@@ -9,6 +9,8 @@
 
 ## Next milestones
 
+[Native sample walkthrough and verification](fixture-ux-plan.md)
+
 [Remaining PR phases, definitions of done, and verification receipts](remaining-plan.md)
 
 - Coordinate manual and scheduled entry points through a shared scanner lock. [Scan Now phases and receipts](scan-now-plan.md).

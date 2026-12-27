@@ -8,7 +8,7 @@ struct CleanupItemRow: View {
         HStack {
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.name)
-                Text(context)
+                Text([context, estimate].compactMap { $0 }.joined(separator: " · "))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -16,7 +16,7 @@ struct CleanupItemRow: View {
             if preview.usesCaches(for: item) {
                 Button("Use Worktree", action: useWorktree)
             } else {
-                if !item.includes.isEmpty {
+                if preview.hasCaches(for: item) {
                     Button("Caches Only", action: useCaches)
                 }
                 Button(isIncluded ? "Skip" : "Include", action: toggle)
@@ -32,8 +32,14 @@ struct CleanupItemRow: View {
     private var context: String {
         if preview.usesCaches(for: item) { return "\(item.location) · Caches only" }
         if !isIncluded { return "\(item.location) · Skipped" }
-        if !item.includes.isEmpty { return "\(item.location) · Includes \(item.includes.count) caches" }
+        if preview.hasCaches(for: item) { return "\(item.location) · Includes \(item.includes.count) caches" }
         return item.location
+    }
+
+    private var estimate: String? {
+        guard !preview.usesCaches(for: item) else { return nil }
+        guard let size = item.gigabytes else { return "Size unknown" }
+        return "\(size.formatted(.number.precision(.fractionLength(1)))) GB"
     }
 
     private func toggle() { preview.toggle(item) }

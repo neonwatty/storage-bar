@@ -5,16 +5,10 @@ enum PreviewScenario: String, CaseIterable, Identifiable {
     case offline = "OrbStack offline"
     case changed = "Item changes"
     case alreadyRemoved = "Item already gone"
+    case failed = "Removal fails"
+    case interrupted = "Cleanup interrupted"
 
     var id: Self { self }
 
     var canReview: Bool { self != .stale && self != .offline }
-
-    var message: String {
-        switch self {
-        case .stale: "Run a new scan to review current items."
-        case .offline: "Open OrbStack, then scan again."
-        default: "Nothing to clean."
-        }
-    }
 }

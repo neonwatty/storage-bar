@@ -1,36 +1,31 @@
 import SwiftUI
 
 struct CleanupReceipt: View {
-    let preview: CleanupPreview
+    let receipt: SampleReceiptRecord
 
     var body: some View {
         Form {
-            if preview.receipt.isEmpty {
-                Text("No cleanup receipts yet")
-                    .foregroundStyle(.secondary)
-            } else {
-                Section("Cleanup Receipt") {
-                    Text(summary)
-                        .font(.headline)
-                    ForEach(preview.receipt) { result in
-                        CleanupOutcomeRow(result: result)
-                    }
+            Section("Cleanup Receipt") {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(receipt.summary)
+                        .font(.title2.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    Text(receipt.date.formatted(date: .abbreviated, time: .shortened))
+                        .foregroundStyle(.secondary)
+                }
+                LabeledContent("Space freed", value: "\(gigabytes(receipt.reclaimed)) GB")
+                LabeledContent("Available after cleanup", value: "\(gigabytes(receipt.availableAfter)) GB")
+            }
+            Section("Items") {
+                ForEach(receipt.results) { result in
+                    CleanupOutcomeRow(result: result, showStatus: true)
                 }
             }
         }
         .formStyle(.grouped)
     }
 
-    private var summary: String {
-        let removed = preview.receipt.count { $0.status == .removed }
-        let alreadyRemoved = preview.receipt.count { $0.status == .alreadyRemoved }
-        let held = preview.receipt.count - removed - alreadyRemoved
-        return [
-            removed > 0 ? "\(removed) removed" : nil,
-            held > 0 ? "\(held) held" : nil,
-            alreadyRemoved > 0 ? "\(alreadyRemoved) already removed" : nil
-        ]
-        .compactMap { $0 }
-        .joined(separator: " · ")
+    private func gigabytes(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(1)))
     }
 }

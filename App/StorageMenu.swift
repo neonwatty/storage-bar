@@ -5,16 +5,61 @@ struct StorageMenu: View {
     @Environment(\.openWindow) private var openWindow
     @Binding var showsSample: Bool
 
+    let fixtureOnly: Bool
     let reports: LiveStorageReports
     let preview: CleanupPreview
 
     var body: some View {
         if showsSample {
-            Text("Sample report")
-            Button("Review Cleanup…", action: openSampleReview)
-            Button("Sample History", action: openHistory)
-            Button("Show Daily Report", action: openReport)
+            sampleActions
         } else {
+            reportActions
+        }
+        Divider()
+        Menu("Sample Data") {
+            ForEach(PreviewScenario.allCases) { scenario in
+                Button(scenario.rawValue) { openSample(scenario) }
+            }
+        }
+        .disabled(preview.isBusy)
+        Button("Quit StorageBar", action: quit)
+            .keyboardShortcut("q")
+    }
+
+    private var sampleActions: some View {
+        Group {
+            Text("Sample Data · \(preview.availableGB.formatted(.number.precision(.fractionLength(1)))) GB available")
+            if let activity = preview.activity {
+                Text(activity.label)
+            } else if preview.rulesChanged {
+                Text("Rules changed")
+            } else if !preview.scenario.canReview {
+                Text(preview.scenario.rawValue)
+            } else {
+                Text("Scanned \(preview.scannedAt.formatted(date: .omitted, time: .shortened))")
+            }
+            Divider()
+            Button("Review Cleanup…") { showSamplePage(.review) }
+            Button("Scan Now") {
+                showSamplePage(.review)
+                Task { await preview.scan() }
+            }
+            .disabled(preview.isBusy)
+            Button("History…") { showSamplePage(.history) }
+            Button("Settings…") { showSamplePage(.settings) }
+                .keyboardShortcut(",")
+            if !fixtureOnly {
+                Divider()
+                Button("Show Daily Report") {
+                    showsSample = false
+                    showWindow()
+                }
+            }
+        }
+    }
+
+    private var reportActions: some View {
+        Group {
             if let freeBytes = reports.report?.disk?.freeBytes {
                 Text("\(freeBytes.formatted(.byteCount(style: .file))) available")
             }
@@ -36,19 +81,6 @@ struct StorageMenu: View {
                     .disabled(reports.isReading)
             }
         }
-        Divider()
-        Menu("Sample Data") {
-            ForEach(PreviewScenario.allCases) { scenario in
-                Button(scenario.rawValue) { openSample(scenario) }
-            }
-        }
-        Button("Quit StorageBar", action: quit)
-            .keyboardShortcut("q")
-    }
-
-    private func openReport() {
-        showsSample = false
-        showWindow()
     }
 
     private func openSample(_ scenario: PreviewScenario) {
@@ -57,13 +89,8 @@ struct StorageMenu: View {
         showWindow()
     }
 
-    private func openSampleReview() {
-        preview.showReview()
-        showWindow()
-    }
-
-    private func openHistory() {
-        preview.showReceipt()
+    private func showSamplePage(_ page: CleanupPreview.Page) {
+        preview.show(page)
         showWindow()
     }
 

@@ -11,6 +11,4 @@ enum PrototypePalette {
             }
         }
     )
-
-    static let apricot = Color(nsColor: .systemOrange)
 }

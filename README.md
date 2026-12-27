@@ -13,7 +13,13 @@ open .build/release/Build/Products/Release/StorageBar.app
 
 Click **Choose Report Folder…** and select the folder where the daily scanner saves its dated JSON reports. StorageBar remembers the folder with read-only access. It checks for fresh reports while open, and **Reload** reads the folder on demand. With the managed daily folder selected, **Scan Now** runs the installed report-only planner and publishes a separate manual snapshot. If part of the scan fails, the last complete report remains visible with the scan issues.
 
-The daily report is read-only in the app. Use **Sample Data** in the menu bar to try selection, cleanup, and receipts with fixtures.
+The daily report is read-only in the app. Use **Sample Data** in the menu bar to try scanning, cleanup, receipts, and settings with fixtures. To open an isolated sample session directly, run:
+
+```sh
+open -n .build/release/Build/Products/Release/StorageBar.app --args --sample
+```
+
+Use the **Sample Data** picker to start a scenario. Each scenario resets the sample inventory and history. Sample rule and schedule edits last for the session.
 
 ## Development
 

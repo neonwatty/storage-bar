@@ -4,6 +4,8 @@
 
 **Current checkpoint.** Quick Review and read-only scanning are built. The owner Mac's Release app completed Scan Now with all three configured Git repositories and zero inventory issues. [Scan Now receipt](scan-now-plan.md#phase-2--connect-the-native-scan-now-action).
 
+The [native sample walkthrough](fixture-ux-plan.md) lets the owner review the full experience before proceeding with live integration.
+
 Each phase is a PR-sized change. Record the exact revision, PR, expected and actual verification, reviewer and CI status, and next action in its receipt. Run `make check` for StorageBar changes and `npm run check` in Engineering Managers when scanner code changes. Test on fixtures first and record real-machine evidence privately. First live writes and changes to a live installation require owner authorization.
 
 ## Phase 1 — Land the read-only baseline

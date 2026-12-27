@@ -5,38 +5,26 @@ struct CleanupDetailRows: View {
     let preview: CleanupPreview
 
     var body: some View {
-        switch detail {
-        case .selection:
-            Section("Ready") {
-                readyRows(preview.rows)
-            }
-        case .held:
-            Section("Held") {
-                heldRows(preview.held)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func readyRows(_ items: [CleanupItem]) -> some View {
-        if items.isEmpty {
-            Text("Nothing ready to clean")
-                .foregroundStyle(.secondary)
-        } else {
-            ForEach(items) { item in
-                CleanupItemRow(item: item, preview: preview)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func heldRows(_ items: [CleanupOutcome]) -> some View {
-        if items.isEmpty {
-            Text("No held items")
-                .foregroundStyle(.secondary)
-        } else {
-            ForEach(items) { item in
-                CleanupOutcomeRow(result: item)
+        ForEach(CleanupItem.Kind.allCases, id: \.self) { kind in
+            switch detail {
+            case .selection:
+                let items = preview.rows.filter { $0.kind == kind }
+                if !items.isEmpty {
+                    Section(kind.title) {
+                        ForEach(items) { item in
+                            CleanupItemRow(item: item, preview: preview)
+                        }
+                    }
+                }
+            case .held:
+                let items = preview.held.filter { $0.item.kind == kind }
+                if !items.isEmpty {
+                    Section(kind.title) {
+                        ForEach(items) { result in
+                            CleanupOutcomeRow(result: result)
+                        }
+                    }
+                }
             }
         }
     }
