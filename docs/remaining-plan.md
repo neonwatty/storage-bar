@@ -16,6 +16,21 @@ The owner Mac also completed a live, read-only Scan Now with all three configure
 
 Keep **Sample Data** available for the walkthrough and regression checks. Simulated actions stay in the sample session. A live report can show eligible candidates for inspection. Only items with enabled adapters on a usable report can enter an approved batch. Stale or incomplete scans keep the last complete report available for inspection and offer a way to refresh it.
 
+## Idle-time policy
+
+The scanner owns the idle calculation. Measure elapsed time from validated source timestamps at the scan or recheck instant. A day is 24 elapsed hours. Reaching the exact minimum satisfies the age rule. Missing, invalid, future, or incomplete timing evidence holds the item. Other safety rules still apply.
+
+| Resource | Current effective minimum | Clock starts from |
+| --- | --- | --- |
+| Generated caches and dependencies | 7 days for known completed or failed automation. 14 days for human or unattributed activity. | Latest observed checkout activity, including file, Git, build, and known chat or job timestamps. Current use can hold the checkout independently of age. |
+| Linked worktrees | 7 days on the installed pilot. The scanner's unconfigured default is 30 days. | Latest observed worktree activity from the same evidence. A contained cache that is held can still hold the whole worktree. |
+| Stopped Docker containers | 7 days. | The current container's most recent Docker `State.FinishedAt` on the same engine. Restarting and stopping again starts a new interval. |
+| Docker images | 30 days for read-only review. | First observation in an uninterrupted run of same-engine observations with zero container references. A stopped container still references its image. A missing or broken history, a new reference, or an engine change restarts the evidence window. |
+
+**Audit receipt.** The scanner modules used by both installed entry points matched a rebuild at `21b5163`. Both entry points apply the same machine override. The latest manual and dated reports both show seven days for worktrees. An older dated report shows why a report must retain the effective policy in force at its scan. The audit ran 28 passing maintenance fixture tests from that revision. A targeted test against the installed module reproduced one gap. Docker sub-millisecond stop timestamps are truncated, so a container stopped one nanosecond inside the limit can qualify early. Phase 7 must fix and retest that boundary before enabling live container removal. The existing interactive cache apply command also reloads the base config while the scans use the machine-adjusted config. Phase 5 must verify that the app uses one effective policy through scan and recheck. The fixture UI uses preset ages and shows a sample image threshold.
+
+For each adapter, test immediately below, exactly at, and immediately above the minimum with a fixed clock. Cover changed or missing activity and actual source precision. Use the same effective thresholds and source semantics in Scan Now, the daily scan, approval, and final recheck. Display elapsed age and next eligibility from scanner data when supported. For images, describe the age as observed unreferenced time.
+
 ## Autonomous run
 
 **Run state.** Planned. The approved fixture UX is the starting point. Implementation starts when the owner authorizes a run. Start at Phase 1. Record the approved stop point and repository actions in the private run record using the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md).
@@ -82,21 +97,21 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 **Work checklist**
 
 - [ ] Align the report window with the fixture hierarchy and wording. Label report candidates according to their current action availability.
-- [ ] Update the visible and accessible Held count from the same report snapshot.
+- [ ] Update the on-screen Held count when a newer complete report is loaded.
 - [ ] Put the read-only baseline through independent review and required CI at the current PR head.
 
 **Definition of done**
 
-- [ ] Quick Review opens with the correct available space, scan status, and counts. Visible and accessible Held counts agree after a reload.
+- [ ] Quick Review opens with the correct available space, scan status, and counts. The on-screen Held count matches the report after a reload.
 - [ ] A complete report replaces the previous snapshot. An incomplete scan shows its status and retains the last complete report for inspection.
 - [ ] Sample Data still reproduces the approved walkthrough. The read-only report path offers Scan Now, reload, and inspection.
 
 **Verification**
 
-- [ ] Run `make check`. In a Release build, walk through Ready, Held, empty, stale, and incomplete reports. Switch between two reports with different Held totals and compare the visible count with the accessibility value. Verify that Scan Now recovers from an incomplete scan when a complete snapshot arrives.
+- [ ] Run `make check`. In a Release build, walk through Ready, Held, empty, stale, and incomplete reports. Switch between two reports with different Held totals and check that the visible count follows the displayed report. Verify that Scan Now recovers from an incomplete scan when a complete snapshot arrives.
 - [ ] Launch with `--sample`. Confirm the fixture badge still appears for Ready and clears for an out-of-date scan. Repeat the existing read-only Scan Now check against an authorized report folder.
 
-**Receipt.** Live read-only Scan Now verified at `a6a58fa`; the sample walkthrough and visual badge verified at `4ddb15a`. Report layout, accessible Held refresh, independent PR review, and hosted CI are pending. [Live verification](scan-now-plan.md#phase-2--connect-the-native-scan-now-action).
+**Receipt.** Live read-only Scan Now verified at `a6a58fa`; the sample walkthrough and visual badge verified at `4ddb15a`. Report layout, on-screen Held refresh, independent PR review, and hosted CI are pending. [Live verification](scan-now-plan.md#phase-2--connect-the-native-scan-now-action).
 
 ## Phase 2 — Coordinate manual and scheduled scans
 
@@ -112,7 +127,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 **Work checklist**
 
 - [ ] Route both entry points through the same per-user inventory lock.
-- [ ] Specify what each entry point publishes when it waits for the other. Preserve the dated report, history input, and scheduled cadence.
+- [ ] Specify what each entry point publishes when it waits for the other. Preserve the dated report, history input, and scheduled cadence. Verify both load the same effective thresholds, including the installed seven-day worktree override.
 - [ ] Verify both installation versions and record the rollout and recovery steps.
 
 **Definition of done**
@@ -123,7 +138,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 **Verification**
 
 - [ ] Run `npm run check` in Engineering Managers. Start manual and daily fixture runs in both orders and inspect the recorded start and finish order. Interrupt a lock owner and verify the next request can complete.
-- [ ] Run `make check`, then verify normal Scan Now and daily report discovery against the coordinated scanner. Record archive and schedule checks after an authorized installation.
+- [ ] Run `make check`, then feed identical inputs and a fixed clock to both entry points and compare effective thresholds, activity timestamps, and decisions. Verify normal Scan Now and dated report discovery. Record archive and schedule checks after an authorized installation.
 
 **Receipt.** Planned. The existing manual lock and independent scheduled job are verified. The shared lock and live rollout are pending.
 
@@ -167,7 +182,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **Work checklist**
 
-- [ ] Recheck immediately before each action. Keep execution bound to the target identity and approved operation.
+- [ ] Recheck immediately before each action with the approved policy and fresh activity. Keep execution bound to the target identity and approved operation. Hold an item if a policy change invalidated its approval.
 - [ ] Persist the batch and per-target attempts. Record removed, held, already gone, failed, not run, and unverified outcomes. Record the reason when cancellation or interruption leaves items not run.
 - [ ] Connect the existing progress, receipt, and History views to actual fixture execution. Keep estimated cleanup size and timestamped free-space observations separate.
 
@@ -206,7 +221,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **Verification**
 
-- [ ] Run `make check` and the scanner checks for any adapter changes. On fixtures, re-create a cache at the same path between review and execution and verify the replacement survives. Verify a symlink, tracked content, and an active checkout each hold the item.
+- [ ] Run `make check` and the scanner checks for any adapter changes. Test both cache activity classes at their boundaries with newer source, build, or chat activity. Verify that a policy change invalidates the old batch. Re-create a cache at the same path between review and execution and verify the replacement survives. Verify a symlink, tracked content, and an active checkout each hold the item.
 - [ ] Under the owner's approved pilot scope, remove one small eligible cache. Inspect the exact target before and after, then confirm that the receipt and next report agree.
 
 **Receipt.** Planned. Live approval and pilot evidence are pending.
@@ -224,7 +239,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **Work checklist**
 
-- [ ] Use seven idle days as the initial qualification threshold. Recheck Git registration, worktree identity, published state, changes, and activity independently of age.
+- [ ] Preserve the installed seven-day idle threshold. Recheck Git registration, worktree identity, published state, changes, and activity independently of age. Retain the holds that can apply to contained caches.
 - [ ] Verify that the approved path and Git registration are gone and that the branch is still available.
 
 **Definition of done**
@@ -251,7 +266,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **Work checklist**
 
-- [ ] Check the exact container ID, stopped state, age, and planner eligibility on the same engine.
+- [ ] Check the exact container ID, exited state, planner eligibility, and elapsed time since its latest `State.FinishedAt` on the same engine. Preserve stop-time precision or round the stop time forward so a resource cannot qualify before the boundary.
 - [ ] Verify the ID is absent from that engine after the operation.
 
 **Definition of done**
@@ -261,9 +276,9 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **Verification**
 
-- [ ] Run the app and scanner checks. On an isolated test engine, approve two stopped fixtures, restart one before execution, and confirm only the eligible fixture is gone. Repeat with a wrong engine and a mounted fixture, then compare direct inventory with the receipt.
+- [ ] Run the app and scanner checks. Test a Docker timestamp just inside the threshold with nanosecond precision, the exact threshold, a future timestamp, and a missing timestamp. Only the exact threshold qualifies among these cases. On an isolated engine restart one of two approved stopped fixtures and confirm the other is the only removal. Check a wrong engine and a mounted fixture.
 
-**Receipt.** Planned. Isolated engine fixtures and owner-approved pilot targets are pending.
+**Receipt.** Existing fixture checks passed at millisecond precision. The installed sub-millisecond boundary failure is reproduced. The precision fix, isolated engine verification, and owner-approved pilot are pending.
 
 ## Phase 8 — Prove Docker image eligibility
 
@@ -287,7 +302,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **Verification**
 
-- [ ] Run the scanner checks with dated fixtures on either side of the configured boundary. Add and remove references, change the engine identity, introduce a gap, and verify each eligibility transition in the report. Open that report in the app and verify the reason is visible.
+- [ ] Run the scanner checks one tick before, at, and after the 30-day review boundary. Confirm a single observation, a stopped-container reference, an engine change, and a broken history cannot inherit earlier time. Open the report in the app and verify the reason is visible.
 
 **Receipt.** Planned. Existing disk and history observations are inputs. Actionable image eligibility proof is pending.
 
@@ -331,7 +346,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **Work checklist**
 
-- [ ] Display effective policy, supported item protections, and editable thresholds with validation.
+- [ ] Display effective policy, supported item protections, and editable thresholds with the planner’s validation. Surface the cache activity classes and the worktree threshold constraint. Preserve the installed seven-day worktree value when consolidating the machine override into the settings source. Expose image timing as adjustable only once the planner supports changing it.
 - [ ] Show **Scan to apply rules** after an edit and offer **Scan Now**. Invalidate affected approvals when the effective policy changes.
 
 **Definition of done**
@@ -340,7 +355,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **Verification**
 
-- [ ] Run the app and scanner checks. Change a threshold and a protection in fixtures and compare eligibility before and after a rescan. Try an invalid threshold and a policy change during review.
+- [ ] Run the app and scanner checks. Change a threshold and a protection in fixtures, then compare the effective policy and eligibility after both a manual and a dated scan. Verify that final recheck uses those same values. Try a cache threshold below the planner minimum, a worktree threshold below its required floor, and a policy change during review.
 
 **Receipt.** Flagging a rule edit and moving an item to Held after a rescan passed in Sample Data at `4ddb15a`. Connecting and validating durable planner policy is pending.
 
