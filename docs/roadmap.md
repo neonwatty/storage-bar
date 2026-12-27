@@ -13,4 +13,4 @@ The live app can read dated reports and run a read-only Scan Now. The daily scan
 - Enable cache, worktree, and Docker adapters in stages. Require owner approval for the first live trial of each.
 - Connect the existing Settings layout to policy and scheduling. Give CLI callers the same review and approval workflow.
 
-[Remaining PR phases, definitions of done, and verification receipts](remaining-plan.md) · [Test guide](testing.md)
+[Autonomous run, living PR checklists, and verification receipts](remaining-plan.md#autonomous-run) · [Test guide](testing.md)

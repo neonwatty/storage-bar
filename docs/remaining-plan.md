@@ -16,15 +16,68 @@ The owner Mac also completed a live, read-only Scan Now with all three configure
 
 Keep **Sample Data** available for the walkthrough and regression checks. Simulated actions stay in the sample session. A live report can show eligible candidates for inspection. Only items with enabled adapters on a usable report can enter an approved batch. Stale or incomplete scans keep the last complete report available for inspection and offer a way to refresh it.
 
-## Delivery gates
+## Autonomous run
 
-Each phase is a PR-sized change. Record the exact revision, PR, expected and actual verification, reviewer and CI status, and next action in its receipt. Run `make check` for StorageBar changes and `npm run check` in Engineering Managers when scanner code changes. Preserve the fixture walkthrough as each live capability lands. Keep real-machine evidence private.
+**Run state.** Planned. The approved fixture UX is the starting point. Implementation starts when the owner authorizes a run. Start at Phase 1. Record the approved stop point and repository actions in the private run record using the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md).
 
-Phase 4 requires an exact-build fixture run on an authorized second Mac before any app-driven live cleanup. Each first live adapter trial requires separate owner authorization for its exact targets. Changes to a live installation require authorization.
+### Start or resume
+
+- [ ] Record the owner's decision and link, covered phases and repos, permitted external effects, and stop point. Separate repository delivery, test-machine access, installation changes, and cleanup authority.
+- [ ] Check the worktree, changes already in progress, current branch, base and head revisions, and required tools. Use the pinned tools and recorded toolchain versions for each repo. Preserve unrelated changes.
+- [ ] For authorized PR delivery, verify the destination, base branch, access, required checks, and review rules. StorageBar targets `main`; scanner work follows Engineering Managers' managed-repo rules. Keep changes in the repo that owns the behavior.
+- [ ] Establish the recovery point and verify the fixtures are disposable and isolated from live report folders, Git roots, Docker engines, and schedules.
+- [ ] On resume, check the last receipt against current Git, CI, the build under test, the installed state if applicable, and any unfinished effects. Refresh only the evidence invalidated by a change. Reconcile an uncertain outcome before retrying it.
+
+### Checklist for every PR
+
+Copy this checklist into the phase receipt when a PR starts. Each phase below has its own work checklist, definition of done, failure cases, and receipt. When a phase needs both repos, keep separate provider and client PRs and receipts under that phase. A client PR can use a synthetic provider contract while the provider is under review. Delivery still follows dependency order.
+
+- [ ] Record one deliverable, its dependencies, and which phase acceptance checks this PR owns. Name the recovery point and any external action it needs.
+- [ ] Implement and verify the normal workflow and strongest relevant failure on fixtures. Keep the app usable at the phase boundary and rerun the affected sample walkthrough.
+- [ ] Run `make check` for StorageBar or `npm run check` for Engineering Managers. Run both when the interface changes. Record commands, expected and observed results, and the exact revision.
+- [ ] Get independent review. Resolve material findings, then confirm required CI on the exact PR head. Repeat verification affected by later changes.
+- [ ] Check the PR diff and included commits for unrelated changes and private evidence before publishing. Push, open, or merge within the recorded repository authorization. Record the PR and confirm its resulting state. A PR with local proof and pending review or CI stays open in the checklist.
+- [ ] Record each authorized test installation or live check separately. Leave an explicit next action and any outstanding gate. Close the phase only after its definition of done and applicable gates are proven.
+
+Use `Pending`, `In progress`, `Blocked`, or `Done` for each active PR. Each receipt records the repo, base, tested head, PR, expected and observed results, review and CI on that head, evidence references, recovery point, and next action with an owner. Keep machine identifiers, live reports, paths, object IDs, and approval details in the private record.
+
+### PR receipt template
+
+```markdown
+#### Phase <N> · <repo and PR>
+
+- **State** Pending
+- **Base and tested head** <refs and commit SHA>
+- **Dependency and recovery point** <last verified commit or installation state>
+- **Verification** <command or walkthrough, expected result, observed result, evidence>
+- **Independent review and CI** <review reference, required checks, exact head>
+- **Authorized external effects** <verified result and safe private receipt reference, if applicable>
+- **Blocker and next action** <specific gate or remaining step, owner>
+```
+
+### When the run can continue
+
+Routine code, tests, disposable fixture operations, and in-scope fixes can proceed within the authorized run. Complete the safe portion of a phase before pausing at a gate. If a gate is waiting, continue only independent work inside the approved scope. Keep the blocked effect and its dependent delivery unchecked.
+
+| Gate | Required evidence or authorization |
+| --- | --- |
+| Repository delivery | Recorded scope for the destination and allowed repository actions. Independent review and required CI on the exact head before an authorized merge. |
+| Changes to a live installation | Owner approval for the named installation and effect. Record current state and the way back before applying changes. Includes scanner rollout, live policy, and editing the existing daily job. |
+| Second Mac before app-driven live cleanup | Permission to use the specific test machine and run the exact reviewed build. Prove Phase 4 on disposable fixtures and verify the result independently. |
+| First live cache, worktree, container, and image trials | Fresh read-only preview, separate explicit owner approval of the exact targets and effects for each adapter, immediate per-target recheck, and a verification receipt. |
+| Changed or uncertain state | Hold the affected target. Preserve verified outcomes and reconcile ambiguous effects before retrying. Get fresh approval if the target or effect changed, or if the prior approval was consumed. |
+
+Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Approval is bound to one batch. Use exact-target operations and leave broad prune, forced removal, and automatic cleanup outside this run. If a live change fails, stop that effect and use the recorded recovery path within its authorization. Preserve existing receipts. A code rollback does not restore removed data.
 
 ## Phase 1 — Land the report-backed review
 
 **Scope and dependencies.** Bring the approved review layout to the read-only report path and land it with the existing Scan Now support. Use the same status and detail patterns as Sample Data.
+
+**PR checklist**
+
+- [ ] StorageBar PR 1 brings the approved hierarchy to the report window and proves the Held count with refreshed snapshots.
+
+**Autonomous boundary.** Local and synthetic report verification can run inside the approved scope. A live read-only recheck uses only an authorized report folder.
 
 **Work checklist**
 
@@ -49,6 +102,13 @@ Phase 4 requires an exact-build fixture run on an authorized second Mac before a
 
 **Scope and dependencies.** Use the scanner as the shared lock owner. This is the remaining scanner phase in the [Scan Now plan](scan-now-plan.md#phase-3--serialize-manual-and-scheduled-scans). Make the scanner change through Engineering Managers, then verify it against StorageBar's existing request and report contract.
 
+**PR checklist**
+
+- [ ] Engineering Managers PR 2 owns the shared scanner lock and proves both launch orders and recovery.
+- [ ] StorageBar PR 2b is needed only if the request or report contract changes. Otherwise record app compatibility against the scanner PR.
+
+**Autonomous boundary.** Fixture concurrency and compatibility can proceed before rollout. An installed-scanner rollout requires authorization and a saved recovery point. Verify the existing morning job and archive after rollout.
+
 **Work checklist**
 
 - [ ] Route both entry points through the same per-user inventory lock.
@@ -71,6 +131,12 @@ Phase 4 requires an exact-build fixture run on an authorized second Mac before a
 
 **Scope and dependencies.** Attach the approved selection controls to the report planner and validate the exact-batch approval with synthetic reports and an approval-only test executor. Live reports remain inspectable until an execution adapter is enabled.
 
+**PR checklist**
+
+- [ ] StorageBar PR 3 connects selection to the approval-only fixture executor. Record the exact selection and replay checks.
+
+**Autonomous boundary.** Synthetic reports and an approval test executor are the full scope of this phase. Live report approval remains unavailable.
+
 **Work checklist**
 
 - [ ] Freeze the report, effective policy, and ordered targets at approval. Record each target's stable identity and action.
@@ -91,6 +157,13 @@ Phase 4 requires an exact-build fixture run on an authorized second Mac before a
 ## Phase 4 — Prove execution and receipts on disposable fixtures
 
 **Scope and dependencies.** Consume the approved batch from Phase 3. Use the planner for rechecks, an isolated cache fixture for execution, and an independent check for the result.
+
+**PR checklist**
+
+- [ ] StorageBar PR 4 connects the fixture runner, independent verification, durable receipts, and History.
+- [ ] If a scanner contract change is required, land its own Engineering Managers PR first and assign separate evidence.
+
+**Autonomous boundary.** Local fixture runs come first. Gate completion on the exact reviewed build running on an authorized second Mac with disposable data. Dependent live cleanup stays gated until the receipt is recorded.
 
 **Work checklist**
 
@@ -114,6 +187,13 @@ Phase 4 requires an exact-build fixture run on an authorized second Mac before a
 
 **Scope and dependencies.** Use the verified batch and receipt flow with the existing planner's generated-output rules. Finish Phase 4 before piloting live removal.
 
+**PR checklist**
+
+- [ ] If the generated-output adapter needs a scanner change, capture its exact-path contract in an Engineering Managers PR.
+- [ ] StorageBar PR 5 connects the cache action to review and receipts and proves it on disposable directory fixtures.
+
+**Autonomous boundary.** Keep live execution disabled through fixture verification. After Phase 4 passes, present one small cache target and obtain exact approval for the first pilot.
+
 **Work checklist**
 
 - [ ] Enable the live **Clean N items** control for eligible generated output under configured roots once the cache adapter can recheck and verify it.
@@ -135,6 +215,13 @@ Phase 4 requires an exact-build fixture run on an authorized second Mac before a
 
 **Scope and dependencies.** Reuse the approved-batch and receipt flow. Target individual registered worktrees through Git and keep primary, protected, and tool-managed checkouts held under planner policy.
 
+**PR checklist**
+
+- [ ] Engineering Managers PR 6a owns the registered-worktree policy and exact Git removal and verification.
+- [ ] StorageBar PR 6b binds the planner action and Caches Only choice to approval and History.
+
+**Autonomous boundary.** Use disposable Git repositories through verification. The first live checkout needs its own approval. The approved action removes only the registered checkout and its covered generated files. Preserve the branch.
+
 **Work checklist**
 
 - [ ] Use seven idle days as the initial qualification threshold. Recheck Git registration, worktree identity, published state, changes, and activity independently of age.
@@ -154,6 +241,13 @@ Phase 4 requires an exact-build fixture run on an authorized second Mac before a
 ## Phase 7 — Add stopped-container cleanup
 
 **Scope and dependencies.** Apply the verified batch flow to individually approved disposable containers on the identified OrbStack engine.
+
+**PR checklist**
+
+- [ ] Engineering Managers PR 7a owns the stopped-container adapter and same-engine verification.
+- [ ] StorageBar PR 7b connects the verified adapter to Review and History.
+
+**Autonomous boundary.** Run fixtures on an isolated test engine. The first live pilot names only the approved container IDs and engine. Volumes and running containers stay outside scope.
 
 **Work checklist**
 
@@ -175,6 +269,13 @@ Phase 4 requires an exact-build fixture run on an authorized second Mac before a
 
 **Scope and dependencies.** Use durable daily observations from the same engine and the planner's effective image policy. Publish eligible and held entries through the read-only report.
 
+**PR checklist**
+
+- [ ] Engineering Managers PR 8a owns dated same-engine image observations and policy proof.
+- [ ] Use StorageBar PR 8b only if the app needs a change to display the reason or unknown size.
+
+**Autonomous boundary.** Use replayed reports for policy decisions. Any authorized observation on a live engine is read-only. Image removal remains gated on Phase 9.
+
 **Work checklist**
 
 - [ ] Record stable image identity, first qualifying observation, references, and continuity gaps.
@@ -193,6 +294,13 @@ Phase 4 requires an exact-build fixture run on an authorized second Mac before a
 ## Phase 9 — Add verified image cleanup
 
 **Scope and dependencies.** Use proven Phase 8 entries. Bind each approval to the current engine, exact image identity, and agreed tag effects.
+
+**PR checklist**
+
+- [ ] Engineering Managers PR 9a owns image identity, tag and reference rechecks, and independent inspection.
+- [ ] StorageBar PR 9b connects eligible image actions with the established batch and receipt flow.
+
+**Autonomous boundary.** Require Phase 8 evidence and isolated-engine verification before presenting exact IDs and tag effects for the first live trial.
 
 **Work checklist**
 
@@ -214,6 +322,13 @@ Phase 4 requires an exact-build fixture run on an authorized second Mac before a
 
 **Scope and dependencies.** Wire the fixture Settings layout to the planner's effective rules. Use the same policy interface for built-in thresholds and supported protections.
 
+**PR checklist**
+
+- [ ] Engineering Managers PR 10a owns the effective-policy interface, validation, and versioning if the existing interface needs changes.
+- [ ] StorageBar PR 10b wires the approved Settings layout to policy, rescan, and affected approvals.
+
+**Autonomous boundary.** Use a fixture policy store for writes and recovery tests. Changing the installed policy requires authorization for the named settings and a record of the previous values.
+
 **Work checklist**
 
 - [ ] Display effective policy, supported item protections, and editable thresholds with validation.
@@ -233,6 +348,13 @@ Phase 4 requires an exact-build fixture run on an authorized second Mac before a
 
 **Scope and dependencies.** Edit the existing daily job through a supported scheduler interface after the shared lock is deployed.
 
+**PR checklist**
+
+- [ ] Engineering Managers PR 11a owns the scheduler interface and rollback behavior if the existing interface needs changes.
+- [ ] StorageBar PR 11b wires the existing controls to the job preview and verified scheduler state.
+
+**Autonomous boundary.** Prove edits on an isolated test installation. Leave the installed morning job running until a live schedule change is authorized. Update only the existing job and verify the resulting trigger.
+
 **Work checklist**
 
 - [ ] Wire **Scan daily**, **Time**, and **Next scan** to the installed job. Show the effective timezone and last successful scan.
@@ -251,6 +373,13 @@ Phase 4 requires an exact-build fixture run on an authorized second Mac before a
 ## Phase 12 — Share the workflow with CLI callers
 
 **Scope and dependencies.** Use the existing planner commands and the approved-batch contract. Cover each adapter as it becomes available for app cleanup.
+
+**PR checklist**
+
+- [ ] Engineering Managers PR 12a exposes structured CLI status, proposal, and receipt actions through the shared approval service.
+- [ ] Use StorageBar PR 12b if app changes are required for shared approval or receipt parity.
+
+**Autonomous boundary.** Test simultaneous app and CLI use with fixtures. Scheduled or agent-driven execution still requires a fresh, exact owner-approved batch.
 
 **Work checklist**
 
