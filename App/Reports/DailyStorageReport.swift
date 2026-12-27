@@ -1,0 +1,76 @@
+import Foundation
+
+struct DailyStorageReport: Decodable, Sendable {
+    struct Volume: Decodable, Sendable {
+        let freeBytes: Int64
+    }
+
+    struct Activity: Decodable, Sendable {
+        let available: Bool
+    }
+
+    let schemaVersion: Int
+    let mode: String
+    let observedAt: Date
+    let disk: Volume
+    let activity: Activity
+    let issues: [String]
+    let entries: [ReportEntry]
+
+    var complete: Bool { issues.isEmpty && activity.available }
+
+    var ready: [ReportEntry] {
+        let candidates = entries.filter(\.canRemove)
+        let worktrees = candidates.filter { $0.kind == .worktree && $0.target.hasPrefix("/") }
+        return candidates.filter { candidate in
+            guard candidate.kind == .cache else { return true }
+            return !worktrees.contains { candidate.target.hasPrefix($0.target + "/") }
+        }
+    }
+
+    var held: [ReportEntry] { entries.filter { !$0.canRemove } }
+
+    var scope: String {
+        let counts = Dictionary(grouping: ready, by: \.kind).mapValues(\.count)
+        return CleanupItem.Kind.allCases.compactMap { kind in
+            counts[kind].map(kind.countLabel(_:))
+        }
+        .joined(separator: " · ")
+    }
+
+    var estimate: String {
+        let rows = ready
+        let sizes = rows.compactMap(\.estimatedBytes).filter { $0 >= 0 }
+        let unknown = rows.count - sizes.count
+        let total = sizes.reduce(0.0) { $0 + Double($1) / 1_000_000_000 }
+        let amount = total.formatted(.number.precision(.fractionLength(1)))
+        return [
+            sizes.isEmpty ? nil : "≈\(amount) GB estimated",
+            unknown == 0 ? nil : "\(unknown) unknown"
+        ]
+        .compactMap { $0 }
+        .joined(separator: " · ")
+    }
+
+    func isFresh(at now: Date) -> Bool {
+        let age = now.timeIntervalSince(observedAt)
+        return age >= 0 && age <= 86_400
+    }
+
+    static func decode(_ data: Data) throws -> Self {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let value = try decoder.singleValueContainer().decode(String.self)
+            do {
+                return try Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(value)
+            } catch {
+                return try Date.ISO8601FormatStyle().parse(value)
+            }
+        }
+        let report = try decoder.decode(Self.self, from: data)
+        guard report.mode == "plan", report.schemaVersion == 2, report.disk.freeBytes >= 0 else {
+            throw ReportReadError.unsupported
+        }
+        return report
+    }
+}

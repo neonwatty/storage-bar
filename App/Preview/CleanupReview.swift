@@ -1,31 +1,15 @@
 import SwiftUI
 
 struct CleanupReview: View {
-    @State private var layout = ReviewLayout.quick
-    @State private var tab = CleanupDetail.selection
-
     let preview: CleanupPreview
+    let showDailyReport: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Picker("Layout", selection: $layout) {
-                    ForEach(ReviewLayout.allCases) { option in
-                        Text(option.rawValue).tag(option)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                Spacer(minLength: 10)
-                Button("Reset Sample", action: reset)
-            }
-            .controlSize(.small)
-            .padding(12)
-            Divider()
             if preview.showsReceipt {
                 CleanupReceipt(preview: preview)
             } else if preview.scenario.canReview {
-                review
+                QuickCleanupReview(preview: preview)
             } else {
                 ContentUnavailableView(
                     preview.scenario.rawValue, systemImage: "exclamationmark.circle",
@@ -34,9 +18,8 @@ struct CleanupReview: View {
             Divider()
             footer
         }
-        .frame(minWidth: 465, minHeight: 370)
+        .frame(minWidth: 465, minHeight: 345)
         .tint(PrototypePalette.plum)
-        .onChange(of: layout) { preview.showReview() }
     }
 
     private var footer: some View {
@@ -44,14 +27,11 @@ struct CleanupReview: View {
             Text("Sample data")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            Button("Daily Report", action: showDailyReport)
             Spacer()
             if preview.showsReceipt {
                 Button("Done", action: preview.showReview)
                     .keyboardShortcut(.defaultAction)
-            } else if layout == .tabs && tab == .held {
-                if !preview.ready.isEmpty {
-                    Button("Review Ready", action: showReadyTab)
-                }
             } else {
                 if preview.included.count < preview.ready.count {
                     Button("Include All", action: preview.includeAll)
@@ -64,25 +44,9 @@ struct CleanupReview: View {
         .padding(16)
     }
 
-    @ViewBuilder
-    private var review: some View {
-        switch layout {
-        case .quick: QuickCleanupReview(preview: preview)
-        case .tabs: TabbedCleanupReview(detail: $tab, preview: preview)
-        case .categories: CategoryCleanupReview(preview: preview)
-        }
-    }
-
     private var cleanLabel: String {
         let count = preview.included.count
         if count == 0 { return "Clean" }
         return count == 1 ? "Clean 1 item" : "Clean \(count) items"
-    }
-
-    private func showReadyTab() { tab = .selection }
-
-    private func reset() {
-        showReadyTab()
-        preview.select(.ready)
     }
 }

@@ -26,6 +26,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: me.neonwatty.storagebar
         ENABLE_HARDENED_RUNTIME: YES
         ENABLE_APP_SANDBOX: YES
+        CODE_SIGN_ENTITLEMENTS: StorageBar.entitlements
   StorageBarTests:
     type: bundle.unit-test
     platform: macOS

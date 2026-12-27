@@ -2,16 +2,18 @@
 
 StorageBar is a native macOS menu bar utility for reviewing cleanup opportunities across build caches, Git worktrees, and Docker containers and images.
 
-The native prototype uses sample data to show the menu bar menu, cleanup review, and receipt. It makes no changes to storage. [The roadmap](docs/roadmap.md) describes the live integration.
+The first draft uses Quick Review and reads the latest completed daily report from a folder you choose. [The roadmap](docs/roadmap.md) describes the live cleanup integration.
 
-## Run the prototype
+## Run the app
 
 ```sh
-make test
-open .build/debug/Build/Products/Debug/StorageBar.app
+make release
+open .build/release/Build/Products/Release/StorageBar.app
 ```
 
-Open **Review Cleanup…** from the drive icon. Switch between **Quick Review**, **Ready / Held**, and **Categories** at the top of the window. The same selection carries across layouts. Click **Clean** to try the simulated batch or **Reset Sample** to run it again. Use **Preview State** in the menu to try an empty, stale, or changed report.
+Click **Choose Report Folder…** and select the folder where the daily scanner saves its dated JSON reports. StorageBar remembers the folder with read-only access. It checks for fresh reports while open, and **Reload** reads the folder on demand.
+
+The daily report is read-only in the app. Use **Sample Data** in the menu bar to try selection, cleanup, and receipts with fixtures.
 
 ## Development
 

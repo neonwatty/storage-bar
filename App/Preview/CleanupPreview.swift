@@ -8,7 +8,6 @@ final class CleanupPreview {
     private(set) var receipt: [CleanupOutcome] = []
     private(set) var holds: [CleanupOutcome] = []
     private(set) var showsReceipt = false
-    private(set) var scanDate: Date?
 
     private var removed: Set<CleanupItem.ID> = []
     private var skipped: Set<CleanupItem.ID> = []
@@ -42,15 +41,9 @@ final class CleanupPreview {
         receipt = []
         holds = []
         showsReceipt = false
-        scanDate = nil
         removed = []
         skipped = []
         cachesOnly = []
-    }
-
-    func scan() {
-        if scenario == .stale { scenario = .ready }
-        if scenario.canReview { scanDate = .now }
     }
 
     func showReview() { showsReceipt = false }

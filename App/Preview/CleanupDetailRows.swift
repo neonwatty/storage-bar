@@ -14,13 +14,6 @@ struct CleanupDetailRows: View {
             Section("Held") {
                 heldRows(preview.held)
             }
-        case .category(let kind):
-            Section("Ready") {
-                readyRows(preview.rows.filter { $0.kind == kind })
-            }
-            Section("Held") {
-                heldRows(preview.held.filter { $0.item.kind == kind })
-            }
         }
     }
 
