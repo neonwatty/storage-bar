@@ -1,5 +1,6 @@
 included:
   - App
+  - ScanWorker
   - Tests
 
 file_length:

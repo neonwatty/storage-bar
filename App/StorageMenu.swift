@@ -15,8 +15,8 @@ struct StorageMenu: View {
             Button("Sample History", action: openHistory)
             Button("Show Daily Report", action: openReport)
         } else {
-            if let report = reports.report {
-                Text("\(report.disk.freeBytes.formatted(.byteCount(style: .file))) available")
+            if let freeBytes = reports.report?.disk?.freeBytes {
+                Text("\(freeBytes.formatted(.byteCount(style: .file))) available")
             }
             if let warning = reports.warning {
                 Text(warning)

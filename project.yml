@@ -16,6 +16,13 @@ targets:
     type: application
     platform: macOS
     sources: [App]
+    dependencies:
+      - target: StorageBarScanWorker
+        link: false
+        embed: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
     info:
       path: .generated/Info.plist
       properties:
@@ -27,6 +34,28 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         ENABLE_APP_SANDBOX: YES
         CODE_SIGN_ENTITLEMENTS: StorageBar.entitlements
+  StorageBarScanWorker:
+    type: application
+    platform: macOS
+    sources:
+      - ScanWorker
+      - App/Reports/DailyStorageReport.swift
+      - App/Reports/ManualScanJob.swift
+      - App/Reports/ManualScanStatus.swift
+      - App/Reports/ReportEntry.swift
+      - App/Reports/ReportFolder.swift
+      - App/Reports/ReportReadError.swift
+      - App/Reports/ReportSnapshot.swift
+      - App/Reports/ScanPaths.swift
+      - App/Preview/CleanupItem.swift
+    info:
+      path: .generated/ScanWorkerInfo.plist
+      properties:
+        LSUIElement: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: me.neonwatty.storagebar.scanworker
+        ENABLE_HARDENED_RUNTIME: YES
   StorageBarTests:
     type: bundle.unit-test
     platform: macOS

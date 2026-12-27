@@ -10,10 +10,20 @@ final class LiveStorageReports {
     private var request = UUID()
 
     private(set) var report: DailyStorageReport?
+    private(set) var manualStatus: ManualScanStatus?
+    private(set) var supportsManualScan = false
     private(set) var isReading = false
     private(set) var failure: String?
 
     var hasFolder: Bool { bookmark != nil }
+
+    var manualScanMessage: String? {
+        guard supportsManualScan, let status = manualStatus else { return nil }
+        let age = Date.now.timeIntervalSince(status.startedAt)
+        if status.state == .scanning && (0...180).contains(age) { return "Scanning…" }
+        if status.state == .failed { return "Manual scan failed. The previous report is still available." }
+        return nil
+    }
 
     var canShowOpportunity: Bool { warning == nil && report?.ready.isEmpty == false }
 
@@ -46,6 +56,8 @@ final class LiveStorageReports {
             bookmark = newBookmark
             UserDefaults.standard.set(newBookmark, forKey: Self.bookmarkKey)
             report = nil
+            manualStatus = nil
+            supportsManualScan = false
             isReading = false
             await reload()
         } catch {
@@ -68,8 +80,10 @@ final class LiveStorageReports {
                 self.bookmark = renewed
                 UserDefaults.standard.set(renewed, forKey: Self.bookmarkKey)
             }
-            report = result.report
-            failure = nil
+            report = result.snapshot.report
+            manualStatus = result.snapshot.manual
+            supportsManualScan = result.snapshot.supportsManualScan
+            failure = result.snapshot.failure
         } catch {
             guard request == token else { return }
             failure = (error as? ReportReadError)?.message ?? "Could not read the latest report."

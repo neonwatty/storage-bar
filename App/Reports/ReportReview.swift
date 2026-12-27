@@ -49,6 +49,9 @@ struct ReportReview: View {
                         Text(report.estimate).foregroundStyle(.secondary)
                         Button("View Candidates…") { detail = .selection }
                     }
+                    if let status = reports.manualScanMessage {
+                        Text(status).foregroundStyle(.secondary)
+                    }
                     if let warning = reports.warning {
                         Text(warning).foregroundStyle(.secondary)
                     }

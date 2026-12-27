@@ -33,7 +33,7 @@ struct DailyStorageReportTests {
         #expect(report.held.map(\.target) == ["fixture-running", "fixture-held"])
         #expect(report.held.last?.reason == "Mounted data")
         #expect(report.held.first?.reason?.contains("separate stop review") == true)
-        #expect(report.disk.freeBytes == 420_000_000_000)
+        #expect(report.disk?.freeBytes == 420_000_000_000)
     }
 
     @Test func staleFutureAndIncompleteReportsAreDistinguishable() throws {

@@ -12,12 +12,12 @@ struct DailyStorageReport: Decodable, Sendable {
     let schemaVersion: Int
     let mode: String
     let observedAt: Date
-    let disk: Volume
+    let disk: Volume?
     let activity: Activity
     let issues: [String]
     let entries: [ReportEntry]
 
-    var complete: Bool { issues.isEmpty && activity.available }
+    var complete: Bool { issues.isEmpty && activity.available && disk != nil }
 
     var ready: [ReportEntry] {
         let candidates = entries.filter(\.canRemove)
@@ -68,7 +68,7 @@ struct DailyStorageReport: Decodable, Sendable {
             }
         }
         let report = try decoder.decode(Self.self, from: data)
-        guard report.mode == "plan", report.schemaVersion == 2, report.disk.freeBytes >= 0 else {
+        guard report.mode == "plan", report.schemaVersion == 2, (report.disk?.freeBytes ?? 0) >= 0 else {
             throw ReportReadError.unsupported
         }
         return report
