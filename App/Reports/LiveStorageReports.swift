@@ -8,6 +8,9 @@ final class LiveStorageReports {
     private var bookmark = UserDefaults.standard.data(forKey: bookmarkKey)
     private var monitor: Task<Void, Never>?
     private var request = UUID()
+    private var requestedScan = false
+    private var scanFailure: String?
+    private var latestObservation: DailyStorageReport?
 
     private(set) var report: DailyStorageReport?
     private(set) var manualStatus: ManualScanStatus?
@@ -17,12 +20,23 @@ final class LiveStorageReports {
 
     var hasFolder: Bool { bookmark != nil }
 
+    var scanIssues: [String] { latestObservation?.issues ?? [] }
+
+    var showingPreviousReport: Bool { report?.observedAt != latestObservation?.observedAt }
+
+    var isScanning: Bool {
+        if requestedScan { return true }
+        guard supportsManualScan, let status = manualStatus, status.state == .scanning else { return false }
+        return ScanWorkerLauncher.isRunning
+    }
+
     var manualScanMessage: String? {
-        guard supportsManualScan, let status = manualStatus else { return nil }
-        let age = Date.now.timeIntervalSince(status.startedAt)
-        if status.state == .scanning && (0...180).contains(age) { return "Scanning…" }
-        if status.state == .failed { return "Manual scan failed. The previous report is still available." }
-        return nil
+        if isScanning { return "Scanning…" }
+        if let scanFailure { return scanFailure }
+        guard supportsManualScan, let status = manualStatus, status.state != .finished,
+            status.startedAt > (report?.observedAt ?? .distantPast)
+        else { return nil }
+        return report == nil ? "Manual scan failed." : "Manual scan failed. Showing the previous report."
     }
 
     var canShowOpportunity: Bool { warning == nil && report?.ready.isEmpty == false }
@@ -30,7 +44,7 @@ final class LiveStorageReports {
     var warning: String? {
         if let failure { return failure }
         guard let report else { return nil }
-        if !report.complete { return "Scan incomplete" }
+        if latestObservation?.complete == false { return "Scan incomplete" }
         if !report.isFresh(at: .now) { return "Report out of date" }
         return nil
     }
@@ -40,12 +54,13 @@ final class LiveStorageReports {
         monitor = Task { [weak self] in
             while self != nil && !Task.isCancelled {
                 await self?.reload()
-                try? await Task.sleep(for: .seconds(300))
+                try? await Task.sleep(for: .seconds(self?.isScanning == true ? 1 : 300))
             }
         }
     }
 
     func connect(_ folder: URL) async {
+        guard !isScanning else { return }
         let token = UUID()
         request = token
         isReading = true
@@ -56,7 +71,9 @@ final class LiveStorageReports {
             bookmark = newBookmark
             UserDefaults.standard.set(newBookmark, forKey: Self.bookmarkKey)
             report = nil
+            latestObservation = nil
             manualStatus = nil
+            scanFailure = nil
             supportsManualScan = false
             isReading = false
             await reload()
@@ -64,6 +81,40 @@ final class LiveStorageReports {
             guard request == token else { return }
             isReading = false
             failure = "Could not open this folder. Choose the daily report folder again."
+        }
+    }
+
+    func scanNow() async {
+        guard supportsManualScan, !isScanning else { return }
+        let previousStart = manualStatus?.startedAt
+        requestedScan = true
+        scanFailure = nil
+        defer { requestedScan = false }
+        do {
+            let worker = try await ScanWorkerLauncher.start()
+            try await watchScan(after: previousStart, workerExited: { worker.isTerminated })
+        } catch is CancellationError {
+            return
+        } catch {
+            scanFailure = "Could not start the storage scanner."
+        }
+    }
+
+    private func watchScan(after previousStart: Date?, workerExited: () -> Bool) async throws {
+        var exitedWithoutStatus = false
+        while !Task.isCancelled {
+            await reload()
+            if let status = manualStatus, status.startedAt != previousStart, status.state != .scanning { return }
+            if !isReading && workerExited() && !ScanWorkerLauncher.isRunning {
+                if exitedWithoutStatus {
+                    scanFailure = "The scanner exited without publishing a result."
+                    return
+                }
+                exitedWithoutStatus = true
+            } else {
+                exitedWithoutStatus = false
+            }
+            try await Task.sleep(for: .seconds(1))
         }
     }
 
@@ -81,6 +132,7 @@ final class LiveStorageReports {
                 UserDefaults.standard.set(renewed, forKey: Self.bookmarkKey)
             }
             report = result.snapshot.report
+            latestObservation = result.snapshot.latest
             manualStatus = result.snapshot.manual
             supportsManualScan = result.snapshot.supportsManualScan
             failure = result.snapshot.failure

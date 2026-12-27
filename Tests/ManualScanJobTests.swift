@@ -59,12 +59,17 @@ struct ManualScanJobTests {
     @Test func publishesAnIncompleteInventoryAsAReport() throws {
         try withFolder { paths in
             let job = ManualScanJob(paths: paths)
+            let priorDate = Self.started.addingTimeInterval(-600)
+            let prior = try fixture(at: priorDate)
+            try ManualScanStatus(state: .finished, startedAt: priorDate, reportData: prior).save(paths.status)
             let partial = try fixture(at: Self.started, complete: false)
 
             let result = try job.run(now: Self.started) { _, _ in partial }
 
             #expect(result == .finished)
-            #expect(try ManualScanStatus.read(paths.status).report?.complete == false)
+            let snapshot = ReportFolder.readSnapshot(in: paths.folder, managedFolder: paths.folder)
+            #expect(snapshot.latest?.complete == false)
+            #expect(snapshot.report?.observedAt == priorDate)
         }
     }
 

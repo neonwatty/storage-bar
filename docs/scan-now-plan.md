@@ -27,7 +27,7 @@
 
 **Receipt**
 
-- Local phase commit. PR review and hosted CI pending.
+- Local phase commit `b063a55`. PR review and hosted CI pending.
 - Host inspection confirms the scheduled job publishes each date once. Local `make check` passed, including fixture checks for a joined request, failed output, dated history, and preserving the previous result.
 - Scheduled work does not acquire the new manual lock. Phase 3 covers cross-entry-point serialization.
 
@@ -37,23 +37,28 @@
 
 **Work checklist**
 
-- [ ] Add Scan Now and disable repeated requests during an active request.
-- [ ] Read the manual result alongside the dated reports and show the newest observation.
-- [ ] Verify the exact Release app through the normal menu or review action.
+- [x] Add Scan Now and disable repeated requests during an active request.
+- [x] Read manual results alongside dated reports and keep the last complete report when the newest observation is incomplete.
+- [x] Exercise the native review action in Release and inspect the persisted result.
 
 **Definition of done**
 
-- [ ] Scan Now starts a fresh report through the helper on the owner Mac, while Reload Report only reads saved data.
-- [ ] During a scan, Quick Review keeps the previous report visible. Completion and failure update the status honestly.
+- [x] Scan Now starts a fresh report through the helper on the owner Mac, while Reload Report only reads saved data.
+- [x] During a scan, Quick Review keeps the previous report visible. Completion and failure update the status honestly.
+- [ ] Verify full Git coverage after the owner authorizes Desktop folder access for StorageBar.
 
 **Verification**
 
-- [ ] Run `make check`. Tests verify report precedence, invalid result handling, and state when a scan is in progress.
-- [ ] From the Release app, request one live read-only scan. Confirm the returned observation is fresh and the dated report and LaunchAgent configuration retain their original checksums. Record aggregate evidence only.
+- [x] Run `make check`. Tests verify report precedence, invalid result handling, and state when a scan is in progress.
+- [x] From the Release app, request one live read-only scan. Confirm the returned observation is fresh and the dated report and LaunchAgent configuration retain their original checksums. Record aggregate evidence only.
 
 **Receipt**
 
-- Revision, PR, Release, and live check pending.
+- Release app on the owner Mac started a real report-only scan at 2:50 p.m. Phoenix time on Dec 27, 2026. The native control showed progress and was disabled during the request.
+- The manual result reported 628 held containers and three unavailable Git inventories. macOS attribution logs confirmed that Desktop folder access was awaiting permission for StorageBar. The result is incomplete, and Quick Review keeps the last complete report visible.
+- Checksums of today's dated report and the existing LaunchAgent configuration matched before and after the scan.
+- Final Release build reopened on the last complete report and showed **Scan incomplete** and **View Scan Issues**. Local `make check` passed.
+- PR review, hosted CI, and a full live inventory after the owner grants access remain pending.
 
 ## Phase 3 — Serialize manual and scheduled scans
 

@@ -2,8 +2,16 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ReportReview: View {
+    private enum Detail: Hashable, Identifiable {
+        case candidates
+        case held
+        case issues
+
+        var id: Self { self }
+    }
+
     @State private var choosesFolder = false
-    @State private var detail: CleanupDetail?
+    @State private var detail: Detail?
 
     let reports: LiveStorageReports
     let showSample: () -> Void
@@ -12,8 +20,8 @@ struct ReportReview: View {
         VStack(spacing: 0) {
             if let report = reports.report {
                 reportContent(report)
-            } else if reports.isReading {
-                ProgressView("Reading daily report…")
+            } else if reports.isReading || reports.isScanning {
+                ProgressView(reports.isScanning ? "Scanning…" : "Reading daily report…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ContentUnavailableView(
@@ -29,7 +37,9 @@ struct ReportReview: View {
         .tint(PrototypePalette.plum)
         .fileImporter(isPresented: $choosesFolder, allowedContentTypes: [.folder], onCompletion: connect)
         .sheet(item: $detail) { detail in
-            if let report = reports.report {
+            if detail == .issues {
+                ScanIssuesView(issues: reports.scanIssues)
+            } else if let report = reports.report {
                 ReportItemList(
                     title: detail == .held ? "Held Items" : "Report Candidates",
                     entries: detail == .held ? report.held : report.ready)
@@ -47,13 +57,19 @@ struct ReportReview: View {
                     if !report.scope.isEmpty {
                         Text(report.scope).foregroundStyle(.secondary)
                         Text(report.estimate).foregroundStyle(.secondary)
-                        Button("View Candidates…") { detail = .selection }
+                        Button("View Candidates…") { detail = .candidates }
                     }
                     if let status = reports.manualScanMessage {
                         Text(status).foregroundStyle(.secondary)
                     }
                     if let warning = reports.warning {
                         Text(warning).foregroundStyle(.secondary)
+                    }
+                    if reports.showingPreviousReport {
+                        Text("Showing the last complete report.").foregroundStyle(.secondary)
+                    }
+                    if !reports.scanIssues.isEmpty {
+                        Button("View Scan Issues…") { detail = .issues }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -84,6 +100,12 @@ struct ReportReview: View {
                     .disabled(reports.isReading)
             }
             Button(reports.hasFolder ? "Change Folder…" : "Choose Report Folder…", action: chooseFolder)
+                .disabled(reports.isScanning)
+            if reports.supportsManualScan {
+                Button("Scan Now", action: scanNow)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(reports.isScanning)
+            }
         }
         .padding(16)
     }
@@ -104,6 +126,8 @@ struct ReportReview: View {
     }
 
     private func chooseFolder() { choosesFolder = true }
+
+    private func scanNow() { Task { await reports.scanNow() } }
 
     private func reload() { Task { await reports.reload() } }
 }

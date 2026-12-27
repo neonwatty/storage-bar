@@ -24,17 +24,26 @@ struct ManualScanJob {
 
         let previous = try? ManualScanStatus.read(paths.status)
         let previousData = previous?.reportData
-        try ManualScanStatus(state: .scanning, startedAt: now, reportData: previousData).save(paths.status)
+        let lastComplete = previous?.lastCompleteData
+        try ManualScanStatus(
+            state: .scanning, startedAt: now, reportData: previousData, lastCompleteReportData: lastComplete
+        ).save(paths.status)
         let data: Data
+        let report: DailyStorageReport
         do {
             data = try planner(paths.planner, paths.arguments())
-            let report = try DailyStorageReport.decode(data)
+            report = try DailyStorageReport.decode(data)
             guard report.observedAt >= now else { throw ReportReadError.unsupported }
         } catch {
-            try ManualScanStatus(state: .failed, startedAt: now, reportData: previousData).save(paths.status)
+            try ManualScanStatus(
+                state: .failed, startedAt: now, reportData: previousData, lastCompleteReportData: lastComplete
+            ).save(paths.status)
             return .failed
         }
-        try ManualScanStatus(state: .finished, startedAt: now, reportData: data).save(paths.status)
+        try ManualScanStatus(
+            state: .finished, startedAt: now, reportData: data,
+            lastCompleteReportData: report.complete ? nil : lastComplete
+        ).save(paths.status)
         return .finished
     }
 

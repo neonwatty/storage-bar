@@ -27,6 +27,7 @@ targets:
       path: .generated/Info.plist
       properties:
         LSUIElement: true
+        NSDesktopFolderUsageDescription: StorageBar reads configured Git repositories on your Desktop to report cleanup candidates.
         LSApplicationCategoryType: public.app-category.utilities
     settings:
       base:
@@ -52,6 +53,7 @@ targets:
       path: .generated/ScanWorkerInfo.plist
       properties:
         LSUIElement: true
+        NSDesktopFolderUsageDescription: StorageBar reads configured Git repositories on your Desktop to report cleanup candidates.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: me.neonwatty.storagebar.scanworker

@@ -18,13 +18,19 @@ struct StorageMenu: View {
             if let freeBytes = reports.report?.disk?.freeBytes {
                 Text("\(freeBytes.formatted(.byteCount(style: .file))) available")
             }
-            if let warning = reports.warning {
+            if let progress = reports.manualScanMessage {
+                Text(progress)
+            } else if let warning = reports.warning {
                 Text(warning)
             } else if let observedAt = reports.report?.observedAt {
                 Text("Scanned \(observedAt.formatted(date: .abbreviated, time: .shortened))")
             }
             Divider()
             Button(reports.hasFolder ? "Review Cleanup…" : "Connect Daily Reports…", action: showWindow)
+            if reports.supportsManualScan {
+                Button("Scan Now", action: scanNow)
+                    .disabled(reports.isScanning)
+            }
             if reports.hasFolder {
                 Button("Reload Report", action: reload)
                     .disabled(reports.isReading)
@@ -65,6 +71,8 @@ struct StorageMenu: View {
         openWindow(id: "cleanup")
         NSApp.activate()
     }
+
+    private func scanNow() { Task { await reports.scanNow() } }
 
     private func reload() { Task { await reports.reload() } }
 
