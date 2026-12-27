@@ -67,12 +67,13 @@ struct DailyStorageReportTests {
 
         try Data(reportJSON.utf8).write(to: directory.appending(component: "2026-12-27.json"))
         try Data("in progress".utf8).write(to: directory.appending(component: "2026-12-29.json.tmp"))
-        let report = try ReportFolder.latestReport(in: directory)
-        #expect(report.ready.count == 3)
+        let managed = directory.appending(component: "other")
+        let readable = ReportFolder.readSnapshot(in: directory, managedFolder: managed)
+        #expect(readable.report?.ready.count == 3)
 
         try Data("malformed".utf8).write(to: directory.appending(component: "2026-12-28.json"))
-        #expect(throws: DecodingError.self) {
-            try ReportFolder.latestReport(in: directory)
-        }
+        let unreadable = ReportFolder.readSnapshot(in: directory, managedFolder: managed)
+        #expect(unreadable.report == nil)
+        #expect(unreadable.failure == "Could not read the latest daily report.")
     }
 }

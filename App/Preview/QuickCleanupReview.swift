@@ -8,16 +8,9 @@ struct QuickCleanupReview: View {
     var body: some View {
         Form {
             Section {
-                HStack {
-                    Label(
-                        "\(preview.availableGB.formatted(.number.precision(.fractionLength(1)))) GB available",
-                        systemImage: "internaldrive"
-                    )
-                    .font(.headline)
-                    Spacer()
-                    Text("Scanned \(preview.scannedAt.formatted(date: .omitted, time: .shortened))")
-                        .foregroundStyle(.secondary)
-                }
+                ReviewSpaceRow(
+                    available: "\(preview.availableGB.formatted(.number.precision(.fractionLength(1)))) GB",
+                    scannedAt: preview.scannedAt)
             }
             Section {
                 VStack(alignment: .leading, spacing: 7) {
@@ -34,13 +27,7 @@ struct QuickCleanupReview: View {
             }
             if !preview.held.isEmpty {
                 Section {
-                    LabeledContent {
-                        Button("View Items…") { detail = .held }
-                            .accessibilityLabel("View held items")
-                    } label: {
-                        Text("Held")
-                        Text("\(preview.held.count) items")
-                    }
+                    ReviewHeldRow(count: preview.held.count) { detail = .held }
                 }
             }
         }

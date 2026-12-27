@@ -12,6 +12,34 @@ struct ReportSnapshotTests {
         }
         """
 
+    @Test func incompleteDatedReportKeepsTheNewestCompleteCountsUntilRecovery() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(component: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let held = """
+            {"resource":"container","action":"remove","decision":"hold","target":"fixture","reasons":[]}
+            """
+        let daily = fixture.replacingOccurrences(of: "\"entries\": []", with: "\"entries\": [\(held)]")
+        try Data(daily.utf8).write(to: folder.appending(component: "2026-12-27.json"))
+        try Data("unreadable".utf8).write(to: folder.appending(component: "2026-12-28.json"))
+        let newer = daily.replacingOccurrences(of: "12-27", with: "12-29")
+        let partial = newer.replacingOccurrences(of: "\"issues\": []", with: "\"issues\": [\"Fixture unavailable\"]")
+        let newest = folder.appending(component: "2026-12-29.json")
+        try Data(partial.utf8).write(to: newest)
+
+        let snapshot = ReportFolder.readSnapshot(in: folder, managedFolder: folder)
+        #expect(snapshot.latest?.issues == ["Fixture unavailable"])
+        #expect(snapshot.report?.complete == true)
+        #expect(snapshot.report?.held.count == 1)
+
+        let recovered = fixture.replacingOccurrences(of: "12-27", with: "12-29")
+        try Data(recovered.utf8).write(to: newest)
+        let refreshed = ReportFolder.readSnapshot(in: folder, managedFolder: folder)
+        #expect(refreshed.report?.observedAt == refreshed.latest?.observedAt)
+        #expect(refreshed.report?.held.count == 0)
+    }
+
     @Test func prefersTheNewestObservationAndKeepsItDuringTheNextRun() throws {
         let folder = FileManager.default.temporaryDirectory.appending(component: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)

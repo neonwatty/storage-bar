@@ -2,13 +2,14 @@ import Foundation
 
 struct ReportSnapshot: Sendable {
     let daily: DailyStorageReport?
+    let lastCompleteDaily: DailyStorageReport?
     let manual: ManualScanStatus?
     let supportsManualScan: Bool
     let dailyFailure: String?
 
     var report: DailyStorageReport? {
         guard let latest, !latest.complete else { return latest }
-        return newest(daily.flatMap { $0.complete ? $0 : nil }, manual?.lastCompleteReport) ?? latest
+        return newest(lastCompleteDaily, manual?.lastCompleteReport) ?? latest
     }
 
     var latest: DailyStorageReport? { newest(daily, manual?.report) }

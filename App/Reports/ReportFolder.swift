@@ -31,33 +31,51 @@ enum ReportFolder {
             manual = nil
         }
         do {
-            let daily = try latestReport(in: folder)
-            return ReportSnapshot(daily: daily, manual: manual, supportsManualScan: managed, dailyFailure: nil)
+            let files = try datedFiles(in: folder)
+            guard let latest = files.first else { throw ReportReadError.notFound }
+            let daily = try decodeReport(at: latest)
+            let complete =
+                daily.complete
+                ? daily
+                : files.dropFirst().lazy
+                    .compactMap { try? decodeReport(at: $0) }
+                    .first(where: \.complete)
+            return ReportSnapshot(
+                daily: daily, lastCompleteDaily: complete, manual: manual,
+                supportsManualScan: managed, dailyFailure: nil)
         } catch {
             let failure = (error as? ReportReadError)?.message ?? "Could not read the latest daily report."
-            return ReportSnapshot(daily: nil, manual: manual, supportsManualScan: managed, dailyFailure: failure)
+            return ReportSnapshot(
+                daily: nil, lastCompleteDaily: nil, manual: manual,
+                supportsManualScan: managed, dailyFailure: failure)
         }
-    }
-
-    static func latestReport(in folder: URL) throws -> DailyStorageReport {
-        try DailyStorageReport.decode(Data(contentsOf: latestDailyFile(in: folder)))
     }
 
     static func latestDailyFile(in folder: URL) throws -> URL {
-        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey]
-        let files = try FileManager.default.contentsOfDirectory(
-            at: folder, includingPropertiesForKeys: Array(keys), options: .skipsHiddenFiles)
-        let dailyFiles = files.filter { candidate in
-            candidate.lastPathComponent.wholeMatch(of: /[0-9]{4}-[0-9]{2}-[0-9]{2}\.json/) != nil
-        }
-        guard let latest = dailyFiles.max(by: { $0.lastPathComponent < $1.lastPathComponent }) else {
-            throw ReportReadError.notFound
-        }
-        let traits = try latest.resourceValues(forKeys: keys)
-        guard traits.isRegularFile == true && traits.isSymbolicLink != true else {
-            throw ReportReadError.unsupported
-        }
+        guard let latest = try datedFiles(in: folder).first else { throw ReportReadError.notFound }
+        try validateReportFile(latest)
         return latest
+    }
+
+    private static let reportFileKeys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey]
+
+    private static func datedFiles(in folder: URL) throws -> [URL] {
+        let files = try FileManager.default.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: Array(reportFileKeys), options: .skipsHiddenFiles)
+        return
+            files
+            .filter { $0.lastPathComponent.wholeMatch(of: /[0-9]{4}-[0-9]{2}-[0-9]{2}\.json/) != nil }
+            .sorted { $0.lastPathComponent > $1.lastPathComponent }
+    }
+
+    private static func decodeReport(at file: URL) throws -> DailyStorageReport {
+        try validateReportFile(file)
+        return try DailyStorageReport.decode(Data(contentsOf: file))
+    }
+
+    private static func validateReportFile(_ file: URL) throws {
+        let traits = try file.resourceValues(forKeys: reportFileKeys)
+        guard traits.isRegularFile == true && traits.isSymbolicLink != true else { throw ReportReadError.unsupported }
     }
 
     private static func readOnlyBookmark(for url: URL) throws -> Data {

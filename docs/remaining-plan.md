@@ -33,12 +33,12 @@ For each adapter, test immediately below, exactly at, and immediately above the 
 
 ## Autonomous run
 
-**Run state.** Planned. The approved fixture UX is the starting point. Implementation starts when the owner authorizes a run. Start at Phase 1. Record the approved stop point and repository actions in the private run record using the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md).
+**Run state.** Phase 1 in progress. The owner authorized the report-backed review and its PR workflow, with live changes gated. The approved fixture UX is the starting point. Record the approved stop point and repository actions in the private run record using the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md).
 
 ### Start or resume
 
-- [ ] Record the owner's decision and link, covered phases and repos, permitted external effects, and stop point. Separate repository delivery, test-machine access, installation changes, and cleanup authority.
-- [ ] Check the worktree, changes already in progress, current branch, base and head revisions, and required tools. Use the pinned tools and recorded toolchain versions for each repo. Preserve unrelated changes.
+- [x] Record the owner's decision and link, covered phases and repos, permitted external effects, and stop point. Separate repository delivery, test-machine access, installation changes, and cleanup authority.
+- [x] Check the worktree, changes already in progress, current branch, base and head revisions, and required tools. Use the pinned tools and recorded toolchain versions for each repo. Preserve unrelated changes.
 - [ ] For authorized PR delivery, verify the destination, base branch, access, required checks, and review rules. StorageBar targets `main`; scanner work follows Engineering Managers' managed-repo rules. Keep changes in the repo that owns the behavior.
 - [ ] Establish the recovery point and verify the fixtures are disposable and isolated from live report folders, Git roots, Docker engines, and schedules.
 - [ ] On resume, check the last receipt against current Git, CI, the build under test, the installed state if applicable, and any unfinished effects. Refresh only the evidence invalidated by a change. Reconcile an uncertain outcome before retrying it.
@@ -97,7 +97,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 **Work checklist**
 
 - [ ] Align the report window with the fixture hierarchy and wording. Label report candidates according to their current action availability.
-- [ ] Update the on-screen Held count when a newer complete report is loaded.
+- [ ] Update the on-screen Held count when a newer complete report is loaded. Preserve the latest complete dated or manual snapshot on incomplete input.
 - [ ] Put the read-only baseline through independent review and required CI at the current PR head.
 
 **Definition of done**
@@ -111,7 +111,17 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 - [ ] Run `make check`. In a Release build, walk through Ready, Held, empty, stale, and incomplete reports. Switch between two reports with different Held totals and check that the visible count follows the displayed report. Verify that Scan Now recovers from an incomplete scan when a complete snapshot arrives.
 - [ ] Launch with `--sample`. Confirm the fixture badge still appears for Ready and clears for an out-of-date scan. Repeat the existing read-only Scan Now check against an authorized report folder.
 
-**Receipt.** Live read-only Scan Now verified at `a6a58fa`; the sample walkthrough and visual badge verified at `4ddb15a`. Report layout, on-screen Held refresh, independent PR review, and hosted CI are pending. [Live verification](scan-now-plan.md#phase-2--connect-the-native-scan-now-action).
+**Receipt.** Baseline evidence remains available. Live read-only Scan Now passed at `a6a58fa`; the sample walkthrough and badge passed at `4ddb15a`. [Live verification](scan-now-plan.md#phase-2--connect-the-native-scan-now-action).
+
+#### Phase 1 · StorageBar PR
+
+- **State** In progress
+- **Base and starting head** `main` at `d080ee7`; `codex/native-review-prototype` at `2d7c8b1`
+- **Recovery point** Clean starting head and the existing report-only installation
+- **Verification** Pending isolated Release walkthrough and `make check`
+- **Independent review and CI** Pending tested PR head
+- **Authorized external effects** Phase 1 repository delivery. An installed-app change and live report rerun are gated.
+- **Next action** Implement the report-backed layout and prove a complete dated or manual result survives an incomplete refresh.
 
 ## Phase 2 — Coordinate manual and scheduled scans
 

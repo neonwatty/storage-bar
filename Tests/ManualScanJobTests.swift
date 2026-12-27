@@ -56,7 +56,7 @@ struct ManualScanJobTests {
         }
     }
 
-    @Test func publishesAnIncompleteInventoryAsAReport() throws {
+    @Test func publishesAnIncompleteInventoryAndThenRecovers() throws {
         try withFolder { paths in
             let job = ManualScanJob(paths: paths)
             let priorDate = Self.started.addingTimeInterval(-600)
@@ -70,6 +70,14 @@ struct ManualScanJobTests {
             let snapshot = ReportFolder.readSnapshot(in: paths.folder, managedFolder: paths.folder)
             #expect(snapshot.latest?.complete == false)
             #expect(snapshot.report?.observedAt == priorDate)
+
+            let recoveredAt = Self.started.addingTimeInterval(600)
+            let complete = try fixture(at: recoveredAt)
+            let recovery = try job.run(now: recoveredAt) { _, _ in complete }
+            let recovered = ReportFolder.readSnapshot(in: paths.folder, managedFolder: paths.folder)
+            #expect(recovery == .finished)
+            #expect(recovered.latest?.complete == true)
+            #expect(recovered.report?.observedAt == recoveredAt)
         }
     }
 

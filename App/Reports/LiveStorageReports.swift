@@ -22,7 +22,7 @@ final class LiveStorageReports {
 
     var scanIssues: [String] { latestObservation?.issues ?? [] }
 
-    var showingPreviousReport: Bool { report?.observedAt != latestObservation?.observedAt }
+    var showingPreviousReport: Bool { report?.complete == true && latestObservation?.complete == false }
 
     var isScanning: Bool {
         if requestedScan { return true }
