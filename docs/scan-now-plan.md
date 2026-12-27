@@ -45,7 +45,7 @@
 
 - [x] Scan Now starts a fresh report through the helper on the owner Mac, while Reload Report only reads saved data.
 - [x] During a scan, Quick Review keeps the previous report visible. Completion and failure update the status honestly.
-- [ ] Verify full Git coverage after the owner authorizes Desktop folder access for StorageBar.
+- [x] Verify full Git coverage after the owner authorizes Desktop folder access for StorageBar.
 
 **Verification**
 
@@ -58,7 +58,8 @@
 - The manual result reported 628 held containers and three unavailable Git inventories. macOS attribution logs confirmed that Desktop folder access was awaiting permission for StorageBar. The result is incomplete, and Quick Review keeps the last complete report visible.
 - Checksums of today's dated report and the existing LaunchAgent configuration matched before and after the scan.
 - Final Release build reopened on the last complete report and showed **Scan incomplete** and **View Scan Issues**. Local `make check` passed.
-- PR review, hosted CI, and a full live inventory after the owner grants access remain pending.
+- After the owner granted Desktop access, Release build `a6a58fa` started a new scan at 3:40 p.m. Phoenix time on Dec 27, 2026. It completed in about 4 minutes 52 seconds, covered all three configured Git repositories, and recorded zero inventory issues. The app showed 90 cache candidates and an estimated 119.8 GB. The dated report and LaunchAgent still matched their baseline checksums.
+- The Held count on screen updated to 985. One parent accessibility value still exposed the previous count and needs a focused follow-up. PR review and hosted CI remain pending.
 
 ## Phase 3 — Serialize manual and scheduled scans
 
