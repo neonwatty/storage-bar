@@ -1,6 +1,6 @@
 # StorageBar fixture walkthrough
 
-Walk through the first-draft product in the native Mac app before implementing live cleanup. Use the existing review window, sample data, and plum accent. Keep the fixture lane isolated from the daily report, scan worker, filesystem cleanup, and scheduler.
+The owner approved the first-draft native Mac experience as the baseline for live integration. The walkthrough uses the existing review window, sample data, and plum accent. The sample session is isolated from the daily report, scan worker, filesystem cleanup, and scheduler. [Delivery phases](remaining-plan.md).
 
 ## Phase 1 — Complete the sample review loop
 
@@ -21,7 +21,7 @@ Walk through the first-draft product in the native Mac app before implementing l
 
 - [x] Launch with `--sample` and exercise Ready, Nothing to clean, Scan out of date, and OrbStack offline using the sample picker. Confirm the sample path starts no live scan watcher.
 
-**Receipt.** Passed on the local Release build from this prototype revision. A Mac accessibility walkthrough exercised the four initial scenarios, confirmed the stale and offline recovery paths, and checked editing and including the resulting batch. Capturing the status item in Ready and Scan out of date confirmed the visible dot changes with eligibility. The fixture-only launch skips the live report watcher. Owner walkthrough, PR review, and hosted CI are pending.
+**Receipt.** Passed on the local Release build from this prototype revision. A Mac accessibility walkthrough exercised the four initial scenarios, confirmed the stale and offline recovery paths, and checked editing and including the resulting batch. Capturing the status item in Ready and Scan out of date confirmed the visible dot changes with eligibility. The fixture-only launch skips the live report watcher. Owner UX sign-off is recorded. Independent PR review and hosted CI are pending.
 
 ## Phase 2 — Connect results, History, and Settings
 
@@ -43,4 +43,4 @@ Walk through the first-draft product in the native Mac app before implementing l
 - [x] Run `make check`. In the sample app, walk through mixed outcomes, offline recovery, an interrupted batch, and changing a rule before rescanning.
 - [x] Exercise the menu and native screens locally. Record any steps still pending owner review.
 
-**Receipt.** `make check` passed with 18 tests, a Release build, and no unused code. The built app showed one removed and three not run on interruption and three removed and one held when the checkout became active. Both results reopened through History. Changing the Atlas protection moved the worktree to Held after a sample scan. Toggling the simulated daily scan hid and restored the next scan. Sample session data resets on relaunch. Owner walkthrough, PR review, and hosted CI are pending.
+**Receipt.** `make check` passed with 18 tests, a Release build, and no unused code. The built app showed one removed and three not run on interruption and three removed and one held when the checkout became active. Both results reopened through History. Changing the Atlas protection moved the worktree to Held after a sample scan. Toggling the simulated daily scan hid and restored the next scan. Sample session data resets on relaunch. Owner UX sign-off is recorded. Independent PR review and hosted CI are pending.
