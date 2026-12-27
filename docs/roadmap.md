@@ -9,6 +9,8 @@
 
 ## Next milestones
 
+[Remaining PR phases, definitions of done, and verification receipts](remaining-plan.md)
+
 - Coordinate manual and scheduled entry points through a shared scanner lock. [Scan Now phases and receipts](scan-now-plan.md).
 - Authorize one exact batch from **Clean N items**. Recheck each target immediately before removal, verify each effect, and record the receipt. Start with disposable sample targets for caches before connecting Git and Docker removal.
 - Surface effective policy and the daily scan schedule in Settings when the app can read and update them through supported interfaces.
