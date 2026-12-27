@@ -1,0 +1,41 @@
+name: StorageBar
+options:
+  minimumXcodeGenVersion: 2.49.1
+  deploymentTarget:
+    macOS: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GENERATE_INFOPLIST_FILE: YES
+    CODE_SIGN_IDENTITY: "-"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: 1
+targets:
+  StorageBar:
+    type: application
+    platform: macOS
+    sources: [App]
+    info:
+      path: .generated/Info.plist
+      properties:
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.utilities
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: me.neonwatty.storagebar
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_APP_SANDBOX: YES
+  StorageBarTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests]
+    dependencies:
+      - target: StorageBar
+schemes:
+  StorageBar:
+    build:
+      targets:
+        StorageBar: all
+    test:
+      targets: [StorageBarTests]

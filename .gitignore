@@ -1,0 +1,11 @@
+.DS_Store
+.build/
+.tools/
+.generated/
+StorageBar.xcodeproj/
+*.xcresult
+*.xcuserstate
+xcuserdata/
+LocalSigning.xcconfig
+.env
+.env.*
