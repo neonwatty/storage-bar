@@ -2,7 +2,7 @@
 
 **Outcome.** Quick Review shows what can be cleaned, lets the owner approve a specific batch, and keeps a durable receipt. The daily scan and Scan Now feed the same planner. App and CLI callers use the same policy and verification.
 
-**Current checkpoint.** Phases 1–4 and [the cache scanner](https://github.com/neonwatty/storage-bar/pull/6) merged. [Native Review](#5b--connect-native-review-to-the-cache-scanner) removed disposable caches on two Macs. Daily reports and Scan Now remain read-only. Next, review the connection to the live worker. Installation and the first real cache each need approval. The approved [native walkthrough](fixture-ux-plan.md) remains the UX baseline.
+**Current checkpoint.** Phases 1–4, the [cache scanner](https://github.com/neonwatty/storage-bar/pull/6) and [native Review](https://github.com/neonwatty/storage-bar/pull/7) merged. The [private worker](#5c1--verify-the-private-worker-connection) passed a rehearsal with disposable projects. Next, review the installation identity and scanner package. Daily reports and Scan Now remain read-only. Installation and the first real cache each need approval. The approved [native walkthrough](fixture-ux-plan.md) remains the UX baseline.
 
 Follow the [Mac-first roadmap](roadmap.md). Milestone A covers Phases 1–5, [B](#milestone-b--bring-bonsai-to-the-mac) brings the Mac and server together, C covers Phases 6–12, and [D](#milestone-d--connect-the-experiences) extends the phone experience. Phase numbers and letters identify work, independent of GitHub PR numbers.
 
@@ -251,7 +251,7 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 
 ## Phase 5 — Enable real cache cleanup
 
-**Scope and dependencies.** Build on [Phase 4](https://github.com/neonwatty/storage-bar/pull/5) at `f5e709f`. Deliver the scanner and native workflow in separate PRs. Keep daily reports read-only through the rehearsals. No production installation, policy, scheduled job or real cache changes are included in 5A or 5B.
+**Scope and dependencies.** Build on [Phase 4](https://github.com/neonwatty/storage-bar/pull/5) at `f5e709f`. Deliver the scanner and native workflow in separate PRs. Keep daily reports read-only through the rehearsals. No production installation, policy, scheduled job or real cache changes are included through 5C.1.
 
 ### 5A — Recheck and remove only selected generated output
 
@@ -300,17 +300,46 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 
 **Receipt**
 
-- **Revisions** Scanner and recovery point `e80f286`. Native app and test launcher `f5fd50c`. [PR #7](https://github.com/neonwatty/storage-bar/pull/7) records the final revision and [macOS quality result](https://github.com/neonwatty/storage-bar/pull/7/checks).
+- **Revisions** Scanner and recovery point `e80f286`. Native app and test launcher `f5fd50c`. [PR #7](https://github.com/neonwatty/storage-bar/pull/7) passed [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52390301377) at `09097dd` and merged at `a70794d`.
 - **Verification** Both Macs passed `make check` with 67 scanner and 66 Swift tests each, no skips, clean lint, Release and Periphery. Independent review found a stale status after a successful rescan. Fixed and re-reviewed at `f5fd50c`.
 - **Selection** In a local rehearsal, Review removed only the selected cache. A new build in the skipped cache made the next attempt hold it. The new contents survived. History retained both outcomes across relaunch.
 - **Full batch** On both Macs the same isolated Release build removed two populated caches in one click. The dot cleared and Review showed **Nothing to clean**. Independent inspection confirmed both directories were absent and both tracked sources and Git links remained. After relaunch the original receipt was still present and both newly created caches were intact.
 - **Boundary** [Test Projects](testing.md#disposable-git-projects) uses private pipes and a worker limited to its own disposable projects. Normal launch has no live cleanup connection. The installed scanner and morning job are unchanged.
 
-### 5C — Pilot one real cache
+### 5C.1 — Verify the private worker connection
+
+**Scope and dependencies** Start from `a70794d`. Connect Review to a dedicated, embedded XPC service. Keep the existing Scan Now worker and the morning job report-only. Prove the interface with disposable projects before binding any installation to a real scanner.
 
 **Work checklist**
 
-- [ ] First review a separate PR connecting the sandboxed app to the trusted worker. Test the production protocol on disposable projects before installation. Keep scheduled requests read-only.
+- [x] Verify both app and worker identities and protocol version before accepting work. Use one private scanner session per connection and the existing approval journal.
+- [x] Share the scanner session logic across the rehearsal and worker. Use one effective config for inventory and recheck. Never accept a command, config or report from a client.
+- [x] Keep cleanup disabled in a regular Release build. Document the separate installation trust decision.
+
+**Definition of done**
+
+- [x] A sandboxed Release app can clean the selected disposable cache through XPC. History and a new scan agree with independent file checks.
+- [x] An unexpected peer, incompatible protocol, changed policy or repeated request cannot remove a cache. An interrupted attempt cannot automatically retry. Daily reports remain readable.
+
+**Verification**
+
+- [x] Run `make scanner-check` and `make check` on isolated sources, including peer, policy, interruption and replay tests. Check the scan-only entry points.
+- [x] Exercise the packaged XPC service on disposable Git projects. Compare a successful removal and a refused attempt with on-disk state and receipts.
+- [x] Review the implementation independently. Record the final revision and required macOS CI in the [PR checklist](https://github.com/neonwatty/storage-bar/pull/8).
+
+**Receipt**
+
+- **Revisions** Base and recovery point `a70794d`. Reviewed implementation `27da7ed`. A test-only lint correction produced `60f58cd`. [PR #8](https://github.com/neonwatty/storage-bar/pull/8) records final review and [macOS quality](https://github.com/neonwatty/storage-bar/pull/8/checks).
+- **Checks** Both Macs passed `make check` at `60f58cd` with 71 scanner and 78 Swift tests each, zero skips, strict lint, Release and Periphery. Both manual and scheduled scans left two eligible caches intact. Tests rejected a different caller, a mismatched worker, invalid versions and replay. Changing the effective policy held the second item.
+- **Independent review** An idle disconnect could require two clicks to scan again. The next scan now opens a new session on the first click. A cleanup request cannot reconnect. An XPC test verifies both cases.
+- **[Release rehearsal](testing.md#private-worker-rehearsal)** On the development Mac, the sandboxed app showed two ready caches. After an edit to the second, one click returned **1 removed · 1 held**. The original paths showed only the first directory absent, the edit preserved and both tracked sources intact. Review showed one held item. Relaunch kept the receipt and left both fresh caches untouched.
+- **Boundary** The [XPC service](scanner.md#private-cache-worker) only accepts a staged rehearsal. The ordinary app and both report entry points retain their existing behavior. Review the installation pairing separately before any live changes.
+
+### 5C.2 — Pilot one real cache
+
+**Work checklist**
+
+- [ ] Review the worker PR and the proposed installation identity, scanner package and effective policy. Test that exact pairing on disposable projects. Keep scheduled requests read-only.
 - [ ] Obtain approval for any named installation changes and record the rollback path. Validate access to the reviewed scanner build.
 - [ ] Produce a read-only preview with the exact path, idle evidence, estimated size and effect. Obtain separate approval for that one target.
 

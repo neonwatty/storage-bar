@@ -58,6 +58,24 @@ node Scanner/scripts/rehearse-caches.mjs "$app/Contents/MacOS/StorageBar"
 
 The test launcher is a development tool. Before any live pilot, review the production worker connection, its approval boundary and installation separately. A report, menu bar scan or timer has no authority to start the adapter.
 
+## Private worker rehearsal
+
+This exercises the embedded XPC service, the scanner and the approval journal together. Use a private build directory and the pinned Node version. The script copies the Release app, gives the copy its own identity and packages the disposable scanner inside its worker.
+
+```sh
+npm --prefix Scanner ci
+make check
+app=$(scripts/stage-worker-rehearsal)
+open -n "$app" --args --worker-projects
+```
+
+1. Expect **Test Projects** and two ready caches. Confirm the new `storage-apply-*` directory under the system temporary directory belongs to this test. Check its `plan.json`, both tracked `app.js` files and both `generated` files. If more than one fixture could match, stop before editing.
+2. After Review loads, change only `second project/.next-local/generated` in that fixture. Click **Clean 2 items** once. Expect **1 removed · 1 held** and a refreshed Review with one held item.
+3. Before quitting, check those same paths. The first `fixture/.next` should be absent. The changed file should retain the edit. Both `app.js` files should still contain `tracked`. Compare the paths with the test sandbox's `StorageBar/CacheProjects/Receipts` record.
+4. Quit the test copy. Its worker retires the temporary projects. Relaunch the same copy with the last command. Expect the previous receipt in **History** and two fresh caches in Review. A previous approval must never run on those projects.
+
+The regular build has no worker scanner payload. Its normal launch remains on Daily Reports. The [worker boundary](scanner.md#private-cache-worker) describes what must be reviewed before a live installation.
+
 ## Second-Mac acceptance
 
 Use an authorized Mac and record its macOS and Xcode versions and the exact app revision in a private receipt. Run `make check`, launch the built app, and exercise the menu bar affordance, quit and relaunch. Use the Release app to select a folder of synthetic dated reports, then quit and relaunch to confirm the bookmark works. Verify an empty report, a candidate report, and stale, incomplete, or unavailable input. Add manual scan concurrency testing when the scan service is connected. Check light and dark appearance.

@@ -17,6 +17,12 @@ targets:
     platform: macOS
     sources: [App]
     dependencies:
+      - target: StorageBarCacheWorker
+        link: false
+        embed: true
+        copy:
+          destination: wrapper
+          subpath: Contents/XPCServices
       - target: StorageBarScanWorker
         link: false
         embed: true
@@ -35,6 +41,26 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         ENABLE_APP_SANDBOX: YES
         CODE_SIGN_ENTITLEMENTS: StorageBar.entitlements
+  StorageBarCacheWorker:
+    type: xpc-service
+    platform: macOS
+    sources:
+      - CacheWorker
+      - App/Cache/WorkerContract.swift
+      - App/Cache/WorkerPair.swift
+      - App/Cache/WorkerProcess.swift
+      - App/Cache/WorkerEndpoint.swift
+    info:
+      path: .generated/CacheWorkerInfo.plist
+      properties:
+        CFBundlePackageType: XPC!
+        XPCService:
+          ServiceType: Application
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: me.neonwatty.storagebar.cacheworker
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
   StorageBarScanWorker:
     type: application
     platform: macOS
