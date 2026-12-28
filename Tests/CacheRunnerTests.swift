@@ -197,6 +197,9 @@ struct CacheRunnerTests {
         preview.expireIfNeeded(at: plan.report.observedAt.addingTimeInterval(86_401))
         #expect(preview.ready.isEmpty && !preview.canReview)
         #expect(preview.scenario == .stale)
+        await preview.scan(delay: .zero)
+        #expect(preview.ready.count == 2)
+        #expect(preview.scenario == .ready)
         #expect(await scanner.dispatched.isEmpty)
     }
 

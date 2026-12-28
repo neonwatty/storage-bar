@@ -252,7 +252,10 @@ extension CleanupPreview {
             expiry?.cancel()
             if let plan {
                 scannedAt = usesProjects ? plan.report.observedAt : .now
-                if usesProjects { expiry = expireAfterReviewWindow() }
+                if usesProjects {
+                    scenario = .ready
+                    expiry = expireAfterReviewWindow()
+                }
             }
             clearSelection()
         } catch {
