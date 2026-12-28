@@ -1,16 +1,29 @@
 # StorageBar roadmap
 
-## Approved first draft
+## Bonsai for Mac
 
-The native Mac sample covers Review, Cleanup, History, and Settings. Review starts with Ready and Held and lets the owner approve an exact batch. History shows a result for each item. Settings shows idle thresholds, protections, and the next scan. [Native sample walkthrough and verification](fixture-ux-plan.md).
+StorageBar is becoming the home of **Bonsai for Mac**. The menu bar should answer two questions at a glance. What can I clean up? Which scheduled runs need attention? Keep details in Review, with a record of what actually happened in History. Core workflows run on the Mac even when an iPhone has never been connected.
 
-The live app can read dated reports and run a read-only Scan Now. The daily scanner retains its morning schedule. [Scan Now phases and receipts](scan-now-plan.md).
+Today the live app reads dated reports and runs a report-only **Scan Now**. The morning job and manual scanner share one inventory lock. Use **Sample Data** to walk through selection, cleanup, History and Settings. [Scan receipts](scan-now-plan.md) · [Native sample](fixture-ux-plan.md)
 
-## Next milestones
+## Where the code will live
 
-- Land the report-backed Review and coordinate manual and daily scans.
-- Connect exact-batch approval. Prove rechecks, execution, and durable receipts with disposable fixtures on a second Mac.
-- Enable cache, worktree, and Docker adapters in stages. Require owner approval for the first live trial of each.
-- Connect the existing Settings layout to policy and scheduling. Give CLI callers the same review and approval workflow.
+| Proposed repository | Responsibilities |
+| --- | --- |
+| `bonsai-mac` (this repository) | One native menu bar app, storage planner and worker, local Codex reader, CLI, authenticated Swift server and versioned BonsaiKit Swift package |
+| `bonsai-ios` (from [Codex Automation Browser](https://github.com/neonwatty/codex-automation-browser)) | Optional phone client, sign-in, navigation, device tests and release pipeline. Pin BonsaiKit and support compatible server versions. |
 
-[Autonomous run, living PR checklists, and verification receipts](remaining-plan.md#autonomous-run) · [Test guide](testing.md)
+In the planned workflow, agents can inspect a report and propose a selection through the CLI. The owner approves an exact batch. The Mac rechecks each item and records its outcome. The phone starts with read-only access.
+
+## Delivery order
+
+| Milestone | Exit condition |
+| --- | --- |
+| A · [Storage foundation](remaining-plan.md#phase-3--review-and-approve-one-exact-batch) | Phases 1–2 shipped. Next, approve a synthetic batch, prove execution on disposable fixtures on two Macs, then verify one approved cache removal in Phase 5. |
+| B · [Mac and server migration](remaining-plan.md#milestone-b--bring-bonsai-to-the-mac) | The Mac works independently. The existing iPhone client can still read its data. Each repo builds on its own. |
+| C · [More cleanup types and controls](remaining-plan.md#phase-6--add-linked-worktree-cleanup) | Phases 6–12 cover worktrees, containers, images, settings, the daily job and approved CLI execution. Read-only CLI status comes earlier in B. |
+| D · [Connected experiences](remaining-plan.md#milestone-d--connect-the-experiences) | Start with storage health on iPhone. Evaluate notifications and remote approval separately. |
+
+Plan the migration alongside A. Changing ownership, rebranding the installed app and switching production traffic each need their own decision. Phase 3 can proceed in StorageBar today.
+
+[Living checklists and receipts](remaining-plan.md#autonomous-run) · [Test guide](testing.md)

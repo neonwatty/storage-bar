@@ -27,9 +27,9 @@
 
 **Receipt**
 
-- Local phase commit `b063a55`. PR review and hosted CI pending.
+- Local phase commit `b063a55`. Shipped with [PR #1](https://github.com/neonwatty/storage-bar/pull/1).
 - Host inspection confirms the scheduled job publishes each date once. Local `make check` passed, including fixture checks for a joined request, failed output, dated history, and preserving the previous result.
-- Scheduled work does not acquire the new manual lock. Phase 3 covers cross-entry-point serialization.
+- This first lock coalesced manual requests. Phase 3 below added a shared inventory lock.
 
 ## Phase 2 — Connect the native Scan Now action
 
@@ -59,8 +59,8 @@
 - Checksums of today's dated report and the existing LaunchAgent configuration matched before and after the scan.
 - Final Release build reopened on the last complete report and showed **Scan incomplete** and **View Scan Issues**. Local `make check` passed.
 - After the owner granted Desktop access, Release build `a6a58fa` started a new scan at 3:40 p.m. Phoenix time on Dec 27, 2026. It completed in about 4 minutes 52 seconds, covered all three configured Git repositories, and recorded zero inventory issues. The app showed 90 cache candidates and an estimated 119.8 GB. The dated report and LaunchAgent still matched their baseline checksums.
-- The Held count on screen updated to 985. PR review and hosted CI remain pending.
+- The Held count on screen updated to 985. Review and hosted checks are recorded in [PR #1](https://github.com/neonwatty/storage-bar/pull/1).
 
 ## Phase 3 — Serialize manual and scheduled scans
 
-The [Phase 2 delivery checklist](remaining-plan.md#phase-2--coordinate-manual-and-scheduled-scans) covers the scanner lock, interruption recovery, and diagnostics for both entry points. StorageBar’s scanner implementation and fixtures live in `Scanner/`.
+Delivered in [PR #2](https://github.com/neonwatty/storage-bar/pull/2). The [Phase 2 scanner receipt](remaining-plan.md#phase-2--coordinate-manual-and-scheduled-scans) records the two installed entry points, scheduled lock wait, archive verification and the native logging follow-up. The next delivery phase covers [approval on fixtures](remaining-plan.md#phase-3--review-and-approve-one-exact-batch).
