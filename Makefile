@@ -14,10 +14,10 @@ open: project
 	open $(PROJECT)
 
 format:
-	xcrun swift-format format --in-place --recursive App ScanWorker Tests
+	xcrun swift-format format --in-place --recursive App ScanWorker CacheWorker Tests
 
 lint: tools
-	xcrun swift-format lint --strict --recursive App ScanWorker Tests
+	xcrun swift-format lint --strict --recursive App ScanWorker CacheWorker Tests
 	.tools/bin/swiftlint lint --strict --no-cache
 
 test: project

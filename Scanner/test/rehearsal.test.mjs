@@ -3,8 +3,8 @@ import { Buffer } from "node:buffer";
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import process from "node:process";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
@@ -113,6 +113,22 @@ test("an edited cache is held, omitted caches survive, and identifiers cannot be
   assert.ok(existsSync(first));
   assert.equal((await send(next)).status, "removed");
   assert.equal(readFileSync(file, "utf8"), "new build");
+});
+
+test("fixture policy changes retire the session even after restoration", async (t) => {
+  const { scan, send } = harness(t);
+  const batch = await scan();
+  const home = dirname(dirname(batch.targets[0]));
+  assert.equal(dirname(home), realpathSync("/tmp"));
+  assert.match(basename(home), /^storage-apply-[a-zA-Z0-9]+$/);
+  const config = join(home, ".config/engineering-managers/maintenance.json");
+  assert.equal(realpathSync(config), config);
+  const original = readFileSync(config);
+  writeFileSync(config, "{}");
+  assert.equal((await send({ operation: "scan" })).error, true);
+  writeFileSync(config, original);
+  assert.equal((await send(batch)).error, true);
+  assert.ok(batch.targets.every((path) => existsSync(join(path, "generated"))));
 });
 
 test("the launcher rejects arbitrary commands and additional arguments", () => {

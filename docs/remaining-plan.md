@@ -300,17 +300,40 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 
 **Receipt**
 
-- **Revisions** Scanner and recovery point `e80f286`. Native app and test launcher `f5fd50c`. [PR #7](https://github.com/neonwatty/storage-bar/pull/7) records the final revision and [macOS quality result](https://github.com/neonwatty/storage-bar/pull/7/checks).
+- **Revisions** Scanner and recovery point `e80f286`. Native app and test launcher `f5fd50c`. [PR #7](https://github.com/neonwatty/storage-bar/pull/7) passed [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52390301377) at `09097dd` and merged at `a70794d`.
 - **Verification** Both Macs passed `make check` with 67 scanner and 66 Swift tests each, no skips, clean lint, Release and Periphery. Independent review found a stale status after a successful rescan. Fixed and re-reviewed at `f5fd50c`.
 - **Selection** In a local rehearsal, Review removed only the selected cache. A new build in the skipped cache made the next attempt hold it. The new contents survived. History retained both outcomes across relaunch.
 - **Full batch** On both Macs the same isolated Release build removed two populated caches in one click. The dot cleared and Review showed **Nothing to clean**. Independent inspection confirmed both directories were absent and both tracked sources and Git links remained. After relaunch the original receipt was still present and both newly created caches were intact.
 - **Boundary** [Test Projects](testing.md#disposable-git-projects) uses private pipes and a worker limited to its own disposable projects. Normal launch has no live cleanup connection. The installed scanner and morning job are unchanged.
 
-### 5C — Pilot one real cache
+### 5C.1 — Verify the private worker connection
+
+**Scope and dependencies** Start from `a70794d`. Connect Review to a dedicated, embedded XPC service. Keep the existing Scan Now worker and the morning job report-only. Prove the interface with disposable projects before binding any installation to a real scanner.
 
 **Work checklist**
 
-- [ ] First review a separate PR connecting the sandboxed app to the trusted worker. Test the production protocol on disposable projects before installation. Keep scheduled requests read-only.
+- [ ] Verify both app and worker identities and protocol version before accepting work. Use one private scanner session per connection and the existing approval journal.
+- [ ] Share the scanner session logic across the rehearsal and worker. Use one effective config for inventory and recheck. Never accept a command, config or report from a client.
+- [ ] Keep the release without an authorized scanner unavailable for cleanup. Document the separate installation trust decision.
+
+**Definition of done**
+
+- [ ] A sandboxed Release app can clean the selected disposable cache through XPC. History and a new scan agree with independent file checks.
+- [ ] An unexpected peer, incompatible protocol, changed policy or repeated request cannot remove a cache. An interrupted attempt cannot automatically retry. Daily reports remain readable.
+
+**Verification**
+
+- [ ] Run `make scanner-check` and `make check` on isolated sources, including peer, policy, interruption and replay tests. Check the scan-only entry points.
+- [ ] Exercise the packaged XPC service on disposable Git projects. Compare a successful removal and a refused attempt with on-disk state and receipts.
+- [ ] Review independently and verify required macOS CI on the published head.
+
+**Receipt** In progress. Base and recovery point `a70794d`. No installation, live scanner or machine policy changes.
+
+### 5C.2 — Pilot one real cache
+
+**Work checklist**
+
+- [ ] Review the worker PR and the proposed installation identity, scanner package and effective policy. Test that exact pairing on disposable projects. Keep scheduled requests read-only.
 - [ ] Obtain approval for any named installation changes and record the rollback path. Validate access to the reviewed scanner build.
 - [ ] Produce a read-only preview with the exact path, idle evidence, estimated size and effect. Obtain separate approval for that one target.
 

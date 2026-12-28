@@ -5,9 +5,17 @@ import SwiftUI
 struct StorageBarApp: App {
     private static let disposable = ProcessInfo.processInfo.arguments.contains("--disposable")
     private static let projects = ProcessInfo.processInfo.arguments.contains("--cache-projects")
-    private static let sampleLaunch = projects || disposable || ProcessInfo.processInfo.arguments.contains("--sample")
+    private static let workerProjects =
+        ProcessInfo.processInfo.arguments.contains("--worker-projects")
+        && WorkerPair.isRehearsal(Bundle.main.bundleIdentifier ?? "")
+    private static let sampleLaunch =
+        workerProjects || projects || disposable || ProcessInfo.processInfo.arguments.contains("--sample")
 
     private static func runner() -> (any CleanupRunner)? {
+        if workerProjects {
+            let worker = WorkerLink()
+            return CacheRunner(scanner: ProjectScanner { try await worker.exchange($0) })
+        }
         if projects { return CacheRunner(scanner: ProjectScanner()) }
         return disposable ? FixtureRunner() : nil
     }

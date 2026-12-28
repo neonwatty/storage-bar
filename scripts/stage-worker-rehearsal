@@ -1,0 +1,28 @@
+#!/bin/bash
+# Stage a disposable app copy. The ordinary Release has no scanner payload.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+[[ $# -eq 0 && "$(node --version)" == "v$(sed 's/^v//' Scanner/.nvmrc)" ]] || {
+    echo "Use the pinned Node version and no arguments." >&2
+    exit 1
+}
+product=.build/release/Build/Products/Release/StorageBar.app
+[[ -d "$product" && -f Scanner/dist/maintenance/cache-session.js ]]
+root=$(mktemp -d /private/tmp/StorageBarWorkerTest.XXXXXXXX)
+app="$root/StorageBar Test.app"
+worker="$app/Contents/XPCServices/StorageBarCacheWorker.xpc"
+scanner="$worker/Contents/Resources/Scanner"
+id="me.neonwatty.storagebar.fixtureworker$(uuidgen | tr -d '-' | tr 'A-F' 'a-f')"
+
+ditto "$product" "$app"
+plutil -replace CFBundleIdentifier -string "$id" "$app/Contents/Info.plist"
+plutil -replace CFBundleIdentifier -string "$id.cacheworker" "$worker/Contents/Info.plist"
+mkdir -p "$worker/Contents/Helpers" "$scanner/test"
+cp "$(node -p 'process.execPath')" "$worker/Contents/Helpers/node"
+cp Scanner/package.json "$scanner/"
+cp Scanner/test/{cache-fixture,rehearsal-scanner}.mjs "$scanner/test/"
+ditto Scanner/dist "$scanner/dist"
+codesign --force --sign - --options runtime "$worker"
+codesign --force --sign - --options runtime --entitlements StorageBar.entitlements "$app"
+codesign --verify --deep --strict "$app"
+printf '%s\n' "$app"
