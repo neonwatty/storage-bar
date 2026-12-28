@@ -30,10 +30,13 @@ struct StorageMenu: View {
 
     private var sampleActions: some View {
         Group {
-            let source = preview.fixtures == nil ? "Sample Data" : "Test Caches"
+            let source =
+                preview.usesProjects ? "Test Projects" : preview.fixtures == nil ? "Sample Data" : "Test Caches"
             Text("\(source) · \(preview.available) available")
             if let activity = preview.activity {
                 Text(activity.label)
+            } else if preview.sampleUnavailable {
+                Text("Scan unavailable")
             } else if preview.rulesChanged {
                 Text("Rules changed")
             } else if !preview.scenario.canReview {
@@ -49,8 +52,10 @@ struct StorageMenu: View {
             }
             .disabled(preview.isBusy)
             Button("History…") { showSamplePage(.history) }
-            Button("Settings…") { showSamplePage(.settings) }
-                .keyboardShortcut(",")
+            if !preview.usesProjects {
+                Button("Settings…") { showSamplePage(.settings) }
+                    .keyboardShortcut(",")
+            }
             if !fixtureOnly {
                 Divider()
                 Button("Show Daily Report") {

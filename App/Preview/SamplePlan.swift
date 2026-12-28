@@ -1,6 +1,6 @@
 import Foundation
 
-/// Only the packaged scenario supplies sample labels and scanner evidence.
+/// The packaged scenario provides sample labels. Cache rehearsals use scanner evidence.
 /// The live report reader never constructs a sample plan.
 struct SamplePlan: Sendable {
     struct Target: Equatable, Sendable, Codable {

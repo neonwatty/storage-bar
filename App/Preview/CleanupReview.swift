@@ -21,7 +21,7 @@ struct CleanupReview: View {
     private var header: some View {
         HStack(spacing: 12) {
             if preview.fixtures != nil {
-                Label("Test Caches", systemImage: "folder")
+                Label(preview.usesProjects ? "Test Projects" : "Test Caches", systemImage: "folder")
             } else {
                 Menu {
                     ForEach(PreviewScenario.allCases) { scenario in
@@ -39,7 +39,7 @@ struct CleanupReview: View {
             }
             Spacer()
             Picker("Page", selection: Binding(get: { preview.page }, set: { preview.show($0) })) {
-                ForEach(CleanupPreview.Page.allCases) { page in
+                ForEach(CleanupPreview.Page.allCases.filter { !preview.usesProjects || $0 != .settings }) { page in
                     Text(page.rawValue).tag(page)
                 }
             }

@@ -19,7 +19,7 @@ struct CleanupReceipt: View {
                     LabeledContent("Available after cleanup", value: "\(gigabytes(after)) GB")
                 case .observed(let before, let after):
                     let estimate = receipt.results.compactMap(\.item.gigabytes).reduce(0, +)
-                    LabeledContent("Sample estimate", value: "\(gigabytes(estimate)) GB")
+                    LabeledContent("Estimated size", value: CleanupItem.estimate(estimate))
                     measurement("Available before", before)
                     measurement("Available at verification", after)
                 }

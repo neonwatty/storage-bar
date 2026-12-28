@@ -1,0 +1,81 @@
+import Foundation
+
+struct CacheBatch: JournalBatch, Sendable, Equatable {
+    struct Result: Codable, Sendable, Equatable {
+        let status: CleanupOutcome.Status
+        let date: Date
+
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.date == rhs.date && lhs.status == rhs.status
+        }
+    }
+
+    struct Attempt: Codable, Sendable, Equatable {
+        let target: SamplePlan.Target
+        var startedAt: Date?
+        var result: Result?
+
+        func follows(_ previous: Self) -> Bool {
+            guard target == previous.target else { return false }
+            if previous.result != nil { return self == previous }
+            return previous.startedAt == nil || startedAt == previous.startedAt
+        }
+
+        mutating func finish(_ status: CleanupOutcome.Status) {
+            result = Result(status: status, date: .now)
+        }
+    }
+
+    let id: UUID
+    let date: Date
+    let observationID: UUID
+    let scannedAt: Date
+    let fingerprint: String
+    let engine: String
+    let rules: SampleRules
+    let before: FixtureSpace?
+    var attempts: [Attempt]
+    private(set) var after: FixtureSpace?
+    private(set) var completedAt: Date?
+
+    init(_ approval: SampleApproval, base: URL) {
+        id = approval.id
+        date = .now
+        observationID = approval.plan.report.observationID
+        scannedAt = approval.scannedAt
+        fingerprint = approval.plan.fingerprint
+        engine = approval.plan.engine
+        rules = approval.rules
+        before = FixtureSpace.measure(at: base)
+        attempts = approval.targets.map { Attempt(target: $0) }
+    }
+
+    func follows(_ previous: Self) -> Bool {
+        previous.completedAt == nil && id == previous.id && date == previous.date
+            && observationID == previous.observationID && scannedAt == previous.scannedAt
+            && fingerprint == previous.fingerprint && engine == previous.engine
+            && rules == previous.rules && before == previous.before
+            && attempts.count == previous.attempts.count
+            && zip(attempts, previous.attempts).allSatisfy { $0.follows($1) }
+    }
+
+    /// A started request may have had an effect, even if the scanner never replied.
+    /// Completing a batch records uncertainty and never sends another request.
+    mutating func complete(at base: URL, pending: CleanupOutcome.Status = .notRun("Interrupted")) {
+        for index in attempts.indices where attempts[index].result == nil {
+            attempts[index].finish(
+                attempts[index].startedAt == nil ? pending : .unverified("Interrupted during cleanup"))
+        }
+        after = FixtureSpace.measure(at: base)
+        completedAt = .now
+    }
+
+    var receipt: SampleReceiptRecord {
+        let results = attempts.map { attempt in
+            CleanupOutcome(
+                item: attempt.target.item,
+                status: attempt.result?.status ?? .unverified("Incomplete receipt"))
+        }
+        return SampleReceiptRecord(id: id, date: date, results: results, space: .observed(before, after))
+    }
+}

@@ -17,7 +17,7 @@ struct QuickCleanupReview: View {
                     Text(headline)
                         .font(.title2.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)
-                    if preview.fixtures != nil {
+                    if preview.fixtures != nil && !preview.usesProjects {
                         Text("Empty test folders · Sample sizes").foregroundStyle(.secondary)
                     }
                     CleanupBatchSummary(items: preview.included)
