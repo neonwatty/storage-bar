@@ -37,6 +37,7 @@ export function manualHistory(previous?: string): DockerHistory | undefined {
     );
     if (
       archive.schemaVersion !== 2 ||
+      !validObservationTime(archive.observedAt) ||
       !Array.isArray(archive.entries) ||
       !archive.entries.every(validReportEntry) ||
       !Array.isArray(archive.issues) ||
@@ -54,6 +55,19 @@ export function manualHistory(previous?: string): DockerHistory | undefined {
     // A manual report can still start a new history observation.
     return undefined;
   }
+}
+
+function validObservationTime(value: unknown): boolean {
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)
+  )
+    return false;
+  const timestamp = Date.parse(value);
+  return (
+    Number.isFinite(timestamp) &&
+    new Date(timestamp).toISOString().slice(0, 19) === value.slice(0, 19)
+  );
 }
 
 function validReportEntry(input: unknown): boolean {

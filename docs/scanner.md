@@ -23,13 +23,15 @@ npm --prefix Scanner run build
 scratch_dir=$(mktemp -d /tmp/storagebar-scan.XXXXXX)
 printf '{"diskPath":"%s","repositories":[],"orbStack":false,"worktreeDays":7}\n' \
   "$scratch_dir" > "$scratch_dir/maintenance.json"
-node Scanner/dist/maintenance/cli.js plan --config "$scratch_dir/maintenance.json" --json
-node Scanner/daily.mjs --config "$scratch_dir/maintenance.json" --report-dir "$scratch_dir/daily"
+STORAGEBAR_SCAN_LOCK_DIRECTORY="$scratch_dir/locks" \
+  node Scanner/dist/maintenance/cli.js plan --config "$scratch_dir/maintenance.json" --json
+STORAGEBAR_SCAN_LOCK_DIRECTORY="$scratch_dir/locks" \
+  node Scanner/daily.mjs --config "$scratch_dir/maintenance.json" --report-dir "$scratch_dir/daily"
 ```
 
 ## Diagnostics
 
-The scanner writes lifecycle events to stderr with the prefix `storagebar-scan`. Follow a scan by run ID. Events show the request, any wait for the inventory lock, acquisition, and the outcome. Elapsed times are in milliseconds. A killed scan may leave its last recorded event without a finish; the next acquisition shows the lock has recovered. Report JSON stays on stdout for manual scans. The manual worker logs report publication under the same run ID so inventory completion and publication can be checked separately.
+The scanner writes lifecycle events to stderr with the prefix `storagebar-scan`. Follow a scan by run ID. Events show the request, any wait for the inventory lock, acquisition, and the outcome. Elapsed times are in milliseconds. A killed scan may leave its last recorded event without a finish; the next acquisition shows the lock has recovered. A manual scan requested with `--json` keeps its report on stdout. The manual worker logs report publication under the same run ID so inventory completion and publication can be checked separately.
 
 Find manual scan events in the macOS unified log:
 
@@ -45,7 +47,7 @@ scan_log=$(plutil -extract StandardErrorPath raw "$job_plist")
 rg '^storagebar-scan ' "$scan_log"
 ```
 
-The packaged scanner uses macOS advisory locking. Build it with the pinned Node distribution and its headers and the Xcode command-line tools. Both live entry points use the default private lock directory at `~/.local/state/storagebar`. Disposable tests set `STORAGEBAR_SCAN_LOCK_DIRECTORY` to a private directory in their fixture.
+The packaged scanner uses macOS advisory locking. Build it with the pinned Node distribution and its headers and the Xcode command-line tools. An inventory subprocess retains the lock until it exits, even if its scanner process is killed. Both live entry points use the default private lock directory at `~/.local/state/storagebar`. Disposable tests set `STORAGEBAR_SCAN_LOCK_DIRECTORY` to a private directory in their fixture.
 
 ## Rollout
 

@@ -170,11 +170,16 @@ test("manual history skips an incomplete or unsupported latest dated report", as
   const path = join(fixture.reports, name);
   const archive = JSON.parse(readFileSync(path, "utf8"));
   archive.dockerHistory.objects[0].since = "2026-11-01T00:00:00.000Z";
+  const foreignDate = new Date(archive.observedAt).toUTCString();
   for (const invalid of [
     { disk: null },
     { activity: { available: false } },
     { schemaVersion: 1 },
     { entries: [null] },
+    {
+      observedAt: foreignDate,
+      dockerHistory: { ...archive.dockerHistory, observedAt: foreignDate },
+    },
   ]) {
     writeFileSync(path, JSON.stringify({ ...archive, ...invalid }));
     const manual = await fixture.start("manual").closed;
