@@ -38,6 +38,7 @@ export function manualHistory(previous?: string): DockerHistory | undefined {
     if (
       archive.schemaVersion !== 2 ||
       !Array.isArray(archive.entries) ||
+      !archive.entries.every(validReportEntry) ||
       !Array.isArray(archive.issues) ||
       archive.issues.length ||
       object(archive.activity).available !== true
@@ -53,6 +54,19 @@ export function manualHistory(previous?: string): DockerHistory | undefined {
     // A manual report can still start a new history observation.
     return undefined;
   }
+}
+
+function validReportEntry(input: unknown): boolean {
+  const entry = object(input);
+  return (
+    [entry.resource, entry.action, entry.decision, entry.target].every(
+      (field) => typeof field === "string",
+    ) &&
+    Array.isArray(entry.reasons) &&
+    entry.reasons.every((reason) => typeof reason === "string") &&
+    (entry.project == null || typeof entry.project === "string") &&
+    (entry.estimatedBytes == null || Number.isSafeInteger(entry.estimatedBytes))
+  );
 }
 
 export function historyFromPlan(input: unknown): DockerHistory | undefined {

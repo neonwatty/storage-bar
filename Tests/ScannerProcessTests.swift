@@ -35,17 +35,19 @@ struct ScannerProcessTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: folder) }
         let runID = try #require(UUID(uuidString: "62e73ce1-9a63-4b16-bc35-51042be07021"))
-        let errorFile = folder.appending(component: "stderr.txt")
-        let padding = String(repeating: "x", count: 262_144)
         let event = """
             storagebar-scan {"runId":"\(runID)","scanType":"manual","event":"finished","outcome":"complete","scanMs":40}
             """
         let unrecognized = event.replacingOccurrences(of: "\"complete\"", with: "\"/private/fixture/secret\"")
-        try Data("\(padding)\n\(unrecognized)\n\(event)\n".utf8).write(to: errorFile)
+        let script = #"""
+            printf '%0262144d\n' 0 >&2
+            printf '%s\n' "$1" "$2" >&2
+            printf '%s' '{"schemaVersion":2}'
+            """#
         let events = Mutex<[ScanDiagnostic]>([])
         let data = try ScannerProcess.run(
             URL(filePath: "/bin/sh"),
-            arguments: ["-c", #"cat "$1" >&2; printf '%s' '{"schemaVersion":2}'"#, "fixture", errorFile.path],
+            arguments: ["-c", script, "fixture", unrecognized, event],
             reportFolder: folder
         ) { diagnostic in
             events.withLock { $0.append(diagnostic) }

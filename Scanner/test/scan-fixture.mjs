@@ -41,7 +41,7 @@ export function scanFixture(t) {
   const clock = fixtureClock(base);
   const start = (
     type,
-    { pause = false, fixedClock = false, configFile = config } = {},
+    { pause = false, fixedClock = false, configFile = config, runId = "" } = {},
   ) => {
     const tag = type + "-" + children.length;
     const release = join(base, tag + ".release");
@@ -53,6 +53,7 @@ export function scanFixture(t) {
       PATH: base + ":" + process.env.PATH,
       STORAGEBAR_SCAN_LOCK_DIRECTORY: join(base, "locks"),
       STORAGEBAR_SCAN_REPORT_DIRECTORY: reports,
+      STORAGEBAR_SCAN_RUN_ID: runId,
       FIXTURE_TIMELINE: timeline,
       FIXTURE_TAG: tag,
       FIXTURE_RELEASE: pause ? release : "",

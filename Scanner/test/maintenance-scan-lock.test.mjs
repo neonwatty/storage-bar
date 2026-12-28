@@ -174,6 +174,7 @@ test("manual history skips an incomplete or unsupported latest dated report", as
     { disk: null },
     { activity: { available: false } },
     { schemaVersion: 1 },
+    { entries: [null] },
   ]) {
     writeFileSync(path, JSON.stringify({ ...archive, ...invalid }));
     const manual = await fixture.start("manual").closed;
@@ -182,4 +183,15 @@ test("manual history skips an incomplete or unsupported latest dated report", as
     assert.equal(report.dockerHistory.objects[0].since, report.observedAt);
     assert.equal(report.dockerHistory.objects[0].review, false);
   }
+});
+
+test("manual scanner events use the worker's run ID", async (t) => {
+  const fixture = scanFixture(t);
+  const runId = "62e73ce1-9a63-4b16-bc35-51042be07021";
+  const scan = fixture.start("manual", { runId });
+  assert.equal((await scan.closed).code, 0);
+  assert.deepEqual(
+    scan.events().map((event) => event.runId),
+    [runId, runId, runId],
+  );
 });
