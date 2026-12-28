@@ -80,6 +80,8 @@ struct PilotPermitTests {
             let request = try perform(targets: targets)
             #expect(throws: WorkerWire.Failure.incompatible) { try permit.prepare(request) }
         }
+        let invalid = Data(#"{"operation":"scan","requestID":"invalid"}"#.utf8)
+        #expect(throws: WorkerWire.Failure.incompatible) { try permit.prepare(invalid) }
         let wrongIndex = try perform(index: 1)
         #expect(throws: WorkerWire.Failure.incompatible) { try permit.prepare(wrongIndex) }
         #expect(!FileManager.default.fileExists(atPath: used.path))

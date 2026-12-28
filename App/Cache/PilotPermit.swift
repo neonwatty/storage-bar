@@ -21,7 +21,7 @@ struct PilotPermit: Sendable {
     }
 
     private struct Request: Codable {
-        let requestID: UUID
+        let requestID: String
         let operation: String
         let id: UUID?
         let token: String?
@@ -29,6 +29,7 @@ struct PilotPermit: Sendable {
         let index: Int?
 
         var valid: Bool {
+            guard UUID(uuidString: requestID) != nil else { return false }
             if operation == "scan" { return id == nil && token == nil && targets == nil && index == nil }
             guard operation == "perform", id != nil, index == 0,
                 let token, UUID(uuidString: token) != nil,
