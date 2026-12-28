@@ -33,7 +33,7 @@ struct CleanupReview: View {
             .fixedSize()
             .disabled(preview.isBusy)
             Spacer()
-            Picker("Page", selection: Binding(get: { preview.page }, set: preview.show)) {
+            Picker("Page", selection: Binding(get: { preview.page }, set: { preview.show($0) })) {
                 ForEach(CleanupPreview.Page.allCases) { page in
                     Text(page.rawValue).tag(page)
                 }

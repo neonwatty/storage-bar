@@ -39,8 +39,8 @@ For each adapter, test immediately below, exactly at, and immediately above the 
 
 - [x] Record the owner's decision and link, covered phases and repos, permitted external effects, and stop point. Separate repository delivery, test-machine access, installation changes, and cleanup authority.
 - [x] Check the worktree, changes already in progress, current branch, base and head revisions, and required tools. Use the pinned tools and recorded toolchain versions for each repo. Preserve unrelated changes.
-- [ ] For authorized PR delivery, verify the destination, base branch, access, required checks, and review rules. StorageBar targets `main`; scanner work follows Engineering Managers' managed-repo rules. Keep changes in the repo that owns the behavior.
-- [ ] Establish the recovery point and verify the fixtures are disposable and isolated from live report folders, Git roots, Docker engines, and schedules.
+- [x] For authorized PR delivery, verify the destination, base branch, access, required checks, and review rules. StorageBar targets `main`; scanner work follows Engineering Managers' managed-repo rules. Keep changes in the repo that owns the behavior.
+- [x] Establish the recovery point and verify the fixtures are disposable and isolated from live report folders, Git roots, Docker engines, and schedules.
 - [ ] On resume, check the last receipt against current Git, CI, the build under test, the installed state if applicable, and any unfinished effects. Refresh only the evidence invalidated by a change. Reconcile an uncertain outcome before retrying it.
 
 ### Checklist for every PR
@@ -96,32 +96,33 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **Work checklist**
 
-- [ ] Align the report window with the fixture hierarchy and wording. Label report candidates according to their current action availability.
-- [ ] Update the on-screen Held count when a newer complete report is loaded. Preserve the latest complete dated or manual snapshot on incomplete input.
+- [x] Align the report window with the fixture hierarchy and wording. Label report candidates according to their current action availability.
+- [x] Update the on-screen Held count when a newer complete report is loaded. Preserve the latest complete dated or manual snapshot on incomplete input.
 - [ ] Put the read-only baseline through independent review and required CI at the current PR head.
 
 **Definition of done**
 
-- [ ] Quick Review opens with the correct available space, scan status, and counts. The on-screen Held count matches the report after a reload.
-- [ ] A complete report replaces the previous snapshot. An incomplete scan shows its status and retains the last complete report for inspection.
-- [ ] Sample Data still reproduces the approved walkthrough. The read-only report path offers Scan Now, reload, and inspection.
+- [x] Quick Review opens with the correct available space, scan status, and counts. The on-screen Held count matches the report after a reload.
+- [x] A complete report replaces the previous snapshot. An incomplete scan shows its status and retains the last complete report for inspection.
+- [x] Sample Data still reproduces the approved walkthrough. The read-only report path offers Scan Now, reload, and inspection.
 
 **Verification**
 
-- [ ] Run `make check`. In a Release build, walk through Ready, Held, empty, stale, and incomplete reports. Switch between two reports with different Held totals and check that the visible count follows the displayed report. Verify that Scan Now recovers from an incomplete scan when a complete snapshot arrives.
-- [ ] Launch with `--sample`. Confirm the fixture badge still appears for Ready and clears for an out-of-date scan. Repeat the existing read-only Scan Now check against an authorized report folder.
+- [x] Run `make check`. In a Release build, walk through Ready, Held, empty, stale, and incomplete reports. Switch between two reports with different Held totals and check that the visible count follows the displayed report. Verify that Scan Now recovers from an incomplete scan when a complete snapshot arrives.
+- [x] Open Sample Data in the isolated build and confirm the stale case clears the cleanup action. Use Scan Now to return to Ready. The menu indicator tests cover the ready and cleared states.
+- [ ] Rerun read-only Scan Now on the managed report location once the exact live installation or test scope is authorized. The fixture Scan Now recovery is covered by the worker and report-reader test.
 
 **Receipt.** Baseline evidence remains available. Live read-only Scan Now passed at `a6a58fa`; the sample walkthrough and badge passed at `4ddb15a`. [Live verification](scan-now-plan.md#phase-2--connect-the-native-scan-now-action).
 
-#### Phase 1 · StorageBar PR
+#### Phase 1 · StorageBar [PR #1](https://github.com/neonwatty/storage-bar/pull/1)
 
-- **State** In progress
+- **State** Local fixture proof complete. PR delivery in progress.
 - **Base and starting head** `main` at `d080ee7`; `codex/native-review-prototype` at `2d7c8b1`
 - **Recovery point** Clean starting head and the existing report-only installation
-- **Verification** Pending isolated Release walkthrough and `make check`
-- **Independent review and CI** Pending tested PR head
-- **Authorized external effects** Phase 1 repository delivery. An installed-app change and live report rerun are gated.
-- **Next action** Implement the report-backed layout and prove a complete dated or manual result survives an incomplete refresh.
+- **Verification at `57e67cf`** `make check` passed locally with 19 Swift tests and no unused code. A separately signed Release fixture app showed two Held items, retained them after a newer incomplete report, then showed three after a complete refresh. Empty and stale states and the Sample Data recovery were verified. The fixture worker test verified recovery without touching the managed reports.
+- **Independent review and CI** Focused correctness, tests, fallbacks, contracts, and docs reviews found no qualifying issues in the report changes. The native CLI reviewer could not start with its model configuration. Hosted Xcode 26.6 hit a Swift compiler crash while compiling the sample picker at `57e67cf`. [Initial CI result](https://github.com/neonwatty/storage-bar/actions/runs/52191606234).
+- **Authorized external effects** PR #1 submitted. An installed-app change and live report rerun are gated.
+- **Next action** Verify the picker compatibility fix and require the macOS quality check on the current PR head before merge. Track the final check and merge in the linked PR.
 
 ## Phase 2 — Coordinate manual and scheduled scans
 
