@@ -257,21 +257,28 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 
 **Work checklist**
 
-- [ ] Bind an ordered selection to one complete recent report, its effective configuration and the identity of each approved cache. Keep terminal confirmation interactive. A report alone grants no authority.
-- [ ] Recheck under the inventory lock immediately before each attempt. Use the same planner and idle thresholds for the scan and recheck. Refuse stale, changed or ambiguous evidence.
-- [ ] Verify the result independently. Preserve partial outcomes and stop uncertain work.
+- [x] Bind an ordered selection to one complete recent report, its effective configuration and the identity of each approved cache. Keep terminal confirmation interactive. A report alone grants no authority.
+- [x] Recheck under the inventory lock immediately before each attempt. Use the same planner and idle thresholds for the scan and recheck. Refuse stale, changed or ambiguous evidence.
+- [x] Verify the result independently. Preserve partial outcomes and stop uncertain work.
 
 **Definition of done**
 
-- [ ] In a temporary Git project, only the selected ignored output disappears. An unselected sibling, tracked sources and unrelated directories survive. A changed policy or target prevents removal.
-- [ ] The scanner distinguishes a verified removal from an unsuccessful or uncertain attempt. No new unattended live deletion command exists.
+- [x] In a temporary Git project, only the selected ignored output disappears. An unselected sibling, tracked sources and unrelated directories survive. A changed policy or target prevents removal.
+- [x] The scanner distinguishes a verified removal from an unsuccessful or uncertain attempt. No new unattended live deletion command exists.
 
 **Verification**
 
-- [ ] Run `make scanner-check` and `make check`. Check immediately below, at and above the 7- and 14-day defaults. Exercise new source, build and chat activity, a protected path, mount, active checkout, tracked file, symlink, replacement, replay and false success.
-- [ ] Exercise an explicit policy override, then change the policy between review and action. Check the filesystem independently in both cases. Require independent review and macOS quality on the PR head.
+- [x] Run `make scanner-check` and `make check`. Check immediately below, at and above the 7- and 14-day defaults. Exercise new source, build and chat activity, a protected path, mount, active checkout, tracked file, symlink, replacement, replay and false success.
+- [x] Exercise an explicit policy override, then change the policy between review and action. Check the filesystem independently in both cases.
+- [ ] Confirm independent review and macOS quality on the published PR head.
 
-**Receipt** In progress. Base and recovery point `f5e709f`. Scanner checks and review pending.
+**Receipt**
+
+- **State** Implementation verified at `a28ff51` against base and recovery point `f5e709f`. The scanner PR tracks its final head and macOS check.
+- **Verification** Isolated `make check` passed 64 scanner and 58 Swift tests, strict lint, Release and Periphery. A selected cache disappeared and its sibling and tracked source survived. Changed policy, new activity, a replaced target and a bind mount prevented removal. The idle tests include one nanosecond on either side of each limit.
+- **Independent review** Fixed ambiguous results after an interrupted move, inconsistent report timestamps and edits during removal. A duplicate hard link inside the cache now holds it before staging. A changed checkout can hold later targets in that checkout. [Scanner behavior](scanner.md#reviewed-caches)
+- **Boundary** The interactive command requires terminal confirmation. The internal batch cursor enforces order and single use within one process. The native caller must journal approval before dispatch and prevent replay across launches. No installed entry point changed.
+- **Next action** Verify the hosted scanner check. Connect the native app to temporary Git projects in 5B.
 
 ### 5B — Connect native Review to the cache scanner
 
