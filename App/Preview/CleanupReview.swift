@@ -15,6 +15,7 @@ struct CleanupReview: View {
         }
         .frame(minWidth: 490, minHeight: 430)
         .tint(PrototypePalette.plum)
+        .task { await preview.loadSample() }
     }
 
     private var header: some View {
@@ -48,7 +49,11 @@ struct CleanupReview: View {
 
     @ViewBuilder
     private var content: some View {
-        if let activity = preview.activity {
+        if preview.sampleUnavailable {
+            ContentUnavailableView("Sample unavailable", systemImage: "exclamationmark.triangle")
+        } else if preview.plan == nil {
+            ProgressView()
+        } else if let activity = preview.activity {
             ProgressView(activity.label)
         } else {
             switch preview.page {
@@ -88,10 +93,12 @@ struct CleanupReview: View {
                     Button("Include All", action: preview.includeAll)
                         .disabled(preview.isBusy)
                 }
-                if preview.canReview && !preview.ready.isEmpty {
-                    Button(cleanLabel) { Task { await preview.clean() } }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(preview.included.isEmpty || preview.isBusy)
+                if preview.canReview, !preview.ready.isEmpty, let review = preview.review {
+                    Button(cleanLabel(count: review.items.count)) {
+                        Task { await preview.clean(reviewed: review) }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(preview.included.isEmpty || preview.isBusy)
                 }
             } else if preview.selectedReceipt != nil {
                 Button("All Receipts") { preview.show(.history) }
@@ -117,8 +124,7 @@ struct CleanupReview: View {
         .padding(16)
     }
 
-    private var cleanLabel: String {
-        let count = preview.included.count
+    private func cleanLabel(count: Int) -> String {
         if count == 0 { return "Clean" }
         return count == 1 ? "Clean 1 item" : "Clean \(count) items"
     }

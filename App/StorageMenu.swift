@@ -51,6 +51,7 @@ struct StorageMenu: View {
             if !fixtureOnly {
                 Divider()
                 Button("Show Daily Report") {
+                    preview.leaveSample()
                     showsSample = false
                     showWindow()
                 }

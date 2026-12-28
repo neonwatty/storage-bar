@@ -1,0 +1,209 @@
+{
+  "mode": "plan",
+  "schemaVersion": 2,
+  "observedAt": "2026-12-28T16:30:00.000Z",
+  "reviewPolicy": {
+    "configFingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "liveCodex": true
+  },
+  "disk": {
+    "freeBytes": 42600000000
+  },
+  "activity": {
+    "available": true
+  },
+  "issues": [],
+  "entries": [
+    {
+      "sampleID": "build",
+      "name": ".next",
+      "location": "Atlas / menu-polish",
+      "resource": "generated-output",
+      "target": "/fixtures/Atlas/menu-polish/.next",
+      "action": "remove",
+      "decision": "candidate",
+      "reasons": [],
+      "lastActivityAt": "2026-12-16T16:30:00.000Z",
+      "estimatedBytes": 8400000000,
+      "project": "/fixtures/Atlas/main",
+      "activityKind": "automated",
+      "approval": {
+        "root": "/fixtures/Atlas/menu-polish",
+        "head": "2222222222222222222222222222222222222222",
+        "rootId": "1:2:1",
+        "targetId": "1:4:1",
+        "fingerprint": "2222222222222222222222222222222222222222222222222222222222222222",
+        "outputFingerprint": "4444444444444444444444444444444444444444444444444444444444444444"
+      }
+    },
+    {
+      "sampleID": "local",
+      "name": ".next-local",
+      "location": "Atlas / preview-18",
+      "resource": "generated-output",
+      "target": "/fixtures/Atlas/preview-18/.next-local",
+      "action": "remove",
+      "decision": "candidate",
+      "reasons": [],
+      "lastActivityAt": "2026-12-10T16:30:00.000Z",
+      "estimatedBytes": 3100000000,
+      "project": "/fixtures/Atlas/main",
+      "activityKind": "human-or-unattributed",
+      "approval": {
+        "root": "/fixtures/Atlas/preview-18",
+        "head": "3333333333333333333333333333333333333333",
+        "rootId": "1:3:1",
+        "targetId": "1:5:1",
+        "fingerprint": "3333333333333333333333333333333333333333333333333333333333333333",
+        "outputFingerprint": "5555555555555555555555555555555555555555555555555555555555555555"
+      }
+    },
+    {
+      "sampleID": "dependencies",
+      "name": "node_modules",
+      "location": "Atlas / preview-18",
+      "resource": "generated-output",
+      "target": "/fixtures/Atlas/preview-18/node_modules",
+      "action": "remove",
+      "decision": "candidate",
+      "reasons": [],
+      "lastActivityAt": "2026-12-10T16:30:00.000Z",
+      "estimatedBytes": 6900000000,
+      "project": "/fixtures/Atlas/main",
+      "activityKind": "human-or-unattributed",
+      "approval": {
+        "root": "/fixtures/Atlas/preview-18",
+        "head": "3333333333333333333333333333333333333333",
+        "rootId": "1:3:1",
+        "targetId": "1:6:1",
+        "fingerprint": "3333333333333333333333333333333333333333333333333333333333333333",
+        "outputFingerprint": "6666666666666666666666666666666666666666666666666666666666666666"
+      }
+    },
+    {
+      "sampleID": "checkout",
+      "name": "preview-18",
+      "location": "Atlas",
+      "resource": "worktree",
+      "target": "/fixtures/Atlas/preview-18",
+      "action": "remove",
+      "decision": "candidate",
+      "reasons": [],
+      "lastActivityAt": "2026-12-10T16:30:00.000Z",
+      "estimatedBytes": 12800000000,
+      "project": "/fixtures/Atlas/main",
+      "worktreeIdentity": {
+        "head": "3333333333333333333333333333333333333333",
+        "rootId": "1:3:1",
+        "projectId": "1:1:1/1:9:1",
+        "fingerprint": "3333333333333333333333333333333333333333333333333333333333333333"
+      }
+    },
+    {
+      "sampleID": "smoke",
+      "name": "smoke-atlas-18",
+      "location": "OrbStack",
+      "resource": "container",
+      "target": "/smoke-atlas-18 (aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)",
+      "action": "remove",
+      "decision": "candidate",
+      "reasons": [],
+      "lastActivityAt": "2026-12-18T16:30:00.000Z",
+      "estimatedBytes": 800000000
+    },
+    {
+      "sampleID": "image",
+      "name": "atlas-web:pr-18",
+      "location": "OrbStack",
+      "resource": "image",
+      "target": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "action": "remove",
+      "decision": "candidate",
+      "reasons": [],
+      "lastActivityAt": "2026-11-28T16:30:00.000Z",
+      "estimatedBytes": null
+    },
+    {
+      "sampleID": "build-running",
+      "name": ".next",
+      "location": "Atlas / main",
+      "resource": "generated-output",
+      "target": "/fixtures/Atlas/main/.next",
+      "action": "remove",
+      "decision": "hold",
+      "reasons": [
+        "Build running"
+      ],
+      "lastActivityAt": "2026-12-28T16:30:00.000Z",
+      "estimatedBytes": null,
+      "project": "/fixtures/Atlas/main"
+    },
+    {
+      "sampleID": "uncommitted",
+      "name": "feature-checkout",
+      "location": "Beacon",
+      "resource": "worktree",
+      "target": "/fixtures/Beacon/feature-checkout",
+      "action": "remove",
+      "decision": "hold",
+      "reasons": [
+        "Uncommitted changes"
+      ],
+      "lastActivityAt": null,
+      "estimatedBytes": null,
+      "project": "/fixtures/Beacon/main"
+    },
+    {
+      "sampleID": "mounted",
+      "name": "database-dev",
+      "location": "OrbStack",
+      "resource": "container",
+      "target": "/database-dev (dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd)",
+      "action": "remove",
+      "decision": "hold",
+      "reasons": [
+        "Mounted data"
+      ],
+      "lastActivityAt": null,
+      "estimatedBytes": null
+    },
+    {
+      "sampleID": "referenced",
+      "name": "web-worker:stable",
+      "location": "OrbStack",
+      "resource": "image",
+      "target": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "action": "remove",
+      "decision": "hold",
+      "reasons": [
+        "Used by a stopped container"
+      ],
+      "lastActivityAt": null,
+      "estimatedBytes": null
+    }
+  ],
+  "dockerHistory": {
+    "observedAt": "2026-12-28T16:30:00.000Z",
+    "engineId": "fixture-engine",
+    "objects": [
+      {
+        "kind": "image",
+        "id": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "state": "unreferenced",
+        "firstSeen": "2026-11-28T16:30:00.000Z",
+        "since": "2026-11-28T16:30:00.000Z",
+        "lastUsed": null,
+        "review": true
+      },
+      {
+        "kind": "image",
+        "id": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "state": "referenced",
+        "firstSeen": "2026-11-28T16:30:00.000Z",
+        "since": "2026-12-28T16:30:00.000Z",
+        "lastUsed": "2026-12-28T16:30:00.000Z",
+        "review": false
+      }
+    ]
+  }
+}

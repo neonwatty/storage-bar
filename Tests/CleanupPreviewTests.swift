@@ -4,15 +4,15 @@ import Testing
 
 @MainActor
 struct CleanupPreviewTests {
-    @Test func readyBatchCountsWholeWorktreeOnce() {
-        let preview = CleanupPreview()
+    @Test func readyBatchCountsWholeWorktreeOnce() async throws {
+        let preview = try await CleanupPreview(plan: SamplePlan.load())
 
         #expect(preview.included.map(\.id) == ["build", "checkout", "smoke", "image"])
         #expect(preview.held.count == 4)
     }
 
     @Test func skippingAWorktreeDoesNotSelectItsCaches() async throws {
-        let preview = CleanupPreview()
+        let preview = try await CleanupPreview(plan: SamplePlan.load())
         let worktree = try #require(preview.ready.first { $0.kind == .worktree })
 
         preview.toggle(worktree)
@@ -28,8 +28,8 @@ struct CleanupPreviewTests {
         #expect(abs(remainder - 2.8) < 0.001)
     }
 
-    @Test func aChangedTargetIsHeldWhenCleanupRuns() async {
-        let preview = CleanupPreview()
+    @Test func aChangedTargetIsHeldWhenCleanupRuns() async throws {
+        let preview = try await CleanupPreview(plan: SamplePlan.load())
         preview.select(.changed)
 
         await preview.clean(delay: .zero)
@@ -39,8 +39,8 @@ struct CleanupPreviewTests {
         #expect(preview.included.isEmpty)
     }
 
-    @Test func anAlreadyRemovedTargetHasItsOwnOutcome() async {
-        let preview = CleanupPreview()
+    @Test func anAlreadyRemovedTargetHasItsOwnOutcome() async throws {
+        let preview = try await CleanupPreview(plan: SamplePlan.load())
         preview.select(.alreadyRemoved)
 
         await preview.clean(delay: .zero)
@@ -50,8 +50,8 @@ struct CleanupPreviewTests {
         #expect(preview.history.count == 2)
     }
 
-    @Test func aStaleOrIncompleteScanCannotCleanAndCanRecover() async {
-        let preview = CleanupPreview()
+    @Test func aStaleOrIncompleteScanCannotCleanAndCanRecover() async throws {
+        let preview = try await CleanupPreview(plan: SamplePlan.load())
         for scenario in [PreviewScenario.stale, .offline] {
             preview.select(scenario)
             await preview.clean(delay: .zero)
@@ -68,9 +68,9 @@ struct CleanupPreviewTests {
         }
     }
 
-    @Test func editingRulesRequiresRescanAndMovesItemsToHeld() async {
-        let preview = CleanupPreview()
-        preview.rules.images = 25
+    @Test func editingRulesRequiresRescanAndMovesItemsToHeld() async throws {
+        let preview = try await CleanupPreview(plan: SamplePlan.load())
+        preview.rules.images = 31
         preview.rules.keepsAtlasWorktrees = true
         await preview.clean(delay: .zero)
 
@@ -82,11 +82,11 @@ struct CleanupPreviewTests {
         #expect(!preview.rulesChanged)
         #expect(preview.included.map(\.id) == ["build", "local", "dependencies", "smoke"])
         #expect(preview.held.first { $0.id == "checkout" }?.status == .held("Kept in Settings"))
-        #expect(preview.held.first { $0.id == "image" }?.status == .held("Idle 21 of 25 days"))
+        #expect(preview.held.first { $0.id == "image" }?.status == .held("Idle 30 of 31 days"))
     }
 
-    @Test func anInterruptedBatchKeepsUnattemptedItemsAndRetainsBothReceipts() async {
-        let preview = CleanupPreview()
+    @Test func anInterruptedBatchKeepsUnattemptedItemsAndRetainsBothReceipts() async throws {
+        let preview = try await CleanupPreview(plan: SamplePlan.load())
         preview.select(.interrupted)
         await preview.clean(delay: .zero)
 
@@ -100,7 +100,7 @@ struct CleanupPreviewTests {
     }
 
     @Test func aFailedItemCanBeRetriedAndNeverIncreasesFreeSpace() async throws {
-        let preview = CleanupPreview()
+        let preview = try await CleanupPreview(plan: SamplePlan.load())
         preview.select(.failed)
         await preview.clean(delay: .zero)
 
