@@ -12,63 +12,69 @@ struct ManualScanJob {
 
     func run(
         now: Date = .now,
-        planner: (URL, [String]) throws -> Data = runPlanner
+        planner: ((URL, [String]) throws -> Data)? = nil
     ) throws -> Completion {
+        let runID = UUID()
         let lock = open(paths.lock.path, O_WRONLY | O_CREAT | O_NOFOLLOW | O_CLOEXEC, S_IRUSR | S_IWUSR)
-        guard lock >= 0 else { throw posixFailure() }
+        guard lock >= 0 else { throw posixFailure(runID) }
         defer { _ = close(lock) }
         if flock(lock, LOCK_EX | LOCK_NB) != 0 {
             if errno == EWOULDBLOCK { return .joined }
-            throw posixFailure()
+            throw posixFailure(runID)
         }
 
         let previous = try? ManualScanStatus.read(paths.status)
         let previousData = previous?.reportData
         let lastComplete = previous?.lastCompleteData
-        try ManualScanStatus(
-            state: .scanning, startedAt: now, reportData: previousData, lastCompleteReportData: lastComplete
-        ).save(paths.status)
+        try publish(
+            runID,
+            ManualScanStatus(
+                state: .scanning, startedAt: now, reportData: previousData, lastCompleteReportData: lastComplete
+            ))
         let data: Data
         let report: DailyStorageReport
         do {
-            data = try planner(paths.planner, paths.arguments())
+            if let planner {
+                data = try planner(paths.planner, paths.arguments())
+            } else {
+                data = try ScannerProcess.run(
+                    paths.planner, arguments: paths.arguments(), reportFolder: paths.folder, runID: runID)
+            }
             report = try DailyStorageReport.decode(data)
             guard report.observedAt >= now else { throw ReportReadError.unsupported }
         } catch {
-            try ManualScanStatus(
-                state: .failed, startedAt: now, reportData: previousData, lastCompleteReportData: lastComplete
-            ).save(paths.status)
+            ScanDiagnostic.manual(
+                runID, event: .failed,
+                outcome: error is ScannerProcess.Failure ? .interrupted : .inventoryUnavailable)
+            try publish(
+                runID,
+                ManualScanStatus(
+                    state: .failed, startedAt: now, reportData: previousData, lastCompleteReportData: lastComplete
+                ))
             return .failed
         }
-        try ManualScanStatus(
-            state: .finished, startedAt: now, reportData: data,
-            lastCompleteReportData: report.complete ? nil : lastComplete
-        ).save(paths.status)
+        try publish(
+            runID,
+            ManualScanStatus(
+                state: .finished, startedAt: now, reportData: data,
+                lastCompleteReportData: report.complete ? nil : lastComplete
+            ))
+        ScanDiagnostic.manual(runID, event: .published, outcome: report.complete ? .complete : .incomplete)
         return .finished
     }
 
-    private static func runPlanner(_ executable: URL, _ arguments: [String]) throws -> Data {
-        let process = Process()
-        let output = Pipe()
-        process.executableURL = executable
-        process.arguments = arguments
-        process.standardOutput = output
-        process.standardError = FileHandle.nullDevice
-        process.environment = [
-            "HOME": FileManager.default.homeDirectoryForCurrentUser.path,
-            "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/sbin:/usr/bin:/bin:/sbin",
-            "TZ": "America/Phoenix"
-        ]
-        try process.run()
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        guard process.terminationReason == .exit, [0, 2].contains(process.terminationStatus) else {
-            throw ReportReadError.unsupported
+    private func publish(_ runID: UUID, _ status: ManualScanStatus) throws {
+        do {
+            try status.save(paths.status)
+        } catch {
+            ScanDiagnostic.manual(runID, event: .failed, outcome: .publicationFailed)
+            throw error
         }
-        return data
     }
 
-    private func posixFailure() -> NSError {
-        NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
+    private func posixFailure(_ runID: UUID) -> NSError {
+        let code = Int(errno)
+        ScanDiagnostic.manual(runID, event: .failed, outcome: .lockUnavailable)
+        return NSError(domain: NSPOSIXErrorDomain, code: code)
     }
 }

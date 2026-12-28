@@ -33,23 +33,23 @@ For each adapter, test immediately below, exactly at, and immediately above the 
 
 ## Autonomous run
 
-**Run state.** Phase 1 code and fixture verification are complete. [PR #1](https://github.com/neonwatty/storage-bar/pull/1) records repository delivery. Live installation and live report reruns remain gated. The approved fixture UX is the starting point. Record the approved stop point and repository actions in the private run record using the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md).
+**Run state.** Phase 1 is merged and the installed app passed a live report-only Scan Now. [PR #1](https://github.com/neonwatty/storage-bar/pull/1) records both results. Phase 2 code and fixture verification are complete locally. Publication and live rollout are gated. The approved fixture UX is the starting point. Record the approved stop point and repository actions in the private run record using the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md).
 
 ### Start or resume
 
 - [x] Record the owner's decision and link, covered phases and repos, permitted external effects, and stop point. Separate repository delivery, test-machine access, installation changes, and cleanup authority.
 - [x] Check the worktree, changes already in progress, current branch, base and head revisions, and required tools. Use the pinned tools and recorded toolchain versions for each repo. Preserve unrelated changes.
-- [x] For authorized PR delivery, verify the destination, base branch, access, required checks, and review rules. StorageBar targets `main`; scanner work follows Engineering Managers' managed-repo rules. Keep changes in the repo that owns the behavior.
+- [x] For authorized PR delivery, verify the destination, base branch, access, required checks, and review rules. StorageBar targets `main` and owns the app and scanner.
 - [x] Establish the recovery point and verify the fixtures are disposable and isolated from live report folders, Git roots, Docker engines, and schedules.
 - [ ] On resume, check the last receipt against current Git, CI, the build under test, the installed state if applicable, and any unfinished effects. Refresh only the evidence invalidated by a change. Reconcile an uncertain outcome before retrying it.
 
 ### Checklist for every PR
 
-Copy this checklist into the phase receipt when a PR starts. Each phase below has its own work checklist, definition of done, failure cases, and receipt. When a phase needs both repos, keep separate provider and client PRs and receipts under that phase. A client PR can use a synthetic provider contract while the provider is under review. Delivery still follows dependency order.
+Copy this checklist into the phase receipt when a PR starts. Each phase below has its own work checklist, definition of done, failure cases, and receipt. When a phase needs separate scanner and app PRs, record both under the phase. The app can use a synthetic scanner contract during review. Delivery follows dependency order.
 
 - [ ] Record one deliverable, its dependencies, and which phase acceptance checks this PR owns. Name the recovery point and any external action it needs.
 - [ ] Implement and verify the normal workflow and strongest relevant failure on fixtures. Keep the app usable at the phase boundary and rerun the affected sample walkthrough.
-- [ ] Run `make check` for StorageBar or `npm run check` for Engineering Managers. Run both when the interface changes. Record commands, expected and observed results, and the exact revision.
+- [ ] Run `make check` for the app and scanner. Use `make scanner-check` for a focused scanner run. Record commands, expected and observed results, and the exact revision.
 - [ ] Get independent review. Resolve material findings, then confirm required CI on the exact PR head. Repeat verification affected by later changes.
 - [ ] Check the PR diff and included commits for unrelated changes and private evidence before publishing. Push, open, or merge within the recorded repository authorization. Record the PR and confirm its resulting state. A PR with local proof and pending review or CI stays open in the checklist.
 - [ ] Record each authorized test installation or live check separately. Leave an explicit next action and any outstanding gate. Close the phase only after its definition of done and applicable gates are proven.
@@ -110,7 +110,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 - [x] Run `make check`. In a Release build, walk through Ready, Held, empty, stale, and incomplete reports. Switch between two reports with different Held totals and check that the visible count follows the displayed report. Verify that Scan Now recovers from an incomplete scan when a complete snapshot arrives.
 - [x] Open Sample Data in the isolated build and confirm the stale case clears the cleanup action. Use Scan Now to return to Ready. The menu indicator tests cover the ready and cleared states.
-- [ ] Rerun read-only Scan Now on the managed report location once the exact live installation or test scope is authorized. The fixture Scan Now recovery is covered by the worker and report-reader test.
+- [x] Rerun read-only Scan Now on the approved installed build. It completed without inventory issues, and the archived reports and morning job matched the baseline.
 
 **Receipt.** Baseline evidence remains available. Live read-only Scan Now passed at `a6a58fa`; the sample walkthrough and badge passed at `4ddb15a`. [Live verification](scan-now-plan.md#phase-2--connect-the-native-scan-now-action).
 
@@ -122,37 +122,43 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 - **Verification at `57e67cf`** `make check` passed locally with 19 Swift tests and no unused code. A separately signed Release fixture app showed two Held items, retained them after a newer incomplete report, then showed three after a complete refresh. Empty and stale states and the Sample Data recovery were verified. The fixture worker test verified recovery without touching the managed reports.
 - **Independent review and CI** Focused correctness, tests, fallbacks, contracts, and docs reviews found no qualifying issues in the report changes. The native CLI reviewer could not start with its model configuration. Hosted Xcode 26.6 hit a Swift compiler crash while compiling the sample picker at `57e67cf`. [Initial CI result](https://github.com/neonwatty/storage-bar/actions/runs/52191606234).
 - **Hosted verification at `ce871e6`** The picker compatibility fix passed macOS quality. On the corrected Release build, History, Settings, and Review all opened through the sample picker. [Passing CI result](https://github.com/neonwatty/storage-bar/actions/runs/52191846727).
-- **Authorized external effects** PR #1 submitted. An installed-app change and live report rerun are gated.
-- **Next action** Stop after Phase 1 repository delivery. A live rerun or installation change needs matching approval.
+- **Authorized external effects** PR #1 merged. The approved live update and report-only rerun passed. [Live verification](https://github.com/neonwatty/storage-bar/pull/1).
+- **Next action** Move scanner development and verification into StorageBar before implementing the shared lock.
 
 ## Phase 2 — Coordinate manual and scheduled scans
 
-**Scope and dependencies.** Use the scanner as the shared lock owner. This is the remaining scanner phase in the [Scan Now plan](scan-now-plan.md#phase-3--serialize-manual-and-scheduled-scans). Make the scanner change through Engineering Managers, then verify it against StorageBar's existing request and report contract.
+**Scope and dependencies.** The scanner in `Scanner/` owns a shared per-user lock. Both entry points keep the existing report contract. Introduce lifecycle logging in this phase so the lock tests and rollout can show what each scan did. [Scan Now plan](scan-now-plan.md#phase-3--serialize-manual-and-scheduled-scans).
 
 **PR checklist**
 
-- [ ] Engineering Managers PR 2 owns the shared scanner lock and proves both launch orders and recovery.
-- [ ] StorageBar PR 2b is needed only if the request or report contract changes. Otherwise record app compatibility against the scanner PR.
+- [x] Import the scanner and synthetic tests into StorageBar. Verify both entry points from the standalone package.
+- [x] Add the scanner lock and diagnostic events. Prove both start orders, interruption recovery, and dated report publication.
+- [x] Connect Scan Now diagnostics to the macOS system log and document how to find manual and scheduled scan events. Split the Swift helper work into its own PR if it needs separate review.
 
-**Autonomous boundary.** Fixture concurrency and compatibility can proceed before rollout. An installed-scanner rollout requires authorization and a saved recovery point. Verify the existing morning job and archive after rollout.
+**Autonomous boundary.** Local implementation and fixture checks can proceed. Publishing the private-source import to the public repository and updating the installed scanner are separate decisions. At rollout, record the rollback point, confirm the morning job and archive, and verify both diagnostic sinks.
 
 **Work checklist**
 
-- [ ] Route both entry points through the same per-user inventory lock.
-- [ ] Specify what each entry point publishes when it waits for the other. Preserve the dated report, history input, and scheduled cadence. Verify both load the same effective thresholds, including the installed seven-day worktree override.
-- [ ] Verify both installation versions and record the rollout and recovery steps.
+- [x] Route manual and scheduled inventory through one per-user lock. Keep the existing manual-request coalescing active while a manual scan is waiting or running.
+- [x] Log when each scan is requested, waits for the lock, acquires it, and finishes or fails. Include a run ID, timestamp, scan type, and outcome. Include wait and scan duration when known.
+- [x] Emit scanner diagnostics on stderr. Send the Swift worker’s structured diagnostics to the macOS system log and use the existing private stderr destination for the morning job. Drain the worker’s stdout and stderr concurrently.
+- [x] Document the exact commands and log locations for finding a run and comparing its events. Use stable failure reasons for unavailable inventory, interruptions, and report publication failures.
 
 **Definition of done**
 
-- [ ] At most one inventory runs across manual and daily entry points. A repeated manual request joins the active manual scan.
-- [ ] A scheduled tick arriving during a manual scan can still produce its dated report. Both entry points recover after an interrupted scan.
+- [x] **One inventory at a time.** In fixtures that start both entry points, in either order, the recorded intervals for inventory do not overlap. The waiting scan starts after the active scan finishes. Repeated Scan Now requests while the manual scan is waiting or running produce one manual inventory and one result.
+- [x] **One dated report per scheduled day.** When the morning job waits, it still writes one report for its original Phoenix date, including when it acquires the lock after midnight. It reads history for that scheduled date and records when inventory actually starts. An existing report for the day stays byte-for-byte intact.
+- [x] **Recovery.** Interrupt the lock owner before publication. The next attempt can acquire the lock and complete. No interrupted result replaces the last complete report, and the dated archive stays intact.
+- [x] **Consistent policy.** With matching inputs and a fixed clock, the manual and scheduled reports agree on thresholds, activity timestamps, and decisions. Both use the configured seven-day worktree threshold. Manual stdout still decodes as one schema v2 report.
+- [x] **Visible diagnostics.** For both entry points, a fixture run can be followed by run ID from request to outcome using the documented log commands. The logs show which scan waited, elapsed time, and why a recoverable run failed. When a process is killed before it can log an outcome, the last event and the next lock acquisition show where recovery occurred. Diagnostic output excludes repository paths, report contents, and credentials.
 
 **Verification**
 
-- [ ] Run `npm run check` in Engineering Managers. Start manual and daily fixture runs in both orders and inspect the recorded start and finish order. Interrupt a lock owner and verify the next request can complete.
-- [ ] Run `make check`, then feed identical inputs and a fixed clock to both entry points and compare effective thresholds, activity timestamps, and decisions. Verify normal Scan Now and dated report discovery. Record archive and schedule checks after an authorized installation.
+- [x] Run `make scanner-check`. Hold one fixture at inventory start and start the other in both orders. Assert that the second waits and both publish their expected result. Repeat with two manual requests, an existing dated report, a scheduled wait across midnight, and an interrupted lock owner.
+- [x] Run `make check`. Capture stderr and assert ordered events, one run ID across all events for each scan, a safe failure reason, and the absence of a synthetic private path. Exercise the Swift worker with enough stderr output to fill a pipe and confirm it still delivers a valid stdout report. Observe fixture events in both documented log destinations.
+- [ ] After an authorized rollout, verify what the installed manual scan and morning job log. Compare the existing archive and schedule to the recorded baseline and confirm that each scan uses its expected report destination.
 
-**Receipt.** Planned. The existing manual lock and independent scheduled job are verified. The shared lock and live rollout are pending.
+**Receipt.** The local import copied the 18 verified scanner modules and five fixture suites from `21b5163` without changing their contents. `make check` passed in an isolated copy, with 30 scanner tests, 19 Swift tests, a Release build, and the unused-code check. The unpacked package ran both executables and produced compatible schema v2 reports from the same fixture policy. The lock and diagnostics passed `make check` at code revision `a39e1fb` with 39 scanner tests, 21 Swift tests, a Release build, and the unused-code audit. The two entry points take turns in both orders. A killed scanner leaves its lock with in-flight inventory commands until they exit. The waiting scan retains its scheduled Phoenix date, and policy matches at the configured fixture boundary. Independent review also verified streaming diagnostics, run-ID correlation, and rejection of unusable archived history. The native reviewer command was unavailable with its configured model. A packaged scheduled fixture produced one private stderr trace and a dated report. The Swift fixture produced an observable run ID in the macOS unified log and preserved stdout despite heavy stderr. Public PR delivery, hosted CI, and live rollout are gated. [Scanner guide](scanner.md).
 
 ## Phase 3 — Review and approve one exact batch
 
@@ -188,7 +194,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 **PR checklist**
 
 - [ ] StorageBar PR 4 connects the fixture runner, independent verification, durable receipts, and History.
-- [ ] If a scanner contract change is required, land its own Engineering Managers PR first and assign separate evidence.
+- [ ] If a scanner contract change is required, land its own StorageBar scanner PR first and assign separate evidence.
 
 **Autonomous boundary.** Local fixture runs come first. Gate completion on the exact reviewed build running on an authorized second Mac with disposable data. Dependent live cleanup stays gated until the receipt is recorded.
 
@@ -216,7 +222,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **PR checklist**
 
-- [ ] If the generated-output adapter needs a scanner change, capture its exact-path contract in an Engineering Managers PR.
+- [ ] If the generated-output adapter needs a scanner change, capture its exact-path contract in a separate StorageBar scanner PR.
 - [ ] StorageBar PR 5 connects the cache action to review and receipts and proves it on disposable directory fixtures.
 
 **Autonomous boundary.** Keep live execution disabled through fixture verification. After Phase 4 passes, present one small cache target and obtain exact approval for the first pilot.
@@ -244,7 +250,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **PR checklist**
 
-- [ ] Engineering Managers PR 6a owns the registered-worktree policy and exact Git removal and verification.
+- [ ] StorageBar scanner PR 6a owns the registered-worktree policy and exact Git removal and verification.
 - [ ] StorageBar PR 6b binds the planner action and Caches Only choice to approval and History.
 
 **Autonomous boundary.** Use disposable Git repositories through verification. The first live checkout needs its own approval. The approved action removes only the registered checkout and its covered generated files. Preserve the branch.
@@ -271,7 +277,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **PR checklist**
 
-- [ ] Engineering Managers PR 7a owns the stopped-container adapter and same-engine verification.
+- [ ] StorageBar scanner PR 7a owns the stopped-container adapter and same-engine verification.
 - [ ] StorageBar PR 7b connects the verified adapter to Review and History.
 
 **Autonomous boundary.** Run fixtures on an isolated test engine. The first live pilot names only the approved container IDs and engine. Volumes and running containers stay outside scope.
@@ -298,7 +304,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **PR checklist**
 
-- [ ] Engineering Managers PR 8a owns dated same-engine image observations and policy proof.
+- [ ] StorageBar scanner PR 8a owns dated same-engine image observations and policy proof.
 - [ ] Use StorageBar PR 8b only if the app needs a change to display the reason or unknown size.
 
 **Autonomous boundary.** Use replayed reports for policy decisions. Any authorized observation on a live engine is read-only. Image removal remains gated on Phase 9.
@@ -324,7 +330,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **PR checklist**
 
-- [ ] Engineering Managers PR 9a owns image identity, tag and reference rechecks, and independent inspection.
+- [ ] StorageBar scanner PR 9a owns image identity, tag and reference rechecks, and independent inspection.
 - [ ] StorageBar PR 9b connects eligible image actions with the established batch and receipt flow.
 
 **Autonomous boundary.** Require Phase 8 evidence and isolated-engine verification before presenting exact IDs and tag effects for the first live trial.
@@ -351,7 +357,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **PR checklist**
 
-- [ ] Engineering Managers PR 10a owns the effective-policy interface, validation, and versioning if the existing interface needs changes.
+- [ ] StorageBar scanner PR 10a owns the effective-policy interface, validation, and versioning if the existing interface needs changes.
 - [ ] StorageBar PR 10b wires the approved Settings layout to policy, rescan, and affected approvals.
 
 **Autonomous boundary.** Use a fixture policy store for writes and recovery tests. Changing the installed policy requires authorization for the named settings and a record of the previous values.
@@ -377,7 +383,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **PR checklist**
 
-- [ ] Engineering Managers PR 11a owns the scheduler interface and rollback behavior if the existing interface needs changes.
+- [ ] StorageBar scanner PR 11a owns the scheduler interface and rollback behavior if the existing interface needs changes.
 - [ ] StorageBar PR 11b wires the existing controls to the job preview and verified scheduler state.
 
 **Autonomous boundary.** Prove edits on an isolated test installation. Leave the installed morning job running until a live schedule change is authorized. Update only the existing job and verify the resulting trigger.
@@ -403,7 +409,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **PR checklist**
 
-- [ ] Engineering Managers PR 12a exposes structured CLI status, proposal, and receipt actions through the shared approval service.
+- [ ] StorageBar scanner PR 12a exposes structured CLI status, proposal, and receipt actions through the shared approval service.
 - [ ] Use StorageBar PR 12b if app changes are required for shared approval or receipt parity.
 
 **Autonomous boundary.** Test simultaneous app and CLI use with fixtures. Scheduled or agent-driven execution still requires a fresh, exact owner-approved batch.

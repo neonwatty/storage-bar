@@ -1,0 +1,54 @@
+# StorageBar scanner
+
+`Scanner/` owns the inventory, dated report generation, and scanner tests. The initial snapshot uses the scanner revision verified on the Mac (`21b5163`). It carries forward report schema v2, manual scan output, and the scheduled report's Phoenix date and history rules.
+
+## Develop in this checkout
+
+Use the Node version in `Scanner/.nvmrc`. The scanner has no runtime npm dependencies.
+
+```sh
+npm --prefix Scanner ci
+make scanner-check
+make check
+```
+
+The focused check verifies formatting, lints, type-checks, builds, and runs the fixture suite. Use `npm --prefix Scanner run format` to apply formatting. The full check also verifies the Swift app.
+
+## Generate disposable reports
+
+Run the built entry points with an explicit fixture config. An empty repository list and `"orbStack": false` keep the fixture independent of Git inventories and Docker.
+
+```sh
+npm --prefix Scanner run build
+scratch_dir=$(mktemp -d /tmp/storagebar-scan.XXXXXX)
+printf '{"diskPath":"%s","repositories":[],"orbStack":false,"worktreeDays":7}\n' \
+  "$scratch_dir" > "$scratch_dir/maintenance.json"
+STORAGEBAR_SCAN_LOCK_DIRECTORY="$scratch_dir/locks" \
+  node Scanner/dist/maintenance/cli.js plan --config "$scratch_dir/maintenance.json" --json
+STORAGEBAR_SCAN_LOCK_DIRECTORY="$scratch_dir/locks" \
+  node Scanner/daily.mjs --config "$scratch_dir/maintenance.json" --report-dir "$scratch_dir/daily"
+```
+
+## Diagnostics
+
+The scanner writes lifecycle events to stderr with the prefix `storagebar-scan`. Follow a scan by run ID. Events show the request, any wait for the inventory lock, acquisition, and the outcome. Elapsed times are in milliseconds. A killed scan may leave its last recorded event without a finish; the next acquisition shows the lock has recovered. A manual scan requested with `--json` keeps its report on stdout. The manual worker logs report publication under the same run ID so inventory completion and publication can be checked separately.
+
+Find manual scan events in the macOS unified log:
+
+```sh
+log show --last 30m --style compact --predicate 'subsystem == "me.neonwatty.storagebar" AND category == "Scan"'
+```
+
+Find scheduled scan events in the job’s private stderr file:
+
+```sh
+# Set job_plist to the installed morning job's LaunchAgent plist.
+scan_log=$(plutil -extract StandardErrorPath raw "$job_plist")
+rg '^storagebar-scan ' "$scan_log"
+```
+
+The packaged scanner uses macOS advisory locking. Build it with the pinned Node distribution and its headers and the Xcode command-line tools. An inventory subprocess retains the lock until it exits, even if its scanner process is killed. Both live entry points use the default private lock directory at `~/.local/state/storagebar`. Disposable tests set `STORAGEBAR_SCAN_LOCK_DIRECTORY` to a private directory in their fixture.
+
+## Rollout
+
+The current app calls the installed `storage-maintenance` command and reads the existing report archive. The next authorized scanner rollout can supply that command and the scheduled runner from this checkout. Confirm both entry points use the same effective config, including the seven-day worktree setting, before switching the live job. Switch the manual and scheduled entry points together after both prior scan processes are idle. Carry forward the report history and keep a rollback point for both previous executables and the job settings. [Phase 2 delivery checklist](remaining-plan.md#phase-2--coordinate-manual-and-scheduled-scans).

@@ -24,11 +24,19 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: Scanner/.nvmrc
+          cache: npm
+          cache-dependency-path: Scanner/package-lock.json
+      - name: Install scanner check dependencies
+        run: npm ci
+        working-directory: Scanner
       - name: Show toolchain
         run: |
           xcodebuild -version
           xcrun swift --version
-      - name: Check formatting, lint, tests, Release build, and unused code
+      - name: Check scanner, Swift tests, Release build, and unused code
         run: make check
       - name: Check generated files are ignored
         run: test -z "$(git status --porcelain=v1 --untracked-files=all)"

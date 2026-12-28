@@ -7,7 +7,8 @@ Run `git rev-parse --show-toplevel` before edits. Use `rg` within this checkout.
 ## Engineering
 
 - Use [project.yml](project.yml) as the Xcode project source. Run `make project` after target or build-setting changes. The generated project and plist stay outside Git.
-- Use Swift 6, SwiftUI, and Swift Testing. Keep UI state on the main actor and filesystem or process work off it. Keep source and test files at most 300 lines and functions at most 50 lines. Use one focused type per file where practical.
+- Use Swift 6, SwiftUI, and Swift Testing. Keep UI state on the main actor and filesystem or process work off it. Keep Swift source and test files at most 300 lines and functions at most 50 lines. Use one focused type per file where practical.
+- Maintain the scanner in `Scanner/` with its pinned Node version, lockfile, and fixture tests. Use `make scanner-check` for focused verification. Changes to installed entry points follow the live rollout gate.
 - Use the checksum-pinned tools installed by `make tools`. Run focused tests while iterating and `make check` before delivery. Investigate Periphery findings before deleting code and document narrowly scoped exceptions for runtime entry points.
 - Target `main` through a PR. Get an independent review and confirm the required macOS quality check passed on the current revision before merging. Use the automated checks for synthetic tests and record real-machine results separately.
 

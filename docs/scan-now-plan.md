@@ -63,21 +63,4 @@
 
 ## Phase 3 — Serialize manual and scheduled scans
 
-**Scope and dependencies.** Both entry points acquire the same lock through the scanner's supported interface. Verify against the scanner project and the installed job before deployment.
-
-**Work checklist**
-
-- [ ] Integrate a shared scanner-side lock with the scheduled entry point.
-- [ ] Run both entry points concurrently in fixtures before updating the existing installation.
-
-**Definition of done**
-
-- [ ] A simultaneous manual request and daily trigger run one inventory at a time, and the daily trigger still retains its dated report and normal schedule.
-
-**Verification**
-
-- [ ] Start the two entry points against disposable reports and verify their order, report outputs, and recovery after either exits.
-
-**Receipt**
-
-- Pending scanner-side integration and fixture proof.
+The [Phase 2 delivery checklist](remaining-plan.md#phase-2--coordinate-manual-and-scheduled-scans) covers the scanner lock, interruption recovery, and diagnostics for both entry points. StorageBar’s scanner implementation and fixtures live in `Scanner/`.
