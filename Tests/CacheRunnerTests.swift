@@ -176,7 +176,7 @@ struct CacheRunnerTests {
         let observed = Date.now.addingTimeInterval(-2)
         let data = try report(observedAt: observed)
         let path = "/private/tmp/Project with spaces"
-        let text = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "\\/", with: "/")
+        let text = try #require(String(data: data, encoding: .utf8)).replacingOccurrences(of: "\\/", with: "/")
         let fixture = text.replacingOccurrences(of: "/fixtures/Atlas", with: path)
         let plan = try SamplePlan(cacheReport: Data(fixture.utf8), now: .now)
         #expect(plan.candidates.first?.target == path + "/menu-polish/.next")
