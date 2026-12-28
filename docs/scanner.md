@@ -29,7 +29,7 @@ node Scanner/daily.mjs --config "$scratch_dir/maintenance.json" --report-dir "$s
 
 ## Diagnostics
 
-The scanner writes lifecycle events to stderr with the prefix `storagebar-scan`. Follow a scan by run ID. Events show the request, any wait for the inventory lock, acquisition, and the outcome. Elapsed times are in milliseconds. A killed scan may leave its last recorded event without a finish; the next acquisition shows the lock has recovered. Report JSON stays on stdout for manual scans.
+The scanner writes lifecycle events to stderr with the prefix `storagebar-scan`. Follow a scan by run ID. Events show the request, any wait for the inventory lock, acquisition, and the outcome. Elapsed times are in milliseconds. A killed scan may leave its last recorded event without a finish; the next acquisition shows the lock has recovered. Report JSON stays on stdout for manual scans. The manual worker logs report publication under the same run ID so inventory completion and publication can be checked separately.
 
 Find manual scan events in the macOS unified log:
 

@@ -28,13 +28,27 @@ export function manualHistory(previous?: string): DockerHistory | undefined {
     return previous ? previousHistory(previous) : undefined;
   try {
     const latest = readdirSync(folder, { withFileTypes: true })
-      .filter(
-        (file) => file.isFile() && /^\d{4}-\d{2}-\d{2}\.json$/.test(file.name),
-      )
-      .map((file) => file.name)
-      .sort()
+      .filter((file) => /^\d{4}-\d{2}-\d{2}\.json$/.test(file.name))
+      .sort((a, b) => a.name.localeCompare(b.name))
       .at(-1);
-    return latest ? previousHistory(join(folder, latest)) : undefined;
+    if (!latest?.isFile()) return undefined;
+    const archive = object(
+      JSON.parse(readFileSync(join(folder, latest.name), "utf8")),
+    );
+    if (
+      archive.schemaVersion !== 2 ||
+      !Array.isArray(archive.entries) ||
+      !Array.isArray(archive.issues) ||
+      archive.issues.length ||
+      object(archive.activity).available !== true
+    )
+      return undefined;
+    const bytes = object(archive.disk).freeBytes;
+    return typeof bytes === "number" &&
+      Number.isSafeInteger(bytes) &&
+      bytes >= 0
+      ? historyFromPlan(archive)
+      : undefined;
   } catch {
     // A manual report can still start a new history observation.
     return undefined;

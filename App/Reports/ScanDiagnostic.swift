@@ -3,7 +3,7 @@ import OSLog
 
 struct ScanDiagnostic: Decodable, Sendable {
     enum Event: String, Decodable, Sendable {
-        case requested, waiting, acquired, finished, failed
+        case requested, waiting, acquired, finished, published, failed
     }
 
     enum Outcome: String, Decodable, Sendable {
@@ -12,6 +12,7 @@ struct ScanDiagnostic: Decodable, Sendable {
         case lockUnavailable = "lock-unavailable"
         case inventoryUnavailable = "inventory-unavailable"
         case publicationFailed = "publication-failed"
+        case interrupted
     }
 
     enum ScanType: String, Decodable, Sendable {
@@ -40,8 +41,8 @@ struct ScanDiagnostic: Decodable, Sendable {
         logger.notice("\(message, privacy: .public)")
     }
 
-    static func workerFailure(_ outcome: Outcome) {
-        logger.error("type=manual event=failed outcome=\(outcome.rawValue, privacy: .public)")
+    static func manual(_ runID: UUID, event: Event, outcome: Outcome) {
+        record(Self(runId: runID, scanType: .manual, event: event, waitMs: nil, scanMs: nil, outcome: outcome))
     }
 
     static func drain(_ stream: FileHandle, receive: (Self) -> Void) {
@@ -49,7 +50,9 @@ struct ScanDiagnostic: Decodable, Sendable {
         let decoder = JSONDecoder()
         var line = Data()
         var overflow = false
-        while let chunk = try? stream.read(upToCount: 4_096), !chunk.isEmpty {
+        while true {
+            let chunk = stream.availableData
+            if chunk.isEmpty { return }
             for byte in chunk {
                 if byte == 0x0a {
                     if !overflow, let entry = decode(line, using: decoder) {

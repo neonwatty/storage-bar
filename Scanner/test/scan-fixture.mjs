@@ -38,15 +38,7 @@ export function scanFixture(t) {
   writeFileSync(timeline, "");
   const docker = join(base, "docker");
   writeFileSync(docker, dockerScript(), { mode: 0o700 });
-  const clock = join(base, "clock.mjs");
-  writeFileSync(
-    clock,
-    `
-    import { existsSync } from "node:fs";
-    Date.now = () => Date.parse(existsSync(process.env.FIXTURE_CLOCK_CHANGED)
-      ? "2026-12-29T07:01:00Z" : "2026-12-29T06:59:00Z");
-  `,
-  );
+  const clock = fixtureClock(base);
   const start = (
     type,
     { pause = false, fixedClock = false, configFile = config } = {},
@@ -66,8 +58,13 @@ export function scanFixture(t) {
       FIXTURE_RELEASE: pause ? release : "",
       FIXTURE_CLOCK_CHANGED: clockChanged,
     });
-    children.push(child);
-    return { ...child, tag, release: () => appendFileSync(release, "") };
+    const fixture = {
+      ...child,
+      tag,
+      release: () => appendFileSync(release, ""),
+    };
+    children.push(fixture);
+    return fixture;
   };
   return {
     base,
@@ -79,8 +76,24 @@ export function scanFixture(t) {
   };
 }
 
+function fixtureClock(base) {
+  const clock = join(base, "clock.mjs");
+  writeFileSync(
+    clock,
+    `
+    import { existsSync } from "node:fs";
+    Date.now = () => Date.parse(existsSync(process.env.FIXTURE_CLOCK_CHANGED)
+      ? "2026-12-29T07:01:00Z" : "2026-12-29T06:59:00Z");
+  `,
+  );
+  return clock;
+}
+
 async function stopScans(base, children) {
-  for (const child of children) child.process.kill("SIGKILL");
+  for (const child of children) {
+    child.release();
+    child.process.kill("SIGKILL");
+  }
   await Promise.allSettled(children.map((child) => child.closed));
   rmSync(base, { recursive: true, force: true });
 }
@@ -135,9 +148,10 @@ async function run() {
     mark("enter");
     const owner = process.ppid;
     const gate = process.env.FIXTURE_RELEASE;
-    while (gate && !fs.existsSync(gate)) {
-      if (process.ppid !== owner) return;
-      await setTimeout(10);
+    while (gate && !fs.existsSync(gate)) await setTimeout(10);
+    if (process.ppid !== owner) {
+      mark("orphan-exit");
+      return;
     }
     console.log('"unix:///tmp/storagebar-fixture.sock"');
   } else if (command === "info --format") {

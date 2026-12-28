@@ -109,7 +109,14 @@ test("a killed lock owner preserves the archive and the waiting scan recovers", 
   await until(() => held(next));
   killed.process.kill("SIGKILL");
   assert.equal((await killed.closed).signal, "SIGKILL");
+  const probe = fixture.start("manual");
+  await until(() => held(probe));
+  assert.deepEqual(fixture.events(), [killed.tag + " enter"]);
+  assert.ok(!next.events().some(({ event }) => event === "acquired"));
+  killed.release();
   assert.equal((await next.closed).code, 0);
+  assert.equal((await probe.closed).code, 0);
+  assert.equal(fixture.events()[1], killed.tag + " orphan-exit");
   assert.ok(!existsSync(fixture.reports));
   assert.deepEqual(
     next.events().map(({ event }) => event),
@@ -153,4 +160,26 @@ test("a nonprivate lock directory prevents inventory and reports the lock failur
     ["requested", "failed"],
   );
   assert.equal(scan.events().at(-1).outcome, "lock-unavailable");
+});
+
+test("manual history skips an incomplete or unsupported latest dated report", async (t) => {
+  const fixture = scanFixture(t);
+  const daily = await fixture.start("scheduled").closed;
+  assert.equal(daily.code, 0);
+  const [name] = readdirSync(fixture.reports);
+  const path = join(fixture.reports, name);
+  const archive = JSON.parse(readFileSync(path, "utf8"));
+  archive.dockerHistory.objects[0].since = "2026-11-01T00:00:00.000Z";
+  for (const invalid of [
+    { disk: null },
+    { activity: { available: false } },
+    { schemaVersion: 1 },
+  ]) {
+    writeFileSync(path, JSON.stringify({ ...archive, ...invalid }));
+    const manual = await fixture.start("manual").closed;
+    assert.equal(manual.code, 0);
+    const report = JSON.parse(manual.stdout);
+    assert.equal(report.dockerHistory.objects[0].since, report.observedAt);
+    assert.equal(report.dockerHistory.objects[0].review, false);
+  }
 });

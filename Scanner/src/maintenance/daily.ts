@@ -11,7 +11,7 @@ import { randomUUID } from "node:crypto";
 import { defaultConfigPath, loadConfig } from "./config.js";
 import { previousHistory } from "./history.js";
 import { report } from "./report.js";
-import { command } from "./system.js";
+import type { Command } from "./system.js";
 import { dayMs } from "./model.js";
 import { runScan, ScanFailure } from "./scan-run.js";
 
@@ -21,15 +21,15 @@ export function daily(
   dir: string,
   configFile: string,
   requestedAt: number,
-  run = command,
+  run?: Command,
   clock = Date.now,
 ) {
   const day = date.format(requestedAt);
   const target = join(dir, day + ".json");
   const prior = join(dir, date.format(requestedAt - dayMs) + ".json");
-  return runScan("scheduled", () => {
+  return runScan("scheduled", (inventory) => {
     if (existsSync(target)) return { status: 0, outcome: "already-written" };
-    const result = collect(configFile, prior, clock, run);
+    const result = collect(configFile, prior, clock, run ?? inventory);
     try {
       publish(dir, target, day, result);
     } catch {
@@ -45,7 +45,7 @@ function collect(
   configFile: string,
   prior: string,
   clock: () => number,
-  run: typeof command,
+  run: Command,
 ) {
   let history;
   let invalid = false;

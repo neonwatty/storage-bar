@@ -5,6 +5,31 @@ import Testing
 @testable import StorageBar
 
 struct ScannerProcessTests {
+    @Test func deliversAWaitingEventBeforeTheSubprocessCanFinish() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(component: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let gate = folder.appending(component: "seen")
+        let event =
+            #"storagebar-scan {"runId":"62e73ce1-9a63-4b16-bc35-51042be07021","scanType":"manual","event":"waiting"}"#
+        let script = """
+            printf '%s\n' "$1" >&2
+            for i in $(seq 1 80); do
+              if [ -f "$2" ]; then printf '%s' '{"schemaVersion":2}'; exit 0; fi
+              sleep 0.025
+            done
+            exit 1
+            """
+        let data = try ScannerProcess.run(
+            URL(filePath: "/bin/sh"), arguments: ["-c", script, "fixture", event, gate.path], reportFolder: folder
+        ) { diagnostic in
+            if diagnostic.event == .waiting {
+                try? Data().write(to: gate)
+            }
+        }
+        #expect(data == Data(#"{"schemaVersion":2}"#.utf8))
+    }
+
     @Test func drainsLargeStderrAndDeliversOnlyRecognizedEvents() throws {
         let folder = FileManager.default.temporaryDirectory.appending(component: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)

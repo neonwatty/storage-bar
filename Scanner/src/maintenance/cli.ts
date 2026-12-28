@@ -105,10 +105,10 @@ async function main(args: string[]): Promise<number> {
   ) {
     throw new Error(help);
   }
-  return runScan("manual", () => {
+  return runScan("manual", (inventory) => {
     const config = loadConfig(parsed.values.config ?? defaultConfigPath);
     const previous = manualHistory(parsed.values.previous);
-    const result = report(config, command, Date.now(), previous);
+    const result = report(config, inventory, Date.now(), previous);
     if (parsed.values.json) console.log(JSON.stringify(result, null, 2));
     else print(result);
     return result.issues.length

@@ -30,8 +30,20 @@ for (const key of Object.keys(localEnv)) {
 delete localEnv.DOCKER_HOST;
 delete localEnv.DOCKER_CONTEXT;
 
-export const command: Command = (program, args) => {
+export const command: Command = (program, args) => runCommand(program, args);
+
+export function lockedInventoryCommand(fd: number): Command {
+  return (program, args) => runCommand(program, args, fd);
+}
+
+function runCommand(
+  program: string,
+  args: string[],
+  lock?: number,
+): CommandResult {
   const result = spawnSync(program, args, {
+    // An in-flight command retains the lock if its scanner is killed.
+    ...(lock === undefined ? {} : { stdio: ["ignore", "pipe", "pipe", lock] }),
     encoding: "utf8",
     env: localEnv,
     maxBuffer: 16 * 1024 * 1024,
@@ -41,7 +53,7 @@ export const command: Command = (program, args) => {
     status: result.error ? null : result.status,
     output: result.stdout ?? "",
   };
-};
+}
 
 export function beneath(path: string, root: string): boolean {
   const part = relative(root, path);

@@ -1,10 +1,13 @@
 import Foundation
 
 enum ScannerProcess {
+    enum Failure: Error { case interrupted }
+
     static func run(
         _ executable: URL,
         arguments: [String],
         reportFolder: URL,
+        runID: UUID = UUID(),
         diagnostics: @escaping @Sendable (ScanDiagnostic) -> Void = ScanDiagnostic.record
     ) throws -> Data {
         let process = Process()
@@ -18,7 +21,8 @@ enum ScannerProcess {
             "HOME": FileManager.default.homeDirectoryForCurrentUser.path,
             "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin",
             "TZ": "America/Phoenix",
-            "STORAGEBAR_SCAN_REPORT_DIRECTORY": reportFolder.path
+            "STORAGEBAR_SCAN_REPORT_DIRECTORY": reportFolder.path,
+            "STORAGEBAR_SCAN_RUN_ID": runID.uuidString.lowercased()
         ]
         try process.run()
 
@@ -32,7 +36,8 @@ enum ScannerProcess {
         let data = output.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
         drained.wait()
-        guard process.terminationReason == .exit, [0, 2].contains(process.terminationStatus) else {
+        if process.terminationReason == .uncaughtSignal { throw Failure.interrupted }
+        guard [0, 2].contains(process.terminationStatus) else {
             throw ReportReadError.unsupported
         }
         return data

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { closeSync, writeSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 import { acquireInventoryLock } from "./scan-lock.js";
+import { lockedInventoryCommand, type Command } from "./system.js";
 
 type ScanType = "manual" | "scheduled";
 type Event = "requested" | "waiting" | "acquired" | "finished" | "failed";
@@ -15,11 +16,20 @@ export class ScanFailure extends Error {
   }
 }
 
+function scanRunId(scanType: ScanType): string {
+  const requestId =
+    scanType === "manual" ? process.env.STORAGEBAR_SCAN_RUN_ID : undefined;
+  const uuid =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (requestId && uuid.test(requestId)) return requestId.toLowerCase();
+  return randomUUID();
+}
+
 export function runScan(
   scanType: ScanType,
-  work: () => { status: number; outcome: Outcome },
+  work: (run: Command) => { status: number; outcome: Outcome },
 ): number {
-  const runId = randomUUID();
+  const runId = scanRunId(scanType);
   const requested = performance.now();
   const emit = (
     event: Event,
@@ -62,7 +72,7 @@ export function runScan(
   const elapsed = () => Math.round(performance.now() - acquired);
   emit("acquired", { waitMs });
   try {
-    const result = work();
+    const result = work(lockedInventoryCommand(fd));
     emit("finished", { waitMs, scanMs: elapsed(), outcome: result.outcome });
     return result.status;
   } catch (error) {
