@@ -63,7 +63,7 @@
 
 ## Phase 3 — Serialize manual and scheduled scans
 
-**Scope and dependencies.** Both entry points acquire the same lock through the scanner's supported interface. Verify against the scanner project and the installed job before deployment.
+**Scope and dependencies.** Both entry points acquire the same lock through the scanner's supported interface. Verify against StorageBar’s scanner fixtures and the installed job before deployment. The scanner source and tests live in `Scanner/`.
 
 **Work checklist**
 

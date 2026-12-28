@@ -1,0 +1,98 @@
+import { statfsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { codexActivity } from "./codex.js";
+import type { DockerHistory } from "./history.js";
+import { readActivity } from "./activity.js";
+import { type Config } from "./config.js";
+import { inventoryDocker } from "./docker.js";
+import { diskLevel } from "./model.js";
+import { activePaths, beneath, type Command } from "./system.js";
+import { inventoryWorktrees } from "./worktree-plan.js";
+
+function disk(config: Config) {
+  const state = statfsSync(config.diskPath, { bigint: true });
+  const capacityBytes = Number(state.blocks * state.bsize);
+  const freeBytes = Number(state.bavail * state.bsize);
+  return {
+    path: config.diskPath,
+    capacityBytes,
+    freeBytes,
+    level: diskLevel(freeBytes, config.warnFreeGB, config.criticalFreeGB),
+  };
+}
+
+function checkMounts(
+  git: ReturnType<typeof inventoryWorktrees>,
+  docker: ReturnType<typeof inventoryDocker>,
+) {
+  for (const e of git.entries) {
+    const root = e.approval?.root ?? e.target;
+    if (
+      e.decision === "candidate" &&
+      (docker.issues.length ||
+        docker.binds.some((b) => beneath(root, b) || beneath(b, root)))
+    ) {
+      e.decision = "hold";
+      e.reasons = [
+        docker.issues.length
+          ? "Docker inventory incomplete"
+          : "Docker bind mount overlaps checkout",
+      ];
+      e.estimatedBytes = null;
+      delete e.approval;
+      delete e.worktreeIdentity;
+    }
+  }
+}
+export function report(
+  config: Config,
+  run: Command,
+  now: number,
+  previous?: DockerHistory,
+  only?: ReadonlySet<string>,
+) {
+  const active = config.repositories.length
+    ? activePaths(run)
+    : new Set<string>();
+  const activity = !config.repositories.length
+    ? []
+    : config.activityFile
+      ? readActivity(config.activityFile, now)
+      : codexActivity(config, join(homedir(), ".codex"), now);
+  const docker = inventoryDocker(config, run, now, previous);
+  const git = inventoryWorktrees(config, run, now, active, activity, only);
+  checkMounts(git, docker);
+  const issues = [...git.issues, ...docker.issues];
+  if (!active) issues.push("Running process inventory unavailable");
+  if (!activity) issues.push("Chat activity snapshot unavailable or stale");
+  let space = null;
+  try {
+    space = disk(config);
+  } catch {
+    issues.push(`Disk inventory unavailable for ${config.diskPath}`);
+  }
+  const entries = [...git.entries, ...docker.entries];
+  return {
+    mode: "plan",
+    schemaVersion: 2,
+    reviewPolicy: {
+      configFingerprint: createHash("sha256")
+        .update(JSON.stringify(config))
+        .digest("hex"),
+      liveCodex: config.activityFile === null,
+    },
+    dockerHistory: docker.dockerHistory,
+    activity: {
+      available: !!activity,
+      paths: activity ? new Set(activity.map((x) => x.path)).size : 0,
+      interpretation: `completed and failed automation ${config.generatedDays}d, human or unattributed ${Math.max(config.generatedDays, 14)}d, worktrees ${config.worktreeDays}d`,
+    },
+    observedAt: new Date(now).toISOString(),
+    disk: space,
+    entries,
+    orbStackUsage: docker.usage,
+    issues,
+  };
+}

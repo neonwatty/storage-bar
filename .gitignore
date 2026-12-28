@@ -9,3 +9,5 @@ xcuserdata/
 LocalSigning.xcconfig
 .env
 .env.*
+Scanner/dist/
+Scanner/node_modules/

@@ -1,4 +1,4 @@
-.PHONY: tools project open format lint test release dead-code check
+.PHONY: tools project open format lint test release dead-code scanner-check check
 .NOTPARALLEL:
 
 PROJECT := StorageBar.xcodeproj
@@ -31,4 +31,7 @@ dead-code: release
 		--index-store-path .build/release/Index.noindex/DataStore \
 		--strict --disable-update-check --relative-results
 
-check: lint test dead-code
+scanner-check:
+	npm --prefix Scanner run check
+
+check: scanner-check lint test dead-code

@@ -23,13 +23,16 @@ Use the **Sample Data** picker to start a scenario. Each scenario resets the sam
 
 ## Development
 
-Use macOS 15 or newer and an Xcode toolchain with Swift 6 and `xcrun swift-format`. The hosted quality job runs on macOS 26. No signing credentials are required for the local checks.
+Use macOS 15 or newer, an Xcode toolchain with Swift 6 and `xcrun swift-format`, and the Node version in `Scanner/.nvmrc`. The hosted quality job runs on macOS 26. No signing credentials are required for the local checks.
 
 ```sh
+npm --prefix Scanner ci
 make check
 make open
 ```
 
-`make check` installs checksum-pinned XcodeGen, SwiftLint, and Periphery, checks formatting and lint, runs Swift tests, and builds and scans a clean Release configuration for unused code. `make open` generates and opens the Xcode project. Edit `project.yml` to change its configuration.
+`make check` runs the local scanner checks, installs checksum-pinned XcodeGen, SwiftLint, and Periphery, runs Swift checks, and scans a clean Release build for unused code. `make open` generates and opens the Xcode project. Edit `project.yml` to change its configuration.
+
+StorageBar owns both scanner entry points. Use [the scanner guide](docs/scanner.md) for fixture testing and the rollout boundary.
 
 See [AGENTS.md](AGENTS.md) for repository rules and [the test guide](docs/testing.md) for local and second-Mac verification.
