@@ -2,7 +2,7 @@
 
 **Outcome.** Quick Review shows what can be cleaned, lets the owner approve a specific batch, and keeps a durable receipt. The daily scan and Scan Now feed the same planner. App and CLI callers use the same policy and verification.
 
-**Current checkpoint.** Phases 1 and 2 shipped. The installed scanner coordinates the two report-only entry points. [Phase 3](#phase-3--review-and-approve-one-exact-batch) proves approval on synthetic reports. Phase 4 introduces execution on disposable fixtures. The approved [native walkthrough](fixture-ux-plan.md) remains the UX baseline.
+**Current checkpoint.** Phases 1–3 shipped. [Phase 4](#phase-4--prove-execution-and-receipts-on-disposable-fixtures) verified disposable cleanup on two Macs. The installed scanner still only produces reports. Phase 5 needs separate approval for its first live cache. The approved [native walkthrough](fixture-ux-plan.md) remains the UX baseline.
 
 Follow the [Mac-first roadmap](roadmap.md). Milestone A covers Phases 1–5, [B](#milestone-b--bring-bonsai-to-the-mac) brings the Mac and server together, C covers Phases 6–12, and [D](#milestone-d--connect-the-experiences) extends the phone experience. Phase numbers and letters identify work, independent of GitHub PR numbers.
 
@@ -236,16 +236,18 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 **Verification**
 
 - [x] Run `make check`. Use disposable directories to test a successful removal, a target replaced before execution, a target already removed, a permission denial, cancellation, and a process interruption after one item. Compare the receipt with observed filesystem state and reopen History after relaunch.
-- [ ] Run the exact reviewed build on an authorized second Mac. Verify folder access survives relaunch, a dated report loads, Scan Now works with fixtures, and the receipt agrees with the second Mac's filesystem. Use the [second-Mac test guide](testing.md#second-mac-acceptance) for the private run record.
+- [x] Run the exact reviewed build on an authorized second Mac. Verify folder access survives relaunch, a dated report loads, Scan Now works with fixtures, and the receipt agrees with the second Mac's filesystem. Use the [second-Mac test guide](testing.md#second-mac-acceptance) for the private run record.
 
 **Receipt**
 
-- **State** In progress. [Phase 3](https://github.com/neonwatty/storage-bar/pull/4) at `f6288b5` is the base and recovery point. Implementation `e79d913` passed locally. The delivery PR tracks the submitted revision and hosted macOS check.
+- **State** Done on disposable fixtures. [Phase 3](https://github.com/neonwatty/storage-bar/pull/4) at `f6288b5` is the base and recovery point. The reviewed code at `e7fb82d` passed [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52369316986). [PR #5](https://github.com/neonwatty/storage-bar/pull/5) tracks the final documentation revision and its checks.
 - **Scope** [Test Caches](testing.md#disposable-cache-execution) runs only with `--disposable`. Two app-created empty directories stand in for the scanner candidates. Sample Data stays simulated. Live reports remain read-only.
 - **Local verification** Isolated `make check` passed 42 scanner and 58 Swift tests, strict formatting and lint, Release build and Periphery. Tests covered activity boundaries, changed identity or policy, missing targets, permission denial, cancellation, replay, false success and interruption before verification.
 - **Release walkthrough** Scan Now found two test folders. Terminating the isolated app after the first recorded removal left only `.next-local` on disk. Relaunch showed one removal and one not run due to interruption. A new approval removed the remaining folder. Both parents were empty and History showed both receipts. The sample estimate and timestamped volume readings appeared separately.
 - **Independent review** Corrected elapsed age at rescan, delayed consumption until the approval is durable and preserved History when the fixture inventory is missing. Follow-up review confirmed all three fixes. The UI also retains a newly completed receipt if refresh fails.
-- **Next action** The owner identifies and authorizes a second Mac. Run the reviewed build there and attach the sanitized result before completing Phase 4. No live cleanup or installation changes.
+- **Second Mac** Verified the source tree at `e7fb82d` and matched the Release executable by checksum. `make check` passed all 42 scanner and 58 Swift tests. The saved folder reopened after relaunch with the dated report unchanged. Only the fresh candidate report showed a dot. Empty, stale and incomplete reports offered no cleanup.
+- **Second Mac recovery** Scan Now found two test caches. After interruption, History showed one removed and one not run. Replacing the survivor at the same path with the same timestamp produced **Held** and preserved the replacement. After restoring the original, a fresh approval removed it. Independent inspection confirmed both target parents were empty and all three receipts were complete.
+- **Next action** The owner reviews PR #5 for merge. Phase 5 starts with the cache adapter on fixtures. Its first live removal needs approval of the exact target. No installation or schedule changed.
 
 ## Phase 5 — Enable real cache cleanup
 
@@ -254,7 +256,7 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 **PR checklist**
 
 - [ ] If the generated-output adapter needs a scanner change, capture its exact-path contract in a separate StorageBar scanner PR.
-- [ ] StorageBar PR 5 connects the cache action to review and receipts and proves it on disposable directory fixtures.
+- [ ] Connect the cache action to review and receipts in a separate StorageBar PR and prove it on disposable directory fixtures.
 
 **Autonomous boundary.** Keep live execution disabled through fixture verification. After Phase 4 passes, present one small cache target and obtain exact approval for the first pilot.
 
