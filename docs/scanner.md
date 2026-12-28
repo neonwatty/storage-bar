@@ -27,6 +27,10 @@ node Scanner/dist/maintenance/cli.js plan --config "$scratch_dir/maintenance.jso
 node Scanner/daily.mjs --config "$scratch_dir/maintenance.json" --report-dir "$scratch_dir/daily"
 ```
 
+## Diagnostics
+
+The scheduled scanner currently prints a short run summary. The manual helper reads stdout for the report and discards stderr. Phase 2 introduces lifecycle logs for request, lock wait, lock acquisition, and completion. Its checklist includes finding a fixture run in the macOS system log and in the scheduled job’s private stderr file. Later approval and cleanup phases can use the same run IDs to connect those actions to their receipts. [Phase 2 logging checklist](remaining-plan.md#phase-2--coordinate-manual-and-scheduled-scans).
+
 ## Rollout
 
 The current app calls the installed `storage-maintenance` command and reads the existing report archive. The next authorized scanner rollout can supply that command and the scheduled runner from this checkout. Confirm both entry points use the same effective config, including the seven-day worktree setting, before switching the live job. Carry forward the report history and keep a rollback point for the previous executables and job settings. [Phase 2 delivery checklist](remaining-plan.md#phase-2--coordinate-manual-and-scheduled-scans).

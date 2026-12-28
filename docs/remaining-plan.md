@@ -127,32 +127,38 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 ## Phase 2 — Coordinate manual and scheduled scans
 
-**Scope and dependencies.** Import the scanner as a standalone package in StorageBar, then add the shared lock there. Verify both entry points against the existing request and report contract. [Scan Now plan](scan-now-plan.md#phase-3--serialize-manual-and-scheduled-scans).
+**Scope and dependencies.** The scanner in `Scanner/` owns a shared per-user lock. Both entry points keep the existing report contract. Introduce lifecycle logging in this phase so the lock tests and rollout can show what each scan did. [Scan Now plan](scan-now-plan.md#phase-3--serialize-manual-and-scheduled-scans).
 
 **PR checklist**
 
-- [x] Import the scanner modules and synthetic tests into `Scanner/`. Verify both entry points and package contents from a standalone StorageBar checkout.
-- [ ] Add the shared lock in a StorageBar PR and prove both launch orders and recovery. Record app compatibility in the same PR if the request and report contract stay compatible.
+- [x] Import the scanner and synthetic tests into StorageBar. Verify both entry points from the standalone package.
+- [ ] Add the scanner lock and diagnostic events. Prove both start orders, interruption recovery, and dated report publication.
+- [ ] Connect Scan Now diagnostics to the macOS system log and document how to find manual and scheduled scan events. Split the Swift helper work into its own PR if it needs separate review.
 
-**Autonomous boundary.** Source import and fixture checks can proceed locally. Publishing the private-source import to the public repository and updating the installed scanner are separate decisions. Record the rollback point and verify the morning job and archive at rollout.
+**Autonomous boundary.** Local implementation and fixture checks can proceed. Publishing the private-source import to the public repository and updating the installed scanner are separate decisions. At rollout, record the rollback point, confirm the morning job and archive, and verify both diagnostic sinks.
 
 **Work checklist**
 
-- [ ] Route both entry points through the same per-user inventory lock.
-- [ ] Specify what each entry point publishes when it waits for the other. Preserve the dated report, history input, and scheduled cadence. Verify both load the same effective thresholds, including the installed seven-day worktree override.
-- [ ] Verify both installation versions and record the rollout and recovery steps.
+- [ ] Route manual and scheduled inventory through one per-user lock. Keep the existing manual-request coalescing active while a manual scan is waiting or running.
+- [ ] Log when each scan is requested, waits for the lock, acquires it, and finishes or fails. Include a run ID, timestamp, scan type, and outcome. Include wait and scan duration when known.
+- [ ] Emit scanner diagnostics on stderr. Send the Swift worker’s structured diagnostics to the macOS system log and use the existing private stderr destination for the morning job. Drain the worker’s stdout and stderr concurrently.
+- [ ] Document the exact commands and log locations for finding a run and comparing its events. Use stable failure reasons for unavailable inventory, interruptions, and report publication failures.
 
 **Definition of done**
 
-- [ ] At most one inventory runs across manual and daily entry points. A repeated manual request joins the active manual scan.
-- [ ] A scheduled tick arriving during a manual scan can still produce its dated report. Both entry points recover after an interrupted scan.
+- [ ] **One inventory at a time.** In fixtures that start both entry points, in either order, the recorded intervals for inventory do not overlap. The waiting scan starts after the active scan finishes. Repeated Scan Now requests while the manual scan is waiting or running produce one manual inventory and one result.
+- [ ] **One dated report per scheduled day.** When the morning job waits, it still writes one report for its original Phoenix date, including when it acquires the lock after midnight. It reads history for that scheduled date and records when inventory actually starts. An existing report for the day stays byte-for-byte intact.
+- [ ] **Recovery.** Interrupt the lock owner before publication. The next attempt can acquire the lock and complete. No interrupted result replaces the last complete report, and the dated archive stays intact.
+- [ ] **Consistent policy.** With matching inputs and a fixed clock, the manual and scheduled reports agree on thresholds, activity timestamps, and decisions. Both use the configured seven-day worktree threshold. Manual stdout still decodes as one schema v2 report.
+- [ ] **Visible diagnostics.** For both entry points, a fixture run can be followed by run ID from request to outcome using the documented log commands. The logs show which scan waited, elapsed time, and why a recoverable run failed. When a process is killed before it can log an outcome, the last event and the next lock acquisition show where recovery occurred. Diagnostic output excludes repository paths, report contents, and credentials.
 
 **Verification**
 
-- [ ] Run `make scanner-check` in StorageBar. Start manual and daily fixture runs in both orders and inspect the recorded start and finish order. Interrupt a lock owner and verify the next request can complete.
-- [ ] Run `make check`, then feed identical inputs and a fixed clock to both entry points and compare effective thresholds, activity timestamps, and decisions. Verify normal Scan Now and dated report discovery. Record archive and schedule checks after an authorized installation.
+- [ ] Run `make scanner-check`. Hold one fixture at inventory start and start the other in both orders. Assert that the second waits and both publish their expected result. Repeat with two manual requests, an existing dated report, a scheduled wait across midnight, and an interrupted lock owner.
+- [ ] Run `make check`. Capture stderr and assert ordered events, one run ID across all events for each scan, a safe failure reason, and the absence of a synthetic private path. Exercise the Swift worker with enough stderr output to fill a pipe and confirm it still delivers a valid stdout report. Observe fixture events in both documented log destinations.
+- [ ] After an authorized rollout, verify what the installed manual scan and morning job log. Compare the existing archive and schedule to the recorded baseline and confirm that each scan uses its expected report destination.
 
-**Receipt.** The local import copied the 18 verified scanner modules and five fixture suites from `21b5163` without changing their contents. `make check` passed in an isolated copy, with 30 scanner tests, 19 Swift tests, a Release build, and the unused-code check. The unpacked package ran both executables and produced compatible schema v2 reports from the same fixture policy. The shared lock and live rollout are pending. [Scanner guide](scanner.md).
+**Receipt.** The local import copied the 18 verified scanner modules and five fixture suites from `21b5163` without changing their contents. `make check` passed in an isolated copy, with 30 scanner tests, 19 Swift tests, a Release build, and the unused-code check. The unpacked package ran both executables and produced compatible schema v2 reports from the same fixture policy. The lock, lifecycle diagnostics, and live rollout are pending. [Scanner guide](scanner.md).
 
 ## Phase 3 — Review and approve one exact batch
 
