@@ -52,9 +52,7 @@ struct ScanDiagnostic: Decodable, Sendable {
         while let chunk = try? stream.read(upToCount: 4_096), !chunk.isEmpty {
             for byte in chunk {
                 if byte == 0x0a {
-                    if !overflow, line.starts(with: prefix),
-                        let entry = try? decoder.decode(Self.self, from: line.dropFirst(prefix.count))
-                    {
+                    if !overflow, let entry = decode(line, using: decoder) {
                         receive(entry)
                     }
                     line.removeAll(keepingCapacity: true)
@@ -67,4 +65,9 @@ struct ScanDiagnostic: Decodable, Sendable {
             }
         }
     }
+    private static func decode(_ line: Data, using decoder: JSONDecoder) -> Self? {
+        guard line.starts(with: prefix) else { return nil }
+        return try? decoder.decode(Self.self, from: line.dropFirst(prefix.count))
+    }
+
 }
