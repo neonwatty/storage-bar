@@ -65,7 +65,23 @@ Each peer checks the other's code signature against the expected bundle and pins
 
 The scanner session reads one explicit effective config, keeps the complete report in memory and issues a new token on every successful scan. A new scan retires the prior token. The journal records the approved batch and each started attempt before dispatch. The scanner checks the token, selection, approval ID and next index before calling the same locked cache adapter as interactive review. A lost response leaves an unverified attempt. The next scan can reconnect without retrying cleanup.
 
-**Installation gate.** The ad hoc pair only proves the two components of a test build agree. Before a live pilot, review how the installed app, worker and scanner package will be identified independently, where the effective machine policy comes from and how to roll back. The current worker accepts only rehearsal builds. Shipping a live binding requires a separate reviewed change. No new scanner CLI operation accepts unattended removal requests.
+## Single-cache pilot
+
+**Review Cache…** starts a fresh inventory through the private worker. The pilot reloads the machine policy at scan and recheck, including the seven-day worktree override. Other eligibility checks still apply. Only a single eligible `.next` or `.next-local` directory can be selected. The owner sees the exact path, estimate, idle days and activity type before clicking **Remove Cache**. The daily report, scheduled job, agents and Scan Now have no cleanup authority.
+
+The regular Release has no packaged scanner or pilot flag. A [staged copy](testing.md#single-cache-rehearsal) has a signed opt-in. The worker verifies the app, XPC service and bundled Node runtime against a separate private registration before starting Node and again before each request. The worker signature covers the scanner files. It uses a fixed bootstrap, account, executable and policy source. Registration binds one local build. It does not authorize a target or protect against an administrator replacing the installation and its trust record together.
+
+The app journals the approval before dispatch. The worker saves a digest of the exact outgoing request in an exclusive, single-use file. The scanner rechecks the worker, registration, digest and effective policy before staging. A held or uncertain attempt consumes the pilot too. Keep the journal and claim for inspection. Never reset a claim as part of recovery.
+
+A later scan in the same session can confirm removal only for the same approval, policy, Docker engine, project and checkout identity. The scanner also checks the original path directly and rules out pending staging. **Saved result** identifies an earlier worker response when a fresh session cannot confirm it. **Unverified** requires inspection. Neither result offers a retry.
+
+### Proposed installation and rollback
+
+1. Start with a reviewed revision, passing checks and the disposable rehearsal. Stage the candidate separately with `scripts/stage-cache-pilot --candidate`. This creates a private, ad hoc signed package and proposed registration in a temporary folder. The candidate has no test projects or scanner CLI. It cannot enable the pilot from that location. Keep local hashes private.
+2. Before installation, record the exact build, component hashes, current app and rollback copy. Confirm the proposed destination is free and preserve existing state. Obtain owner approval for the local identity, installation, registration and read-only test. An upgrade or change in signing identity needs a new decision.
+3. Only within that approval, quit the prior app and install the verified package at `~/Applications/StorageBar.app`. The worker expects `cache-pilot.pin` in the private StorageBar state directory. Verify the installed signatures and registration against the reviewed copy. Do not alter the installed report commands, machine policy or LaunchAgent. Stop if different permissions are needed.
+4. Check Daily Reports and the read-only preview. Record the exact path, estimate and effect privately for separate owner approval. A new selection or changed evidence requires review.
+5. To roll back, let any active attempt finish, quit the pilot, withdraw its registration and reopen the previous build. Preserve the journal, `cache-pilot.used` and any staging directory. Recheck the report workflow. Rolling back the app cannot restore removed files.
 
 ## Rollout
 

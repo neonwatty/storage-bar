@@ -76,6 +76,25 @@ open -n "$app" --args --worker-projects
 
 The regular build has no worker scanner payload. Its normal launch remains on Daily Reports. The [worker boundary](scanner.md#private-cache-worker) describes what must be reviewed before a live installation.
 
+## Single-cache rehearsal
+
+Use an isolated build directory with the pinned Node runtime. Each invocation stages a separate sandbox with an ad hoc signature, a private test registration and synthetic projects. The worker creates fresh projects on connection. Never connect a real report folder to these copies.
+
+```sh
+npm --prefix Scanner ci
+make check
+app=$(scripts/stage-cache-pilot)
+open -n "$app"
+```
+
+1. Open **Review Cache…**. Check for **Test Projects**, two Next.js folders and no selection. Verify the temporary paths, original plan, two disposable outputs and tracked source files as in the [worker rehearsal](#private-worker-rehearsal). Choose the first cache. Check its exact path, estimated size, idle evidence and permanent effect. **Back** must return without removing anything.
+2. Choose the first cache again and click **Remove Cache** once. Expect **Removed** and **Rescanned**. Before quitting, check the original directory and staging are absent, the second cache remains and both tracked files are unchanged. Compare the path with the only entry in the test sandbox’s `StorageBar/CachePilot/Receipts` and verify the adjacent test state has one `cache-pilot.used` file.
+3. Quit and open the same copy again. The sheet should show a saved result with no new confirmation. The new disposable projects must stay intact. Check the same receipt ID and no second cleanup button.
+4. Stage a fresh copy. Select the second cache. Change only its synthetic `generated` file after review. Click **Remove Cache**. Expect **Held**, a consumed attempt and the edit intact. Check both original directories before quitting.
+5. Stage another test copy and withhold only its temporary `PilotState/cache-pilot.pin` before opening it. Expect **Cache review unavailable**, no claim and access to Daily Reports. The ordinary Release should have no pilot entry point.
+
+The [installation gate](scanner.md#proposed-installation-and-rollback) is separate. Keep live paths, code hashes and receipts outside the repo.
+
 ## Second-Mac acceptance
 
 Use an authorized Mac and record its macOS and Xcode versions and the exact app revision in a private receipt. Run `make check`, launch the built app, and exercise the menu bar affordance, quit and relaunch. Use the Release app to select a folder of synthetic dated reports, then quit and relaunch to confirm the bookmark works. Verify an empty report, a candidate report, and stale, incomplete, or unavailable input. Add manual scan concurrency testing when the scan service is connected. Check light and dark appearance.
