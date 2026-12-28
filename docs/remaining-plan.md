@@ -33,7 +33,7 @@ For each adapter, test immediately below, exactly at, and immediately above the 
 
 ## Autonomous run
 
-**Run state.** Phase 1 in progress. The owner authorized the report-backed review and its PR workflow, with live changes gated. The approved fixture UX is the starting point. Record the approved stop point and repository actions in the private run record using the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md).
+**Run state.** Phase 1 code and fixture verification are complete. [PR #1](https://github.com/neonwatty/storage-bar/pull/1) records repository delivery. Live installation and live report reruns remain gated. The approved fixture UX is the starting point. Record the approved stop point and repository actions in the private run record using the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md).
 
 ### Start or resume
 
@@ -90,7 +90,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **PR checklist**
 
-- [ ] StorageBar PR 1 brings the approved hierarchy to the report window and proves the Held count with refreshed snapshots.
+- [x] StorageBar PR 1 brings the approved hierarchy to the report window and proves the Held count with refreshed snapshots.
 
 **Autonomous boundary.** Local and synthetic report verification can run inside the approved scope. A live read-only recheck uses only an authorized report folder.
 
@@ -98,7 +98,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 - [x] Align the report window with the fixture hierarchy and wording. Label report candidates according to their current action availability.
 - [x] Update the on-screen Held count when a newer complete report is loaded. Preserve the latest complete dated or manual snapshot on incomplete input.
-- [ ] Put the read-only baseline through independent review and required CI at the current PR head.
+- [x] Put the read-only code through independent review and required macOS CI. Verify the exact delivery head and merge in the linked PR.
 
 **Definition of done**
 
@@ -116,13 +116,14 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 #### Phase 1 · StorageBar [PR #1](https://github.com/neonwatty/storage-bar/pull/1)
 
-- **State** Local fixture proof complete. PR delivery in progress.
+- **State** Code verified. The PR records the exact delivery head, required check, and merge.
 - **Base and starting head** `main` at `d080ee7`; `codex/native-review-prototype` at `2d7c8b1`
 - **Recovery point** Clean starting head and the existing report-only installation
 - **Verification at `57e67cf`** `make check` passed locally with 19 Swift tests and no unused code. A separately signed Release fixture app showed two Held items, retained them after a newer incomplete report, then showed three after a complete refresh. Empty and stale states and the Sample Data recovery were verified. The fixture worker test verified recovery without touching the managed reports.
 - **Independent review and CI** Focused correctness, tests, fallbacks, contracts, and docs reviews found no qualifying issues in the report changes. The native CLI reviewer could not start with its model configuration. Hosted Xcode 26.6 hit a Swift compiler crash while compiling the sample picker at `57e67cf`. [Initial CI result](https://github.com/neonwatty/storage-bar/actions/runs/52191606234).
+- **Hosted verification at `ce871e6`** The picker compatibility fix passed macOS quality. On the corrected Release build, History, Settings, and Review all opened through the sample picker. [Passing CI result](https://github.com/neonwatty/storage-bar/actions/runs/52191846727).
 - **Authorized external effects** PR #1 submitted. An installed-app change and live report rerun are gated.
-- **Next action** Verify the picker compatibility fix and require the macOS quality check on the current PR head before merge. Track the final check and merge in the linked PR.
+- **Next action** Stop after Phase 1 repository delivery. A live rerun or installation change needs matching approval.
 
 ## Phase 2 — Coordinate manual and scheduled scans
 
