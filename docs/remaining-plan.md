@@ -217,32 +217,35 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 
 **PR checklist**
 
-- [ ] StorageBar PR 4 connects the fixture runner, independent verification, durable receipts, and History.
-- [ ] If a scanner contract change is required, land its own StorageBar scanner PR first and assign separate evidence.
+- [x] Connect the fixture runner, independent verification, durable receipts, and History in one StorageBar PR.
+- [x] Confirm the bundled plan and scanner review tests cover the two candidates. No scanner contract change needed.
 
 **Autonomous boundary.** Local fixture runs come first. Gate completion on the exact reviewed build running on an authorized second Mac with disposable data. Dependent live cleanup stays gated until the receipt is recorded.
 
 **Work checklist**
 
-- [ ] Recheck immediately before each action with the approved policy and fresh activity. Keep execution bound to the target identity and approved operation. Hold an item if a policy change invalidated its approval.
-- [ ] Persist the batch and per-target attempts. Record removed, held, already gone, failed, not run, and unverified outcomes. Record the reason when cancellation or interruption leaves items not run.
-- [ ] Connect the existing progress, receipt, and History views to actual fixture execution. Keep estimated cleanup size and timestamped free-space observations separate.
+- [x] Recheck immediately before each action with the approved policy and fresh activity. Keep execution bound to the target identity and approved operation. Hold an item if a policy change invalidated its approval.
+- [x] Persist the batch and per-target attempts. Record removed, held, already gone, failed, not run, and unverified outcomes. Record the reason when cancellation or interruption leaves items not run.
+- [x] Connect the existing progress, receipt, and History views to actual fixture execution. Keep estimated cleanup size and timestamped free-space observations separate.
 
 **Definition of done**
 
-- [ ] Durable receipts account for every approved item. A report or process claiming success alone cannot produce a verified removal.
-- [ ] An item whose identity or eligibility changes is held. A second request after interruption reconciles the result and requires a fresh approval for further actions.
+- [x] Durable receipts account for every approved item. A report or process claiming success alone cannot produce a verified removal.
+- [x] An item whose identity or eligibility changes is held. A second request after interruption reconciles the result and requires a fresh approval for further actions.
 
 **Verification**
 
-- [ ] Run `make check`. Use disposable directories to test a successful removal, a target replaced before execution, a target already removed, a permission denial, cancellation, and a process interruption after one item. Compare the receipt with observed filesystem state and reopen History after relaunch.
+- [x] Run `make check`. Use disposable directories to test a successful removal, a target replaced before execution, a target already removed, a permission denial, cancellation, and a process interruption after one item. Compare the receipt with observed filesystem state and reopen History after relaunch.
 - [ ] Run the exact reviewed build on an authorized second Mac. Verify folder access survives relaunch, a dated report loads, Scan Now works with fixtures, and the receipt agrees with the second Mac's filesystem. Use the [second-Mac test guide](testing.md#second-mac-acceptance) for the private run record.
 
 **Receipt**
 
-- **Base** [Phase 3](https://github.com/neonwatty/storage-bar/pull/4) at `f6288b5`. One PR for a dedicated fixture launch. The normal app and simulated walkthrough retain their existing behavior.
-- **Local proof in progress** The [fixture run](testing.md#disposable-cache-execution) uses only two app-created empty directories. The existing bundled scanner plan and approval flow supply the candidates. No scanner contract change. The initial 54 Swift tests and 42 scanner tests passed. After review, 58 Swift tests passed with additional checks for elapsed time, contention, cancellation and recovery. Release walkthrough pending.
-- **Gates pending** Independent review, macOS quality on the submitted revision and owner authorization of a second Mac. No live removal.
+- **State** In progress. [Phase 3](https://github.com/neonwatty/storage-bar/pull/4) at `f6288b5` is the base and recovery point. Implementation `e79d913` passed locally. The delivery PR tracks the submitted revision and hosted macOS check.
+- **Scope** [Test Caches](testing.md#disposable-cache-execution) runs only with `--disposable`. Two app-created empty directories stand in for the scanner candidates. Sample Data stays simulated. Live reports remain read-only.
+- **Local verification** Isolated `make check` passed 42 scanner and 58 Swift tests, strict formatting and lint, Release build and Periphery. Tests covered activity boundaries, changed identity or policy, missing targets, permission denial, cancellation, replay, false success and interruption before verification.
+- **Release walkthrough** Scan Now found two test folders. Terminating the isolated app after the first recorded removal left only `.next-local` on disk. Relaunch showed one removal and one not run due to interruption. A new approval removed the remaining folder. Both parents were empty and History showed both receipts. The sample estimate and timestamped volume readings appeared separately.
+- **Independent review** Corrected elapsed age at rescan, delayed consumption until the approval is durable and preserved History when the fixture inventory is missing. Follow-up review confirmed all three fixes. The UI also retains a newly completed receipt if refresh fails.
+- **Next action** The owner identifies and authorizes a second Mac. Run the reviewed build there and attach the sanitized result before completing Phase 4. No live cleanup or installation changes.
 
 ## Phase 5 — Enable real cache cleanup
 
