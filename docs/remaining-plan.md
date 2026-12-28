@@ -2,7 +2,7 @@
 
 **Outcome.** Quick Review shows what can be cleaned, lets the owner approve a specific batch, and keeps a durable receipt. The daily scan and Scan Now feed the same planner. App and CLI callers use the same policy and verification.
 
-**Current checkpoint.** Phases 1–3 shipped. [Phase 4](#phase-4--prove-execution-and-receipts-on-disposable-fixtures) verified disposable cleanup on two Macs. The installed scanner still only produces reports. Phase 5 needs separate approval for its first live cache. The approved [native walkthrough](fixture-ux-plan.md) remains the UX baseline.
+**Current checkpoint.** Phases 1–4 and [the cache scanner](https://github.com/neonwatty/storage-bar/pull/6) merged. [Native Review](#5b--connect-native-review-to-the-cache-scanner) removed disposable caches on two Macs. Daily reports and Scan Now remain read-only. Next, review the connection to the live worker. Installation and the first real cache each need approval. The approved [native walkthrough](fixture-ux-plan.md) remains the UX baseline.
 
 Follow the [Mac-first roadmap](roadmap.md). Milestone A covers Phases 1–5, [B](#milestone-b--bring-bonsai-to-the-mac) brings the Mac and server together, C covers Phases 6–12, and [D](#milestone-d--connect-the-experiences) extends the phone experience. Phase numbers and letters identify work, independent of GitHub PR numbers.
 
@@ -290,29 +290,38 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 
 **Definition of done**
 
-- [ ] One click in the native review window can remove selected generated output in disposable Git projects. A changed target is preserved. The receipt, next scan, badge and disk state agree.
-- [ ] Normal launch, Sample Data and the existing empty-folder rehearsal retain their original safety boundaries. A scheduled scan cannot start cleanup.
+- [x] One click in the native review window can remove selected generated output in disposable Git projects. A changed target is preserved. The receipt, next scan, badge and disk state agree.
+- [x] Normal launch, Sample Data and the existing empty-folder rehearsal retain their original safety boundaries. A scheduled scan cannot start cleanup.
 
 **Verification**
 
-- [ ] Run `make check`, including selection, stale input, cancellation, interruption and failure tests. Run the isolated Release workflow on two Macs with generated data. Inspect the files independently, relaunch and compare History.
-- [ ] Record the exact scanner and app revisions, independent review and required macOS CI. Keep machine-specific details private.
+- [x] Run `make check`, including selection, stale input, cancellation, interruption and failure tests. Run the isolated Release workflow on two Macs with generated data. Inspect the files independently, relaunch and compare History.
+- [x] Record the exact scanner and app revisions and independent review. Keep machine-specific details private. Track required macOS CI against the final head in the [PR checklist](https://github.com/neonwatty/storage-bar/pull/7).
 
-**Receipt** In progress. Base and recovery point `e80f286`. [Test Projects](testing.md#disposable-git-projects) pairs the sandboxed app with the scanner over private pipes. Local Release removed one selected cache, preserved the skipped cache and held it after a new build. Both outcomes persisted across relaunch. The installed entry points remain unchanged.
+**Receipt**
+
+- **Revisions** Scanner and recovery point `e80f286`. Native app and test launcher `f5fd50c`. [PR #7](https://github.com/neonwatty/storage-bar/pull/7) records the final revision and [macOS quality result](https://github.com/neonwatty/storage-bar/pull/7/checks).
+- **Verification** Both Macs passed `make check` with 67 scanner and 66 Swift tests each, no skips, clean lint, Release and Periphery. Independent review found a stale status after a successful rescan. Fixed and re-reviewed at `f5fd50c`.
+- **Selection** In a local rehearsal, Review removed only the selected cache. A new build in the skipped cache made the next attempt hold it. The new contents survived. History retained both outcomes across relaunch.
+- **Full batch** On both Macs the same isolated Release build removed two populated caches in one click. The dot cleared and Review showed **Nothing to clean**. Independent inspection confirmed both directories were absent and both tracked sources and Git links remained. After relaunch the original receipt was still present and both newly created caches were intact.
+- **Boundary** [Test Projects](testing.md#disposable-git-projects) uses private pipes and a worker limited to its own disposable projects. Normal launch has no live cleanup connection. The installed scanner and morning job are unchanged.
 
 ### 5C — Pilot one real cache
 
 **Work checklist**
 
+- [ ] First review a separate PR connecting the sandboxed app to the trusted worker. Test the production protocol on disposable projects before installation. Keep scheduled requests read-only.
 - [ ] Obtain approval for any named installation changes and record the rollback path. Validate access to the reviewed scanner build.
 - [ ] Produce a read-only preview with the exact path, idle evidence, estimated size and effect. Obtain separate approval for that one target.
 
 **Definition of done**
 
+- [ ] The worker accepts only the exact, single-use approval from Review. A missing or mismatched worker leaves cleanup unavailable and reports readable.
 - [ ] The approved cache is absent, other items are untouched and History and the next scan agree.
 
 **Verification**
 
+- [ ] With disposable data, try a different caller, an incompatible worker, a changed policy and a repeated approval after relaunch. Each must leave the cache intact. Check Scan Now and the morning job still only write reports.
 - [ ] Inspect the target before and after the approved action. Hold it if anything changed. Compare the receipt, available space and new report. Preserve uncertain outcomes without retrying.
 
 **Receipt** Pending owner approval. No live removal authorized.
