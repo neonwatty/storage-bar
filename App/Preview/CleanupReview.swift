@@ -20,19 +20,23 @@ struct CleanupReview: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Menu {
-                ForEach(PreviewScenario.allCases) { scenario in
-                    Button(scenario.rawValue) { preview.select(scenario) }
+            if preview.fixtures != nil {
+                Label("Test Caches", systemImage: "folder")
+            } else {
+                Menu {
+                    ForEach(PreviewScenario.allCases) { scenario in
+                        Button(scenario.rawValue) { preview.select(scenario) }
+                    }
+                    if let showDailyReport {
+                        Divider()
+                        Button("Daily Report", action: showDailyReport)
+                    }
+                } label: {
+                    Label("Sample Data", systemImage: "internaldrive")
                 }
-                if let showDailyReport {
-                    Divider()
-                    Button("Daily Report", action: showDailyReport)
-                }
-            } label: {
-                Label("Sample Data", systemImage: "internaldrive")
+                .fixedSize()
+                .disabled(preview.isBusy)
             }
-            .fixedSize()
-            .disabled(preview.isBusy)
             Spacer()
             Picker("Page", selection: Binding(get: { preview.page }, set: { preview.show($0) })) {
                 ForEach(CleanupPreview.Page.allCases) { page in
@@ -49,8 +53,17 @@ struct CleanupReview: View {
 
     @ViewBuilder
     private var content: some View {
-        if preview.sampleUnavailable {
-            ContentUnavailableView("Sample unavailable", systemImage: "exclamationmark.triangle")
+        if preview.sampleUnavailable && preview.page == .history && !preview.history.isEmpty {
+            CleanupHistory(preview: preview)
+        } else if preview.sampleUnavailable {
+            ContentUnavailableView(
+                preview.fixtures == nil ? "Sample unavailable" : "Test caches unavailable",
+                systemImage: "exclamationmark.triangle")
+        } else if preview.fixtures != nil, preview.activity == .cleaning {
+            VStack(spacing: 16) {
+                ProgressView(preview.cancelling ? "Cancelling…" : preview.progress)
+                Button("Cancel", action: preview.cancel).disabled(preview.cancelling)
+            }
         } else if preview.plan == nil {
             ProgressView()
         } else if let activity = preview.activity {

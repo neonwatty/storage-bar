@@ -25,12 +25,28 @@ final class CleanupPreview {
     private var revision = UUID()
     let recorder = SampleRecorder()
 
-    init(plan: SamplePlan? = nil) {
+    let fixtures: FixtureRunner?
+    private(set) var cancelling = false
+    private(set) var progress = ""
+    private var observed: FixtureSpace?
+
+    var available: String {
+        if fixtures != nil { return observed?.bytes.formatted(.byteCount(style: .file)) ?? "Unavailable" }
+        return "\(availableGB.formatted(.number.precision(.fractionLength(1)))) GB"
+    }
+
+    init(plan: SamplePlan? = nil, fixtures: FixtureRunner? = nil) {
+        self.fixtures = fixtures
+        if fixtures != nil { history = [] }
         self.plan = plan
     }
 
     func loadSample() async {
         guard plan == nil else { return }
+        if fixtures != nil {
+            await scan(delay: .zero)
+            return
+        }
         do {
             plan = try await SamplePlan.load()
         } catch {
@@ -58,7 +74,10 @@ final class CleanupPreview {
 
     var isBusy: Bool { activity != nil }
     var canReview: Bool { scenario.canReview && !rulesChanged && plan?.report.complete == true }
-    private var plannedItems: [CleanupItem] { plan?.candidates.map(\.item) ?? [] }
+    private var selection: SampleSelection? {
+        plan.map { SampleSelection(plan: $0, appliedRules: appliedRules, holds: holds, removed: removed) }
+    }
+
     var rulesChanged: Bool { rules != appliedRules }
 
     var ready: [CleanupItem] {
@@ -76,53 +95,16 @@ final class CleanupPreview {
 
     var held: [CleanupOutcome] {
         guard scenario != .empty else { return [] }
-        return (plan?.held ?? []) + holds + ruleHolds
+        return (plan?.held ?? []) + holds + (selection?.ruleHolds ?? [])
     }
 
     private var candidates: [CleanupItem] {
         guard canReview, scenario != .empty else { return [] }
-        let blocked = holds + ruleHolds
-        let directHolds = Set(blocked.map(\.id))
-        // An active checkout protects its caches. A policy that keeps a worktree can leave its caches eligible.
-        let activeChildren = holds.reduce(into: Set<CleanupItem.ID>()) { $0.formUnion($1.item.includes) }
-        let hidden = removed.union(directHolds).union(activeChildren)
-        return
-            plannedItems
-            .filter { !hidden.contains($0.id) }
-            .map { item in
-                var adjusted = item
-                if let estimate = item.gigabytes, !item.includes.isEmpty {
-                    let previouslyRemoved = plannedItems.filter {
-                        item.includes.contains($0.id) && removed.contains($0.id)
-                    }
-                    adjusted.gigabytes = max(0, estimate - previouslyRemoved.compactMap(\.gigabytes).reduce(0, +))
-                }
-                return adjusted
-            }
-    }
-
-    private var ruleHolds: [CleanupOutcome] {
-        guard let plan else { return [] }
-        let direct: [CleanupOutcome] = plan.candidates.compactMap { target in
-            let item = target.item
-            guard !removed.contains(item.id), !holds.contains(where: { $0.id == item.id }) else { return nil }
-            if item.kind == .worktree && appliedRules.keepsAtlasWorktrees {
-                return CleanupOutcome(item: item, status: .held("Kept in Settings"))
-            }
-            let minimum = appliedRules.threshold(for: item.kind)
-            let idle = target.idleDays
-            guard idle < minimum else { return nil }
-            return CleanupOutcome(item: item, status: .held("Idle \(idle) of \(minimum) days"))
-        }
-        let blocked = Set((direct + holds + plan.held).map(\.id))
-        let covering = plannedItems.filter {
-            !removed.contains($0.id) && !blocked.contains($0.id) && !$0.includes.isDisjoint(with: blocked)
-        }
-        return direct + covering.map { CleanupOutcome(item: $0, status: .held("Contains held caches")) }
+        return selection?.candidates ?? []
     }
 
     func select(_ scenario: PreviewScenario) {
-        guard !isBusy else { return }
+        guard !isBusy, fixtures == nil else { return }
         session = UUID()
         self.scenario = scenario
         scannedAt = scenario == .stale ? .now.addingTimeInterval(-172_800) : .now
@@ -179,6 +161,7 @@ final class CleanupPreview {
         activity = .scanning
         defer { activity = nil }
         guard (try? await Task.sleep(for: delay)) != nil else { return }
+        if let fixtures { await refresh(fixtures) }
         scannedAt = .now
         if scenario == .offline && !reconnect { return }
         if !scenario.canReview { scenario = .ready }
@@ -203,27 +186,82 @@ final class CleanupPreview {
             recorder.reject(approval, reason: rulesChanged ? .policyChanged : .incomplete)
             return
         }
-        guard recorder.record(approval, current: current, latest: current.plan.report, now: .now) else {
+        guard
+            recorder.record(
+                approval, current: current, latest: current.plan.report, now: .now, awaitJournal: fixtures != nil)
+        else {
             if !current.isFresh(at: .now) { scenario = .stale }
             return
         }
-        let batch = approval.items
         revision = UUID()
         activity = .cleaning
         defer { activity = nil }
+        if let fixtures {
+            await execute(approval, current: current, runner: fixtures, delay: delay)
+            return
+        }
         guard (try? await Task.sleep(for: delay)) != nil else { return }
         guard session == approval.session else { return }
+        let batch = approval.items
         let before = availableGB
         let changed = batch.first { $0.kind == .worktree }?.id ?? batch.first?.id
         let results = batch.enumerated().map { index, item in
             CleanupOutcome(item: item, status: outcome(for: item, index: index, changed: item.id == changed))
         }
         let receipt = SampleReceiptRecord(
-            date: .now, results: results, availableBefore: before, availableAfter: availableGB)
+            id: approval.id, date: .now, results: results, space: .simulated(before: before, after: availableGB))
         history.insert(receipt, at: 0)
         scenario = .ready
         clearSelection()
         showReceipt(receipt)
+    }
+
+    func cancel() { cancelling = true }
+}
+
+extension CleanupPreview {
+    private func execute(
+        _ approval: SampleApproval, current: SampleApproval, runner: FixtureRunner, delay: Duration
+    ) async {
+        cancelling = false
+        do {
+            let batch = try await runner.run(approval, current: current) {
+                await self.recorder.consume(approval)
+            } progress: { index in
+                await self.recheck(index, total: approval.items.count, delay: delay)
+            }
+            await refresh(runner)
+            let receipt = batch.receipt
+            if !history.contains(where: { $0.id == batch.id }) { history.insert(receipt, at: 0) }
+            showReceipt(receipt)
+        } catch {
+            if !recorder.attempts.contains(where: { $0.id == approval.id }) {
+                recorder.reject(approval, reason: error as? ApprovalDiagnostic.Reason ?? .journalUnavailable)
+            }
+            plan = nil
+            sampleUnavailable = true
+        }
+    }
+
+    private func recheck(_ index: Int, total: Int, delay: Duration) async -> SampleRules? {
+        progress = "Cleaning \(index + 1) of \(total)…"
+        guard !cancelling, (try? await Task.sleep(for: delay)) != nil, !cancelling else { return nil }
+        return rules
+    }
+
+    private func refresh(_ runner: FixtureRunner) async {
+        do {
+            let snapshot = try await runner.scan()
+            plan = snapshot.plan
+            observed = snapshot.space
+            history = snapshot.history
+            sampleUnavailable = snapshot.plan == nil
+            scannedAt = .now
+            clearSelection()
+        } catch {
+            plan = nil
+            sampleUnavailable = true
+        }
     }
 
     private func clearSelection() {
@@ -237,7 +275,7 @@ final class CleanupPreview {
             holds.append(CleanupOutcome(item: item, status: status))
             return status
         }
-        if index > 0 && scenario == .interrupted { return .notRun }
+        if index > 0 && scenario == .interrupted { return .notRun("Interrupted") }
         if index == 0 {
             switch scenario {
             case .failed:

@@ -90,7 +90,10 @@ struct CleanupPreviewTests {
         preview.select(.interrupted)
         await preview.clean(delay: .zero)
 
-        #expect(preview.selectedReceipt?.results.map(\.status) == [.removed, .notRun, .notRun, .notRun])
+        #expect(
+            preview.selectedReceipt?.results.map(\.status) == [
+                .removed, .notRun("Interrupted"), .notRun("Interrupted"), .notRun("Interrupted")
+            ])
         #expect(preview.included.map(\.id) == ["checkout", "smoke", "image"])
         preview.show(.history)
         #expect(preview.selectedReceipt == nil)
@@ -106,7 +109,11 @@ struct CleanupPreviewTests {
 
         let receipt = try #require(preview.selectedReceipt)
         #expect(receipt.results.first?.status == .failed("Permission denied"))
-        #expect(abs(receipt.reclaimed - 12.7) < 0.001)
+        guard case .simulated(let before, let after) = receipt.space else {
+            Issue.record("Expected simulated space")
+            return
+        }
+        #expect(abs(after - before - 12.7) < 0.001)
         #expect(preview.included.map(\.id) == ["build"])
     }
 }

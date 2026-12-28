@@ -238,7 +238,11 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 - [ ] Run `make check`. Use disposable directories to test a successful removal, a target replaced before execution, a target already removed, a permission denial, cancellation, and a process interruption after one item. Compare the receipt with observed filesystem state and reopen History after relaunch.
 - [ ] Run the exact reviewed build on an authorized second Mac. Verify folder access survives relaunch, a dated report loads, Scan Now works with fixtures, and the receipt agrees with the second Mac's filesystem. Use the [second-Mac test guide](testing.md#second-mac-acceptance) for the private run record.
 
-**Receipt.** Progress, mixed outcomes, and receipt navigation passed in the sample at `4ddb15a`. The fixture executor, durable data, and second-Mac gate are pending.
+**Receipt**
+
+- **Base** [Phase 3](https://github.com/neonwatty/storage-bar/pull/4) at `f6288b5`. One PR for a dedicated fixture launch. The normal app and simulated walkthrough retain their existing behavior.
+- **Local proof in progress** The [fixture run](testing.md#disposable-cache-execution) uses only two app-created empty directories. The existing bundled scanner plan and approval flow supply the candidates. No scanner contract change. The initial 54 Swift tests and 42 scanner tests passed. After review, 58 Swift tests passed with additional checks for elapsed time, contention, cancellation and recovery. Release walkthrough pending.
+- **Gates pending** Independent review, macOS quality on the submitted revision and owner authorization of a second Mac. No live removal.
 
 ## Phase 5 — Enable real cache cleanup
 

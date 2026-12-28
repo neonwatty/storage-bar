@@ -25,6 +25,15 @@ Inspect the approval ID, event and fixed reason code in unified logging. A succe
 log show --last 10m --style compact --predicate 'subsystem == "me.neonwatty.storagebar" AND category == "Approval"'
 ```
 
+## Disposable cache execution
+
+Use an isolated copy of the Release app with its own sandbox. Launch it with `open -n /path/to/StorageBar.app --args --disposable`. Only this mode runs the fixture adapter. It never connects to the daily folder or invokes the live scanner. The normal Sample Data walkthrough remains simulated.
+
+1. Look for **Test Caches** and two items. The app creates one empty `.next` and one empty `.next-local` in separate private directories under its Application Support folder in `StorageBar/Disposable`. Inspect these independently, including hidden entries. The report's paths and size estimates are synthetic. No files are needed inside the folders.
+2. Choose **Scan Now**. **Edit Selection** can skip either cache. **Clean 2 items** approves just these directories. **Cancel** stops before the next attempt. Inspect the receipt, compare each directory with the observed result and reopen History after relaunch. Available space is a volume reading at the time shown. It can change for unrelated reasons.
+3. In a fresh isolated sandbox, interrupt only the test process after the first recorded removal. Relaunch with the same flag. Expect a preserved removal, an interrupted item marked **Not run**, and a new approval before the second effect. An interruption during an unconfirmed attempt yields **Unverified**. Recovery never runs a removal.
+4. Use `make check` for replacement, permissions, changed rules, missing inventory, lock contention and false-success coverage. For a fresh pair, use a separate test sandbox. A scan does not repopulate a consumed inventory.
+
 ## Second-Mac acceptance
 
 Use an authorized Mac and record its macOS and Xcode versions and the exact app revision in a private receipt. Run `make check`, launch the built app, and exercise the menu bar affordance, quit and relaunch. Use the Release app to select a folder of synthetic dated reports, then quit and relaunch to confirm the bookmark works. Verify an empty report, a candidate report, and stale, incomplete, or unavailable input. Add manual scan concurrency testing when the scan service is connected. Check light and dark appearance.

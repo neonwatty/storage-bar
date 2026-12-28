@@ -9,7 +9,7 @@ struct QuickCleanupReview: View {
         Form {
             Section {
                 ReviewSpaceRow(
-                    available: "\(preview.availableGB.formatted(.number.precision(.fractionLength(1)))) GB",
+                    available: preview.available,
                     scannedAt: preview.scannedAt)
             }
             Section {
@@ -17,6 +17,9 @@ struct QuickCleanupReview: View {
                     Text(headline)
                         .font(.title2.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)
+                    if preview.fixtures != nil {
+                        Text("Empty test folders · Sample sizes").foregroundStyle(.secondary)
+                    }
                     CleanupBatchSummary(items: preview.included)
                     if !preview.ready.isEmpty {
                         Button("Edit Selection…") { detail = .selection }

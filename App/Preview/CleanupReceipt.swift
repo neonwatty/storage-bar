@@ -13,8 +13,16 @@ struct CleanupReceipt: View {
                     Text(receipt.date.formatted(date: .abbreviated, time: .shortened))
                         .foregroundStyle(.secondary)
                 }
-                LabeledContent("Space freed", value: "\(gigabytes(receipt.reclaimed)) GB")
-                LabeledContent("Available after cleanup", value: "\(gigabytes(receipt.availableAfter)) GB")
+                switch receipt.space {
+                case .simulated(let before, let after):
+                    LabeledContent("Space freed", value: "\(gigabytes(max(0, after - before))) GB")
+                    LabeledContent("Available after cleanup", value: "\(gigabytes(after)) GB")
+                case .observed(let before, let after):
+                    let estimate = receipt.results.compactMap(\.item.gigabytes).reduce(0, +)
+                    LabeledContent("Sample estimate", value: "\(gigabytes(estimate)) GB")
+                    measurement("Available before", before)
+                    measurement("Available at verification", after)
+                }
             }
             Section("Items") {
                 ForEach(receipt.results) { result in
@@ -23,6 +31,19 @@ struct CleanupReceipt: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private func measurement(_ title: String, _ space: FixtureSpace?) -> some View {
+        LabeledContent {
+            if let space {
+                Text(space.bytes.formatted(.byteCount(style: .file)))
+            } else {
+                Text("Unavailable")
+            }
+        } label: {
+            Text(title)
+            if let space { Text(space.date.formatted(date: .abbreviated, time: .standard)) }
+        }
     }
 
     private func gigabytes(_ value: Double) -> String {

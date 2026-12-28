@@ -7,12 +7,12 @@ enum CleanupFixtures {
 
     static func yesterday() -> SampleReceiptRecord {
         SampleReceiptRecord(
-            date: .now.addingTimeInterval(-86_400),
+            id: UUID(), date: .now.addingTimeInterval(-86_400),
             results: [
                 CleanupOutcome(
                     item: .init(id: "old-cache", name: ".next", location: "Beacon / archive", kind: .cache),
                     status: .removed)
             ],
-            availableBefore: 40.3, availableAfter: 42.6)
+            space: .simulated(before: 40.3, after: 42.6))
     }
 }

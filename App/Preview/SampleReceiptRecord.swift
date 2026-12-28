@@ -1,13 +1,15 @@
 import Foundation
 
-struct SampleReceiptRecord: Identifiable {
-    let id = UUID()
+struct SampleReceiptRecord: Identifiable, Sendable {
+    enum Space: Sendable {
+        case simulated(before: Double, after: Double)
+        case observed(FixtureSpace?, FixtureSpace?)
+    }
+
+    let id: UUID
     let date: Date
     let results: [CleanupOutcome]
-    let availableBefore: Double
-    let availableAfter: Double
-
-    var reclaimed: Double { max(0, availableAfter - availableBefore) }
+    let space: Space
 
     var summary: String {
         let groups: [(String, (CleanupOutcome.Status) -> Bool)] = [
@@ -15,7 +17,8 @@ struct SampleReceiptRecord: Identifiable {
             ("held", { if case .held = $0 { true } else { false } }),
             ("already gone", { $0 == .alreadyRemoved }),
             ("failed", { if case .failed = $0 { true } else { false } }),
-            ("not run", { $0 == .notRun })
+            ("not run", { if case .notRun = $0 { true } else { false } }),
+            ("unverified", { if case .unverified = $0 { true } else { false } })
         ]
         return groups.compactMap { label, matches in
             let count = results.count { matches($0.status) }

@@ -3,9 +3,10 @@ import SwiftUI
 
 @main
 struct StorageBarApp: App {
-    private static let sampleLaunch = ProcessInfo.processInfo.arguments.contains("--sample")
+    private static let disposable = ProcessInfo.processInfo.arguments.contains("--disposable")
+    private static let sampleLaunch = disposable || ProcessInfo.processInfo.arguments.contains("--sample")
 
-    @State private var preview = CleanupPreview()
+    @State private var preview = CleanupPreview(fixtures: Self.disposable ? FixtureRunner() : nil)
     @State private var reports = LiveStorageReports()
     @State private var showsSample = Self.sampleLaunch
 

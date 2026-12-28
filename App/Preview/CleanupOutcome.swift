@@ -1,10 +1,11 @@
 struct CleanupOutcome: Identifiable, Equatable {
-    enum Status: Equatable {
+    enum Status: Equatable, Codable, Sendable {
         case removed
         case held(String)
         case alreadyRemoved
         case failed(String)
-        case notRun
+        case notRun(String)
+        case unverified(String)
 
         var title: String {
             switch self {
@@ -13,12 +14,13 @@ struct CleanupOutcome: Identifiable, Equatable {
             case .alreadyRemoved: "Already gone"
             case .failed: "Failed"
             case .notRun: "Not run"
+            case .unverified: "Unverified"
             }
         }
 
         var detail: String? {
             switch self {
-            case .held(let reason), .failed(let reason): reason
+            case .held(let reason), .failed(let reason), .notRun(let reason), .unverified(let reason): reason
             default: nil
             }
         }

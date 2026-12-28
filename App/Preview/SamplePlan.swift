@@ -3,10 +3,11 @@ import Foundation
 /// Only the packaged scenario supplies sample labels and scanner evidence.
 /// The live report reader never constructs a sample plan.
 struct SamplePlan: Sendable {
-    struct Target: Equatable, Sendable {
+    struct Target: Equatable, Sendable, Codable {
         let item: CleanupItem
         let target: String
-        let idleDays: Int
+        var idleDays: Int
+        let automated: Bool
         let action: String
         let proof: [String: String]
     }
@@ -24,7 +25,8 @@ struct SamplePlan: Sendable {
         expected.gigabytes = item.gigabytes
         guard item == expected else { return nil }
         return Target(
-            item: item, target: source.target, idleDays: source.idleDays, action: source.action, proof: source.proof)
+            item: item, target: source.target, idleDays: source.idleDays, automated: source.automated,
+            action: source.action, proof: source.proof)
     }
 
     static func load() async throws -> SamplePlan {
@@ -34,6 +36,14 @@ struct SamplePlan: Sendable {
             }
             return try SamplePlan(fixture: Data(contentsOf: url))
         }.value
+    }
+
+    init(disposable source: SamplePlan, candidates: [Target], held: [CleanupOutcome]) {
+        self.report = source.report
+        self.fingerprint = source.fingerprint
+        self.engine = source.engine
+        self.candidates = candidates
+        self.held = held
     }
 
     init(fixture: Data) throws {
@@ -108,9 +118,10 @@ struct SamplePlan: Sendable {
             let activity = try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(timestamp),
             activity <= observed
         else { throw ApprovalDiagnostic.Reason.invalidTarget }
-        let idleDays = Int(observed.timeIntervalSince(activity) / 86_400)
+        let idleDays = SampleRules.elapsedDays(since: activity, at: observed)
         return Target(
-            item: item, target: proof["id"] ?? entry.target, idleDays: idleDays, action: entry.action, proof: proof)
+            item: item, target: proof["id"] ?? entry.target, idleDays: idleDays,
+            automated: row.activityKind == "automated", action: entry.action, proof: proof)
     }
 
     private static func proof(
