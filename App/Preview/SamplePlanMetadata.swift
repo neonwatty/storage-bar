@@ -11,6 +11,7 @@ struct SamplePlanMetadata: Decodable {
         let sampleID: String
         let name: String
         let location: String
+        let activityKind: String?
         let lastActivityAt: String?
         let approval: [String: String]?
         let worktreeIdentity: [String: String]?

@@ -1,5 +1,5 @@
-struct CleanupItem: Identifiable, Equatable {
-    enum Kind: CaseIterable {
+struct CleanupItem: Identifiable, Equatable, Codable, Sendable {
+    enum Kind: String, CaseIterable, Codable, Sendable {
         case cache
         case worktree
         case container

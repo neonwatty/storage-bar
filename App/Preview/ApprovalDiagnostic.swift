@@ -14,6 +14,7 @@ struct ApprovalDiagnostic: Equatable, Sendable {
         case reportChanged = "report-changed"
         case incomplete, stale
         case invalidTarget = "invalid-target"
+        case journalUnavailable = "journal-unavailable"
         case empty
     }
 

@@ -16,19 +16,22 @@ struct StorageMenu: View {
             reportActions
         }
         Divider()
-        Menu("Sample Data") {
-            ForEach(PreviewScenario.allCases) { scenario in
-                Button(scenario.rawValue) { openSample(scenario) }
+        if preview.fixtures == nil {
+            Menu("Sample Data") {
+                ForEach(PreviewScenario.allCases) { scenario in
+                    Button(scenario.rawValue) { openSample(scenario) }
+                }
             }
+            .disabled(preview.isBusy)
         }
-        .disabled(preview.isBusy)
         Button("Quit StorageBar", action: quit)
             .keyboardShortcut("q")
     }
 
     private var sampleActions: some View {
         Group {
-            Text("Sample Data · \(preview.availableGB.formatted(.number.precision(.fractionLength(1)))) GB available")
+            let source = preview.fixtures == nil ? "Sample Data" : "Test Caches"
+            Text("\(source) · \(preview.available) available")
             if let activity = preview.activity {
                 Text(activity.label)
             } else if preview.rulesChanged {

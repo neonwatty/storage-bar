@@ -7,22 +7,26 @@ struct SampleSettings: View {
         Form {
             Section("Minimum idle time") {
                 days("Caches", value: $preview.rules.caches)
-                days("Worktrees", value: $preview.rules.worktrees)
-                days("Stopped containers", value: $preview.rules.containers)
-                days("Unused images", value: $preview.rules.images)
+                if preview.fixtures == nil {
+                    days("Worktrees", value: $preview.rules.worktrees)
+                    days("Stopped containers", value: $preview.rules.containers)
+                    days("Unused images", value: $preview.rules.images)
+                }
             }
-            Section("Keep") {
-                Toggle("Atlas worktrees", isOn: $preview.rules.keepsAtlasWorktrees)
-                    .accessibilityLabel("Keep Atlas worktrees")
-            }
-            Section("Scan schedule") {
-                Toggle("Scan daily", isOn: $preview.schedule.daily)
-                    .accessibilityLabel("Scan daily")
-                if preview.schedule.daily {
-                    DatePicker("Time", selection: $preview.schedule.time, displayedComponents: .hourAndMinute)
-                        .accessibilityLabel("Daily scan time")
-                    if let next = preview.schedule.next(after: .now) {
-                        LabeledContent("Next scan", value: next.formatted(date: .abbreviated, time: .shortened))
+            if preview.fixtures == nil {
+                Section("Keep") {
+                    Toggle("Atlas worktrees", isOn: $preview.rules.keepsAtlasWorktrees)
+                        .accessibilityLabel("Keep Atlas worktrees")
+                }
+                Section("Scan schedule") {
+                    Toggle("Scan daily", isOn: $preview.schedule.daily)
+                        .accessibilityLabel("Scan daily")
+                    if preview.schedule.daily {
+                        DatePicker("Time", selection: $preview.schedule.time, displayedComponents: .hourAndMinute)
+                            .accessibilityLabel("Daily scan time")
+                        if let next = preview.schedule.next(after: .now) {
+                            LabeledContent("Next scan", value: next.formatted(date: .abbreviated, time: .shortened))
+                        }
                     }
                 }
             }
