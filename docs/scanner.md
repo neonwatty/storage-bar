@@ -57,6 +57,16 @@ The interactive `apply` command accepts a single `--target` path and the same `-
 
 The app integration uses an ordered subset of the original report. Each step consumes one target, takes the inventory lock and checks fresh planner evidence. A removal changes the checkout, so another cache there can require a new scan. Each attempt moves the reviewed directory into a private sibling folder before checking its identity and contents again. It removes only inspected entries and checks for absence at both paths. If a build recreates the original path, that replacement stays intact. An uncertain result stops subsequent actions. Preserve any remaining `.storagebar-*` staging folder for reconciliation before retrying.
 
+## Private cache worker
+
+The menu bar app connects to an embedded XPC service for the [worker rehearsal](testing.md#private-worker-rehearsal). The regular scan helper and scheduled command have no route into this service. A scan can open a connection. A removal can only use the connection that produced the reviewed report.
+
+Each peer checks the other's code signature against the expected bundle and pins the binary's code directory hash on the connection. The service also checks the user and protocol version before starting its private scanner. The test package has an isolated bundle ID, a fixed runtime and a worker that creates its own temporary projects. The client cannot supply a command, config file, report or external project.
+
+The scanner session reads one explicit effective config, keeps the complete report in memory and issues a new token on every successful scan. A new scan retires the prior token. The journal records the approved batch and each started attempt before dispatch. The scanner checks the token, selection, approval ID and next index before calling the same locked cache adapter as interactive review. A lost response leaves an unverified attempt. The next scan can reconnect without retrying cleanup.
+
+**Installation gate.** The ad hoc pair only proves the two components of a test build agree. Before a live pilot, review how the installed app, worker and scanner package will be identified independently, where the effective machine policy comes from and how to roll back. The current worker accepts only rehearsal builds. Shipping a live binding requires a separate reviewed change. No new scanner CLI operation accepts unattended removal requests.
+
 ## Rollout
 
 The current app calls the installed `storage-maintenance` command and reads the existing report archive. Both installed entry points now use the scanner from this repo at `5332ad4`. For future updates, stage a package built from the tested revision. Confirm both entry points use the same effective config, including the seven-day worktree setting, before switching the live job. Switch the manual and scheduled entry points together after both prior scan processes are idle. Carry forward the report history and keep a rollback point for both previous executables and the job settings. [Phase 2 delivery checklist](remaining-plan.md#phase-2--coordinate-manual-and-scheduled-scans).

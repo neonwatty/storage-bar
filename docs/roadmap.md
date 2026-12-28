@@ -19,7 +19,7 @@ In the planned workflow, agents can inspect a report and propose a selection thr
 
 | Milestone | Exit condition |
 | --- | --- |
-| A · [Storage foundation](remaining-plan.md#phase-5--enable-real-cache-cleanup) | Native Review cleaned disposable Git projects on two Macs. Next, verify the live worker connection, approve installation and pilot one separately approved cache. |
+| A · [Storage foundation](remaining-plan.md#phase-5--enable-real-cache-cleanup) | Native Review and the private worker passed disposable project tests. Next, verify the installation package, approve installation and pilot one separately approved cache. |
 | B · [Mac and server migration](remaining-plan.md#milestone-b--bring-bonsai-to-the-mac) | The Mac works independently. The existing iPhone client can still read its data. Each repo builds on its own. |
 | C · [More cleanup types and controls](remaining-plan.md#phase-6--add-linked-worktree-cleanup) | Phases 6–12 cover worktrees, containers, images, settings, the daily job and approved CLI execution. Read-only CLI status comes earlier in B. |
 | D · [Connected experiences](remaining-plan.md#milestone-d--connect-the-experiences) | Start with storage health on iPhone. Evaluate notifications and remote approval separately. |
