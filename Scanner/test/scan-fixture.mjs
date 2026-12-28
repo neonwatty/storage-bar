@@ -18,7 +18,7 @@ const manual = fileURLToPath(
 );
 const scheduled = fileURLToPath(new URL("../daily.mjs", import.meta.url));
 
-export function scanFixture(t) {
+export function scanFixture(t, { includeContainer = false } = {}) {
   const base = mkdtempSync(join(tmpdir(), "storagebar-scan-lock-"));
   const reports = join(base, "daily");
   const config = join(base, "config.json");
@@ -37,7 +37,7 @@ export function scanFixture(t) {
   );
   writeFileSync(timeline, "");
   const docker = join(base, "docker");
-  writeFileSync(docker, dockerScript(), { mode: 0o700 });
+  writeFileSync(docker, dockerScript(includeContainer), { mode: 0o700 });
   const clock = fixtureClock(base);
   const start = (
     type,
@@ -136,13 +136,15 @@ export async function until(predicate) {
   }
 }
 
-function dockerScript() {
+function dockerScript(includeContainer) {
   return `#!${execPath}
 const fs = require("node:fs");
 const { setTimeout } = require("node:timers/promises");
 const [subcommand, argument] = process.argv.slice(4);
 const command = subcommand + " " + argument;
 const tag = process.env.FIXTURE_TAG;
+const container = "b".repeat(64);
+const image = "sha256:" + "a".repeat(64);
 const mark = (name) => fs.appendFileSync(process.env.FIXTURE_TIMELINE, tag + " " + name + "\\n");
 async function run() {
   if (command === "context inspect") {
@@ -158,11 +160,17 @@ async function run() {
   } else if (command === "info --format") {
     console.log("storagebar-fixture-engine");
   } else if (command === "image ls") {
-    console.log("sha256:" + "a".repeat(64));
+    console.log(image);
+  } else if (command === "container ls") {
+    if (${includeContainer}) console.log(container);
+  } else if (command === "container inspect" && ${includeContainer}) {
+    console.log([container, "/fixture-container", "exited", "2026-12-22T06:59:00.000Z",
+      { "maintenance.disposable": "true" }, [], "no", 1024, image]
+      .map((value) => JSON.stringify(value)).join("\t"));
   } else if (command === "system df") {
     mark("exit");
     console.log('{"Type":"Images","Size":"1GB","Reclaimable":"0B"}');
-  } else if (command !== "container ls") {
+  } else {
     process.exitCode = 1;
   }
 }

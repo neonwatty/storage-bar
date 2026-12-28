@@ -200,3 +200,21 @@ test("manual scanner events use the worker's run ID", async (t) => {
     [runId, runId, runId],
   );
 });
+
+test("both entry points agree on the exact stopped-container eligibility boundary", async (t) => {
+  const fixture = scanFixture(t, { includeContainer: true });
+  const manual = await fixture.start("manual", { fixedClock: true }).closed;
+  const scheduled = await fixture.start("scheduled", { fixedClock: true })
+    .closed;
+  assert.equal(manual.code, 0);
+  assert.equal(scheduled.code, 0);
+  const report = JSON.parse(manual.stdout);
+  const archived = JSON.parse(
+    readFileSync(join(fixture.reports, "2026-12-28.json"), "utf8"),
+  );
+  assert.deepEqual(report.reviewPolicy, archived.reviewPolicy);
+  assert.equal(report.observedAt, archived.observedAt);
+  assert.deepEqual(report.entries, archived.entries);
+  assert.equal(report.entries[0].lastActivityAt, "2026-12-22T06:59:00.000Z");
+  assert.equal(report.entries[0].decision, "candidate");
+});
