@@ -2,7 +2,7 @@
 
 **Outcome.** Quick Review shows what can be cleaned, lets the owner approve a specific batch, and keeps a durable receipt. The daily scan and Scan Now feed the same planner. App and CLI callers use the same policy and verification.
 
-**Current checkpoint.** Phases 1 and 2 shipped. The installed scanner coordinates the two report-only entry points. Next is [Phase 3](#phase-3--review-and-approve-one-exact-batch) on synthetic reports. The approved [native walkthrough](fixture-ux-plan.md) remains the UX baseline.
+**Current checkpoint.** Phases 1 and 2 shipped. The installed scanner coordinates the two report-only entry points. [Phase 3](#phase-3--review-and-approve-one-exact-batch) proves approval on synthetic reports. Phase 4 introduces execution on disposable fixtures. The approved [native walkthrough](fixture-ux-plan.md) remains the UX baseline.
 
 Follow the [Mac-first roadmap](roadmap.md). Milestone A covers Phases 1–5, [B](#milestone-b--bring-bonsai-to-the-mac) brings the Mac and server together, C covers Phases 6–12, and [D](#milestone-d--connect-the-experiences) extends the phone experience. Phase numbers and letters identify work, independent of GitHub PR numbers.
 
@@ -27,7 +27,7 @@ The scanner owns the idle calculation. Measure elapsed time from validated sourc
 | Stopped Docker containers | 7 days. | The current container's most recent Docker `State.FinishedAt` on the same engine. Restarting and stopping again starts a new interval. |
 | Docker images | 30 days for read-only review. | First observation in an uninterrupted run of same-engine observations with zero container references. A stopped container still references its image. A missing or broken history, a new reference, or an engine change restarts the evidence window. |
 
-**Audit receipt.** The scanner modules used by both installed entry points matched a rebuild at `21b5163`. Both entry points apply the same machine override. The latest manual and dated reports both show seven days for worktrees. An older dated report shows why a report must retain the effective policy in force at its scan. The audit ran 28 passing maintenance fixture tests from that revision. A targeted test against the installed module reproduced one gap. Docker sub-millisecond stop timestamps are truncated, so a container stopped one nanosecond inside the limit can qualify early. Phase 7 must fix and retest that boundary before enabling live container removal. The existing interactive cache apply command also reloads the base config while the scans use the machine-adjusted config. Phase 5 must verify that the app uses one effective policy through scan and recheck. The fixture UI uses preset ages and shows a sample image threshold.
+**Audit receipt.** The scanner modules used by both installed entry points matched a rebuild at `21b5163`. Both entry points apply the same machine override. The latest manual and dated reports both show seven days for worktrees. An older dated report shows why a report must retain the effective policy in force at its scan. The audit ran 28 passing maintenance fixture tests from that revision. A targeted test against the installed module reproduced one gap. Docker sub-millisecond stop timestamps are truncated, so a container stopped one nanosecond inside the limit can qualify early. Phase 7 must fix and retest that boundary before enabling live container removal. The existing interactive cache apply command also reloads the base config while the scans use the machine-adjusted config. Phase 5 must verify that the app uses one effective policy through scan and recheck. Phase 3 replaces the preset ages with synthetic activity timestamps and uses 30 days of unreferenced image history.
 
 For each adapter, test immediately below, exactly at, and immediately above the minimum with a fixed clock. Cover changed or missing activity and actual source precision. Use the same effective thresholds and source semantics in Scan Now, the daily scan, approval, and final recheck. Display elapsed age and next eligibility from scanner data when supported. For images, describe the age as observed unreferenced time.
 
@@ -169,7 +169,7 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 - **Local verification** Imported 18 modules and five fixture suites from `21b5163`. Both packaged entry points published schema v2 reports. At `a39e1fb`, `make check` passed 39 scanner and 21 Swift tests, the Release build and unused-code audit. Fixtures covered both start orders, subprocess lock retention after interruption, midnight rollover, policy parity, scheduled stderr and correlated manual unified logs under load. [Scanner guide](scanner.md)
 - **Review and CI** Independent focused review covered lock recovery, archive validity and diagnostic streaming. The native CLI reviewer was unavailable. [PR checks](https://github.com/neonwatty/storage-bar/actions/runs/52333351738) and [main checks](https://github.com/neonwatty/storage-bar/actions/runs/52346254305) passed.
 - **Installed scanner** On Dec 28, Scan Now refreshed Review. The triggered morning job waited 3 minutes 58 seconds, acquired the lock and wrote one dated report. Both scans reported zero issues and matching policies. All 17 prior reports, configuration and calendar matched their checksums. The automatic 9:30 a.m. Phoenix run recognized the existing report and preserved its checksum. Both scheduled runs exited successfully.
-- **Next action** The Mac maintainer can develop Phase 3 on fixtures independently of the native logging follow-up.
+- **Next action** Verify manual publication in the unified log at the next authorized worker update.
 
 ## Phase 3 — Review and approve one exact batch
 
@@ -177,30 +177,39 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 
 **PR checklist**
 
-- [ ] Deliver selection, single-use approval and the recording test in one fixture PR. If the planner needs a new export, land its synthetic contract tests first in a separate scanner PR. Link both receipts here.
+- [x] Deliver selection, single-use approval and recording in one fixture PR. The existing scanner review API accepts the shared synthetic plan.
 
 **Work checklist**
 
-- [ ] Preserve the original schema v2 observation, effective policy fingerprint and planner identity evidence for each candidate. The display fields in `ReportEntry` alone cannot identify a checkout or engine. Use the scanner's review rules.
-- [ ] Drive the overview, details, size estimate and **Clean N items** from one ordered selection. Start with eligible items included. Apply **Skip**, **Include**, **Include All** and **Caches Only** to that selection.
-- [ ] At the click, validate the latest observation and freeze the report identity, policy, ordered targets, actions and a single-use approval ID. Consume once before handing off. Invalidate on refresh, selection or policy change, or session switch.
-- [ ] Restrict the recorder to the synthetic session. Keep report-supplied commands and the existing whole-report cache `apply` path disconnected. Execution and durable recovery start in Phase 4.
+- [x] Preserve the original schema v2 observation, effective policy fingerprint and planner identity evidence for each candidate. The display fields in `ReportEntry` alone cannot identify a checkout or engine. Use the scanner's review rules.
+- [x] Drive the overview, details, size estimate and **Clean N items** from one ordered selection. Start with eligible items included. Apply **Skip**, **Include**, **Include All** and **Caches Only** to that selection.
+- [x] At the click, validate the latest observation and freeze the report identity, policy, ordered targets, actions and a single-use approval ID. Consume once before handing off. Invalidate on refresh, selection or policy change, or session switch.
+- [x] Log creation, rejection reasons and consumption by approval ID. Limit diagnostics to the ID, lifecycle event and fixed reason codes.
+- [x] Restrict the recorder to the synthetic session. Keep report-supplied commands and the existing whole-report cache `apply` path disconnected. Execution and durable recovery start in Phase 4.
 
 **Definition of done**
 
-- [ ] Every accepted click records exactly the displayed targets in order. Overlapping items count once. Skipping a checkout leaves its children excluded until the owner explicitly chooses them.
-- [ ] Empty, ambiguous, held, stop-only and unsupported selections cannot be approved. Future, stale, incomplete or superseded input requires fresh review. A previous complete report can still be inspected.
-- [ ] Repeated clicks and replay produce at most one recorded attempt. Live input produces zero. The recorder performs zero filesystem, Git or Docker cleanup operations.
+- [x] Every accepted click records exactly the displayed targets in order. Overlapping items count once. Skipping a checkout leaves its children excluded until the owner explicitly chooses them.
+- [x] Empty, ambiguous, held, stop-only and unsupported selections cannot be approved. Future, stale, incomplete or superseded input requires fresh review. A previous complete report can still be inspected.
+- [x] Repeated clicks and replay produce at most one recorded attempt. Live input produces zero. The recorder performs zero filesystem, Git or Docker cleanup operations.
 
 **Verification**
 
-- [ ] Run `make check`. Extend [selection tests](../Tests/CleanupPreviewTests.swift) with a checkout, two covered caches, an unrelated cache and a held item. Compare displayed count, estimate and ordered IDs to the recorder through skip, include, cache substitution and restore.
-- [ ] With a fixed clock, accept a complete eligible fixture exactly 24 hours old and reject it one millisecond later. Reject a future report and a newer incomplete scan masking an older complete result. Refresh successfully and review again.
-- [ ] In separate synthetic snapshots, replace a checkout at the same path, change the engine or policy, or duplicate a target. Also change the selection just before submission. Each invalidates the old approval. Double-click and replay a valid request, then inspect the single attempt.
-- [ ] Launch Release normally with isolated preferences and a temporary synthetic report folder. Open **Sample Data**, then **Show Daily Report**. Check that selection and approval stay in the sample session. The `--sample` launch hides the return action.
-- [ ] In a test, pass report-mode data directly to the sample approval boundary. Expect zero recorder calls and verify the fixture targets are intact.
+- [x] Run `make check`. Extend [selection tests](../Tests/CleanupPreviewTests.swift) with a checkout, two covered caches, an unrelated cache and a held item. Compare displayed count, estimate and ordered IDs to the recorder through skip, include, cache substitution and restore.
+- [x] With a fixed clock, accept a complete eligible fixture exactly 24 hours old and reject it one millisecond later. Reject a future report and a newer incomplete scan masking an older complete result. Refresh successfully and review again.
+- [x] In separate synthetic snapshots, replace a checkout at the same path, change the engine or policy, or duplicate a target. Also change the selection just before submission. Each invalidates the old approval. Double-click and replay a valid request, then inspect the single attempt.
+- [x] Launch Release normally with isolated preferences and a temporary synthetic report folder. Open **Try Sample**, then **Sample Data → Daily Report**. Check that selection and approval stay in the sample session. The `--sample` launch hides the return action.
+- [x] Check the approval trace for one creation, one consumption and a duplicate rejection with the same ID. Confirm private paths, labels, commands and report data stay out of the trace.
+- [x] In a test, pass report-mode data directly to the sample approval boundary. Expect zero recorder calls and verify the fixture targets are intact.
 
-**Receipt.** Pending. The walkthrough at `4ddb15a` verified simulated selection. Record the tested revision, exact synthetic batch, rejected cases, review and CI here before advancing.
+**Receipt**
+
+- **State** Fixture implementation verified. The delivery PR tracks the exact hosted revision and check result. Base and recovery point `6b1d949`, tested code `574a82b`.
+- **Local verification** Isolated `make check` passed 42 scanner and 37 Swift tests, strict lint, the Release build and Periphery. The scanner and Swift tests use the same [sample plan](../App/Preview/SamplePlan.json). Tests covered six independent items reduced to four and restored to six, overlapping items, the 24-hour boundary, changed evidence, replay and report isolation.
+- **Release walkthrough** Opened a synthetic one-item report in an isolated app. In Sample Data, chose **Caches Only** and skipped the unrelated cache. The four recorded fixture items were `.next-local`, `node_modules`, `smoke-atlas-18` and `atlas-web:pr-18`. The checkout and skipped cache remained. Stale input cleared the button and a sample rescan restored it. Returning to the report preserved its checksum. [Reproduction and logs](testing.md#sample-approval)
+- **Diagnostics** The Release click produced one creation and consumption with a shared ID. The recorder test verified a duplicate rejection under the same ID. Logs contain only this ID, event and fixed reason.
+- **Independent review** Corrected the remaining checkout estimate, checks for renamed duplicate containers, protection for held caches and image age from history. Follow-up review confirmed those fixes.
+- **Next action** Phase 4 begins with disposable local fixtures and durable receipts. A second Mac requires its own authorization. Live reports remain read-only.
 
 ## Phase 4 — Prove execution and receipts on disposable fixtures
 

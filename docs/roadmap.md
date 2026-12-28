@@ -19,11 +19,11 @@ In the planned workflow, agents can inspect a report and propose a selection thr
 
 | Milestone | Exit condition |
 | --- | --- |
-| A · [Storage foundation](remaining-plan.md#phase-3--review-and-approve-one-exact-batch) | Phases 1–2 shipped. Next, approve a synthetic batch, prove execution on disposable fixtures on two Macs, then verify one approved cache removal in Phase 5. |
+| A · [Storage foundation](remaining-plan.md#phase-3--review-and-approve-one-exact-batch) | Phases 1–2 shipped and Phase 3 verifies sample approvals. Next, prove execution on disposable fixtures on two Macs, then verify one approved cache removal in Phase 5. |
 | B · [Mac and server migration](remaining-plan.md#milestone-b--bring-bonsai-to-the-mac) | The Mac works independently. The existing iPhone client can still read its data. Each repo builds on its own. |
 | C · [More cleanup types and controls](remaining-plan.md#phase-6--add-linked-worktree-cleanup) | Phases 6–12 cover worktrees, containers, images, settings, the daily job and approved CLI execution. Read-only CLI status comes earlier in B. |
 | D · [Connected experiences](remaining-plan.md#milestone-d--connect-the-experiences) | Start with storage health on iPhone. Evaluate notifications and remote approval separately. |
 
-Plan the migration alongside A. Changing ownership, rebranding the installed app and switching production traffic each need their own decision. Phase 3 can proceed in StorageBar today.
+Plan the migration alongside A. Changing ownership, rebranding the installed app and switching production traffic each need their own decision. Phase 4 can proceed independently of the migration.
 
 [Living checklists and receipts](remaining-plan.md#autonomous-run) · [Test guide](testing.md)

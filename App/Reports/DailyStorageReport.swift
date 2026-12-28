@@ -9,6 +9,12 @@ struct DailyStorageReport: Decodable, Sendable {
         let available: Bool
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, mode, observedAt, disk, activity, issues, entries
+    }
+
+    // Local provenance only. Even identical JSON read from another source is a new observation.
+    let observationID = UUID()
     let schemaVersion: Int
     let mode: String
     let observedAt: Date

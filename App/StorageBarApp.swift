@@ -49,7 +49,10 @@ struct StorageBarApp: App {
         if !Self.sampleLaunch { reports.startMonitoring() }
     }
 
-    private func openReport() { showsSample = false }
+    private func openReport() {
+        preview.leaveSample()
+        showsSample = false
+    }
 
     private func openSample() {
         preview.show(.review)
