@@ -33,7 +33,7 @@ STORAGEBAR_SCAN_LOCK_DIRECTORY="$scratch_dir/locks" \
 
 The scanner writes lifecycle events to stderr with the prefix `storagebar-scan`. Follow a scan by run ID. Events show the request, any wait for the inventory lock, acquisition, and the outcome. Elapsed times are in milliseconds. A killed scan may leave its last recorded event without a finish; the next acquisition shows the lock has recovered. A manual scan requested with `--json` keeps its report on stdout. The manual worker logs report publication under the same run ID so inventory completion and publication can be checked separately.
 
-Find manual scan events in the macOS unified log:
+With a build containing the Phase 2 Swift worker, find manual scan events in the macOS unified log. The scanner-only rollout retained the older native worker, which discards stderr.
 
 ```sh
 log show --last 30m --style compact --predicate 'subsystem == "me.neonwatty.storagebar" AND category == "Scan"'
@@ -51,4 +51,4 @@ The packaged scanner uses macOS advisory locking. Build it with the pinned Node 
 
 ## Rollout
 
-The current app calls the installed `storage-maintenance` command and reads the existing report archive. The next authorized scanner rollout can supply that command and the scheduled runner from this checkout. Confirm both entry points use the same effective config, including the seven-day worktree setting, before switching the live job. Switch the manual and scheduled entry points together after both prior scan processes are idle. Carry forward the report history and keep a rollback point for both previous executables and the job settings. [Phase 2 delivery checklist](remaining-plan.md#phase-2--coordinate-manual-and-scheduled-scans).
+The current app calls the installed `storage-maintenance` command and reads the existing report archive. Both installed entry points now use the scanner from this repo at `5332ad4`. For future updates, stage a package built from the tested revision. Confirm both entry points use the same effective config, including the seven-day worktree setting, before switching the live job. Switch the manual and scheduled entry points together after both prior scan processes are idle. Carry forward the report history and keep a rollback point for both previous executables and the job settings. [Phase 2 delivery checklist](remaining-plan.md#phase-2--coordinate-manual-and-scheduled-scans).

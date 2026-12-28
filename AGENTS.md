@@ -4,6 +4,14 @@
 
 Run `git rev-parse --show-toplevel` before edits. Use `rg` within this checkout. Skip dependencies, tool downloads, generated projects, build output, and neighboring worktrees unless the task needs them. Preserve concurrent work.
 
+## Bonsai architecture
+
+- This repo is the future home of Bonsai for Mac. Keep storage review, maintenance and local automation visibility usable without a phone or network service.
+- Keep the sandboxed menu bar, scan worker and authenticated server independently runnable. Quitting the menu bar must leave an independently running server available. Keep the local preview separate from authenticated phone access.
+- The Mac owns the planner and verification. Expose structured status, proposals and receipts to agents through the CLI. Every execution path must enforce the same single-use approval and fresh recheck.
+- Share versioned models through BonsaiKit. Test older clients against the server and pin the package in the separate iOS app. Keep Mac-only readers, credentials and execution code on the Mac.
+- Follow the [migration checklist](docs/remaining-plan.md#milestone-b--bring-bonsai-to-the-mac). Prove compatibility and recovery before retiring an existing path. Record repository moves, production cutovers and installation changes separately.
+
 ## Engineering
 
 - Use [project.yml](project.yml) as the Xcode project source. Run `make project` after target or build-setting changes. The generated project and plist stay outside Git.

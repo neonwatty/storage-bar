@@ -2,9 +2,9 @@
 
 **Outcome.** Quick Review shows what can be cleaned, lets the owner approve a specific batch, and keeps a durable receipt. The daily scan and Scan Now feed the same planner. App and CLI callers use the same policy and verification.
 
-**Current checkpoint.** The owner approved the native fixture UX as the first-draft baseline. The local Release walkthrough at `4ddb15a` verified the badge, selection, scan recovery, mixed receipts, and Settings. `make check` passed with 18 tests. [Fixture walkthrough and receipts](fixture-ux-plan.md).
+**Current checkpoint.** Phases 1 and 2 shipped. The installed scanner coordinates the two report-only entry points. Next is [Phase 3](#phase-3--review-and-approve-one-exact-batch) on synthetic reports. The approved [native walkthrough](fixture-ux-plan.md) remains the UX baseline.
 
-The owner Mac also completed a live, read-only Scan Now with all three configured Git repositories and zero inventory issues. [Scan Now receipt](scan-now-plan.md#phase-2--connect-the-native-scan-now-action).
+Follow the [Mac-first roadmap](roadmap.md). Milestone A covers Phases 1–5, [B](#milestone-b--bring-bonsai-to-the-mac) brings the Mac and server together, C covers Phases 6–12, and [D](#milestone-d--connect-the-experiences) extends the phone experience. Phase numbers and letters identify work, independent of GitHub PR numbers.
 
 ## UX baseline
 
@@ -33,7 +33,7 @@ For each adapter, test immediately below, exactly at, and immediately above the 
 
 ## Autonomous run
 
-**Run state.** Phase 1 is merged and the installed app passed a live report-only Scan Now. [PR #1](https://github.com/neonwatty/storage-bar/pull/1) records both results. Phase 2 code and fixture verification are complete locally. Publication and live rollout are gated. The approved fixture UX is the starting point. Record the approved stop point and repository actions in the private run record using the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md).
+**Run state.** [PR #1](https://github.com/neonwatty/storage-bar/pull/1) delivered report-backed Review. [PR #2](https://github.com/neonwatty/storage-bar/pull/2) delivered the scanner and shared lock. Use the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md) to record the approved stop point and repository actions privately.
 
 ### Start or resume
 
@@ -84,6 +84,10 @@ Routine code, tests, disposable fixture operations, and in-scope fixes can proce
 
 Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Approval is bound to one batch. Use exact-target operations and leave broad prune, forced removal, and automatic cleanup outside this run. If a live change fails, stop that effect and use the recorded recovery path within its authorization. Preserve existing receipts. A code rollback does not restore removed data.
 
+## Milestone A — Finish the storage foundation
+
+Move from read-only reports to one verified cache removal. Test each step on disposable data before the first live trial.
+
 ## Phase 1 — Land the report-backed review
 
 **Scope and dependencies.** Bring the approved review layout to the read-only report path and land it with the existing Scan Now support. Use the same status and detail patterns as Sample Data.
@@ -123,7 +127,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 - **Independent review and CI** Focused correctness, tests, fallbacks, contracts, and docs reviews found no qualifying issues in the report changes. The native CLI reviewer could not start with its model configuration. Hosted Xcode 26.6 hit a Swift compiler crash while compiling the sample picker at `57e67cf`. [Initial CI result](https://github.com/neonwatty/storage-bar/actions/runs/52191606234).
 - **Hosted verification at `ce871e6`** The picker compatibility fix passed macOS quality. On the corrected Release build, History, Settings, and Review all opened through the sample picker. [Passing CI result](https://github.com/neonwatty/storage-bar/actions/runs/52191846727).
 - **Authorized external effects** PR #1 merged. The approved live update and report-only rerun passed. [Live verification](https://github.com/neonwatty/storage-bar/pull/1).
-- **Next action** Move scanner development and verification into StorageBar before implementing the shared lock.
+- **Follow-up** Scanner ownership moved into StorageBar in Phase 2.
 
 ## Phase 2 — Coordinate manual and scheduled scans
 
@@ -135,7 +139,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 - [x] Add the scanner lock and diagnostic events. Prove both start orders, interruption recovery, and dated report publication.
 - [x] Connect Scan Now diagnostics to the macOS system log and document how to find manual and scheduled scan events. Split the Swift helper work into its own PR if it needs separate review.
 
-**Autonomous boundary.** Local implementation and fixture checks can proceed. Publishing the private-source import to the public repository and updating the installed scanner are separate decisions. At rollout, record the rollback point, confirm the morning job and archive, and verify both diagnostic sinks.
+**Rollout scope.** The installed scanner and both entry points were in scope. The Swift logging bridge was verified in a fixture build. Check it live at the next authorized app update.
 
 **Work checklist**
 
@@ -156,36 +160,47 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 - [x] Run `make scanner-check`. Hold one fixture at inventory start and start the other in both orders. Assert that the second waits and both publish their expected result. Repeat with two manual requests, an existing dated report, a scheduled wait across midnight, and an interrupted lock owner.
 - [x] Run `make check`. Capture stderr and assert ordered events, one run ID across all events for each scan, a safe failure reason, and the absence of a synthetic private path. Exercise the Swift worker with enough stderr output to fill a pipe and confirm it still delivers a valid stdout report. Observe fixture events in both documented log destinations.
-- [ ] After an authorized rollout, verify what the installed manual scan and morning job log. Compare the existing archive and schedule to the recorded baseline and confirm that each scan uses its expected report destination.
+- [x] Verify manual publication, scheduled diagnostics, lock handoff, dated archive and calendar against the rollout baseline.
+- [ ] At the next authorized native app update, trace a manual run ID from request through publication in unified logging. The installed Phase 1 worker discards scanner stderr.
 
-**Receipt.** The local import copied the 18 verified scanner modules and five fixture suites from `21b5163` without changing their contents. `make check` passed in an isolated copy, with 30 scanner tests, 19 Swift tests, a Release build, and the unused-code check. The unpacked package ran both executables and produced compatible schema v2 reports from the same fixture policy. The lock and diagnostics passed `make check` at code revision `a39e1fb` with 39 scanner tests, 21 Swift tests, a Release build, and the unused-code audit. The two entry points take turns in both orders. A killed scanner leaves its lock with in-flight inventory commands until they exit. The waiting scan retains its scheduled Phoenix date, and policy matches at the configured fixture boundary. Independent review also verified streaming diagnostics, run-ID correlation, and rejection of unusable archived history. The native reviewer command was unavailable with its configured model. A packaged scheduled fixture produced one private stderr trace and a dated report. The Swift fixture produced an observable run ID in the macOS unified log and preserved stdout despite heavy stderr. Public PR delivery, hosted CI, and live rollout are gated. [Scanner guide](scanner.md).
+#### Phase 2 · StorageBar [PR #2](https://github.com/neonwatty/storage-bar/pull/2)
+
+- **State** Scanner delivery complete. Live verification of the updated Swift worker remains pending. Base `0a711a1`, tested head `5332ad4`, identical merged tree at `e9b2c75`. Rollback copies of both previous launchers were retained.
+- **Local verification** Imported 18 modules and five fixture suites from `21b5163`. Both packaged entry points published schema v2 reports. At `a39e1fb`, `make check` passed 39 scanner and 21 Swift tests, the Release build and unused-code audit. Fixtures covered both start orders, subprocess lock retention after interruption, midnight rollover, policy parity, scheduled stderr and correlated manual unified logs under load. [Scanner guide](scanner.md)
+- **Review and CI** Independent focused review covered lock recovery, archive validity and diagnostic streaming. The native CLI reviewer was unavailable. [PR checks](https://github.com/neonwatty/storage-bar/actions/runs/52333351738) and [main checks](https://github.com/neonwatty/storage-bar/actions/runs/52346254305) passed.
+- **Installed scanner** On Dec 28, Scan Now refreshed Review. The triggered morning job waited 3 minutes 58 seconds, acquired the lock and wrote one dated report. Both scans reported zero issues and matching policies. All 17 prior reports, configuration and calendar matched their checksums. The automatic 9:30 a.m. Phoenix run recognized the existing report and preserved its checksum. Both scheduled runs exited successfully.
+- **Next action** The Mac maintainer can develop Phase 3 on fixtures independently of the native logging follow-up.
 
 ## Phase 3 — Review and approve one exact batch
 
-**Scope and dependencies.** Attach the approved selection controls to the report planner and validate the exact-batch approval with synthetic reports and an approval-only test executor. Live reports remain inspectable until an execution adapter is enabled.
+**Scope and dependencies.** Use synthetic reports matching the Phase 2 schema and the approved Sample Data controls to prove exactly which actions a click authorizes. The only receiver is a test recorder that accepts a synthetic batch and records the attempt. Keep the live review path read-only.
 
 **PR checklist**
 
-- [ ] StorageBar PR 3 connects selection to the approval-only fixture executor. Record the exact selection and replay checks.
-
-**Autonomous boundary.** Synthetic reports and an approval test executor are the full scope of this phase. Live report approval remains unavailable.
+- [ ] Deliver selection, single-use approval and the recording test in one fixture PR. If the planner needs a new export, land its synthetic contract tests first in a separate scanner PR. Link both receipts here.
 
 **Work checklist**
 
-- [ ] Freeze the report, effective policy, and ordered targets at approval. Record each target's stable identity and action.
-- [ ] Bind **Skip**, **Include**, **Include All**, and **Caches Only** to the planner selection. Keep the overview, detail, and **Clean N items** count in sync.
-- [ ] Make approval single-use. Route changed or stale input back to a fresh review.
+- [ ] Preserve the original schema v2 observation, effective policy fingerprint and planner identity evidence for each candidate. The display fields in `ReportEntry` alone cannot identify a checkout or engine. Use the scanner's review rules.
+- [ ] Drive the overview, details, size estimate and **Clean N items** from one ordered selection. Start with eligible items included. Apply **Skip**, **Include**, **Include All** and **Caches Only** to that selection.
+- [ ] At the click, validate the latest observation and freeze the report identity, policy, ordered targets, actions and a single-use approval ID. Consume once before handing off. Invalidate on refresh, selection or policy change, or session switch.
+- [ ] Restrict the recorder to the synthetic session. Keep report-supplied commands and the existing whole-report cache `apply` path disconnected. Execution and durable recovery start in Phase 4.
 
 **Definition of done**
 
-- [ ] Clicking **Clean N items** approves the displayed eligible selection. A worktree and its covered caches count once, and a changed selection or report requires fresh approval.
-- [ ] An empty batch or a stale or incomplete report cannot be approved. Duplicate submissions cannot start a second job. A live report cannot start a test execution.
+- [ ] Every accepted click records exactly the displayed targets in order. Overlapping items count once. Skipping a checkout leaves its children excluded until the owner explicitly chooses them.
+- [ ] Empty, ambiguous, held, stop-only and unsupported selections cannot be approved. Future, stale, incomplete or superseded input requires fresh review. A previous complete report can still be inspected.
+- [ ] Repeated clicks and replay produce at most one recorded attempt. Live input produces zero. The recorder performs zero filesystem, Git or Docker cleanup operations.
 
 **Verification**
 
-- [ ] Run `make check`. Exercise overlap, skipping, cache-only substitution, empty batches, changes between review and approval, and duplicate clicks. Inspect the resulting fixture batch and match its exact targets against the reviewed selection.
+- [ ] Run `make check`. Extend [selection tests](../Tests/CleanupPreviewTests.swift) with a checkout, two covered caches, an unrelated cache and a held item. Compare displayed count, estimate and ordered IDs to the recorder through skip, include, cache substitution and restore.
+- [ ] With a fixed clock, accept a complete eligible fixture exactly 24 hours old and reject it one millisecond later. Reject a future report and a newer incomplete scan masking an older complete result. Refresh successfully and review again.
+- [ ] In separate synthetic snapshots, replace a checkout at the same path, change the engine or policy, or duplicate a target. Also change the selection just before submission. Each invalidates the old approval. Double-click and replay a valid request, then inspect the single attempt.
+- [ ] Launch Release normally with isolated preferences and a temporary synthetic report folder. Open **Sample Data**, then **Show Daily Report**. Check that selection and approval stay in the sample session. The `--sample` launch hides the return action.
+- [ ] In a test, pass report-mode data directly to the sample approval boundary. Expect zero recorder calls and verify the fixture targets are intact.
 
-**Receipt.** The selection walkthrough passed at `4ddb15a`. The immutable planner batch and approval flow are pending.
+**Receipt.** Pending. The walkthrough at `4ddb15a` verified simulated selection. Record the tested revision, exact synthetic batch, rejected cases, review and CI here before advancing.
 
 ## Phase 4 — Prove execution and receipts on disposable fixtures
 
@@ -243,6 +258,67 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 - [ ] Under the owner's approved pilot scope, remove one small eligible cache. Inspect the exact target before and after, then confirm that the receipt and next report agree.
 
 **Receipt.** Planned. Live approval and pilot evidence are pending.
+
+## Milestone B — Bring Bonsai to the Mac
+
+**Outcome.** One menu bar for storage and automations. A separately running Swift server supports the optional phone app. Local review and scanning work with that service stopped. See [repository ownership](roadmap.md#where-the-code-will-live).
+
+**Sequence and authority.** Plan alongside A and schedule the move after Phase 5. Start from a reviewed revision of [Codex Automation Browser](https://github.com/neonwatty/codex-automation-browser). Reconcile changes since the [source snapshot](https://github.com/neonwatty/codex-automation-browser/tree/609be42b73a7a1917276fa87b60bd6cdc51f5ae9) before each import. Record which repository owns each component during the transition. Keep the existing service and client deployable through B6.
+
+Use the [PR checklist](#checklist-for-every-pr) for each slice below and split changes across repos into linked PRs. Each receipt needs the source and destination revisions, checks, reviewer, rollback evidence and next owner. Repository transfers, package publication, app installation, live routing and retiring the old service each require explicit scope. Test with synthetic data until an authorized live check.
+
+### B1 — Establish repository ownership and branding
+
+- [ ] **Work** Confirm the organization handle and destination names. Inventory CI, branch rules, integrations, release identities and references in both repos. Stage the Mac repository move and the display-name change separately. Defer the iOS move to B7.
+- [ ] **Done** The Mac project builds from its destination. Existing bundle identifiers, folder access, history, scanner paths and single morning job survive the transition.
+- [ ] **Verify** Test a clean clone and PR checks. Rehearse an upgrade and rollback on an isolated installation. Check bookmark access, both report destinations and exactly one scheduled trigger. Retain the prior package and remote mapping.
+- **Receipt** Pending. Record each approved move, its confirmed destination and the recovery route.
+
+### B2 — Publish the shared Swift package
+
+- [ ] **Work** After B1, expose BonsaiKit through a root Swift package manifest in the Mac repo. Move shared model tests with it. Replace the phone's relative `../Shared` dependency in a linked client PR using a pinned release. Adapt the combined index audit to the new package location and keep the legacy Mac build working through cutover.
+- [ ] **Done** Both products consume compatible shared models. The phone resolves its pin without a neighboring checkout or Mac-only dependencies.
+- [ ] **Verify** Run `swift test`, build each app from a clean checkout and decode the same synthetic inventory and run outcomes. Test the previous client against the new payload. Rehearse restoring the previous client revision.
+- **Receipt** Pending. Record package release, client pin and fixture results.
+
+### B3 — Bring read-only inventory to the Mac
+
+- [ ] **Work** After B2, import the Codex inventory reader, ColdSQLite and parity fixtures. Preserve schedule identity, one-time and recurring runs, time zones and unknown states. In a separate PR, expose structured storage status and receipt lookup through the CLI using the Phase 4 receipt model.
+- [ ] **Done** The Mac can read automations locally. App and CLI agree on scan freshness, Ready, Held and recorded outcomes. A missing source reports unavailable and other views still work.
+- [ ] **Verify** Compare fixture output to the existing reader with active and closed databases. Check for unexpected writes or new database sidecars. Break the schema and simulate missing receipt data. Confirm status reads cause zero mutations.
+- **Receipt** Pending. Record both PRs, comparison results and the last working reader revision.
+
+### B4 — Package the authenticated Swift service
+
+- [ ] **Work** After B3, bring over BonsaiService, the standalone Shadow executable, diagnostics and access checks. Carry the web sources, locked build tools, reference tests and rollback packaging with the service.
+- [ ] **Done** A clean Mac checkout produces a runnable package with `index.html`, `app.js` and `styles.css`. The authenticated service enforces owner access. The local preview keeps owner-only reports and prompts private.
+- [ ] **Verify** Start on an isolated port. Compare authorized `/data`, `/audit` and `/prompt/<key>` fixture responses. Deny signed-out and expired requests. Test missing assets, an occupied port and a restart. Restore the previous Swift package and repeat the read.
+- **Receipt** Pending. Record the package revision, parity results and rollback proof.
+
+### B5 — Consolidate the menu bar
+
+- [ ] **Work** After B4, integrate local automation status and drill-down into StorageBar. Keep the sandboxed UI, scan worker and authenticated background service separate. Preserve the cleanup dot and existing Review workflow.
+- [ ] **Done** One menu shows both areas. A first launch without an iPhone or service supports local workflows. Quitting the menu leaves an independently running phone service reachable.
+- [ ] **Verify** Run the Release fixture walkthrough. Stop the service, refresh local inventory and run a fixture scan. Deny the sandboxed app access to automation data. Expect an unavailable status while storage review works. Restore access and confirm recovery. Restart the service, quit the UI and refresh from the test client. Relaunch and verify one menu icon and one scan trigger.
+- **Receipt** Pending. Record the standalone and connected walkthroughs and prior app build.
+
+### B6 — Prove compatibility and switch the server
+
+- [ ] **Work** After B5, stage both server versions with the current and previous supported clients. Rehearse recovery before requesting a production switch. Follow the [cutover procedure](https://github.com/neonwatty/codex-automation-browser/blob/609be42b73a7a1917276fa87b60bd6cdc51f5ae9/mac/CUTOVER.md).
+- [ ] **Done** An authorized device can refresh projects, schedules and run reports across the switch. A rejected session clears private data. A service outage leaves local Mac maintenance available.
+- [ ] **Verify** Exercise sign-in, expiry, offline recovery, sleep and restart. Roll back to the previous Swift service and verify fresh reads. Check the Node fallback separately for metadata only. On any live regression use the approved rollback and recheck both clients.
+- **Receipt** Pending. Record staging and live results separately, with the active version, recovery result and remaining observation window.
+
+### B7 — Finish the iOS split
+
+- [ ] **Work** After B6, move the existing client repo to its approved destination. Preserve signing identity, OAuth callback and build sequence. Give each repo independent lint, tests, release builds and dead-code checks before retiring duplicate Mac sources.
+- [ ] **Done** An isolated iOS checkout builds against the pinned package. The Mac builds without the phone checkout. Each repo checks its own production code and cross-version fixtures.
+- [ ] **Verify** Run both clean CI pipelines, the unsigned iOS archive, simulator refresh and a fixture server compatibility test. Check that an unused production declaration fails each audit. Verify recovery from the last combined revision before removing obsolete targets.
+- **Receipt** Pending. Record both repo URLs, passing revisions, release baseline and component ownership.
+
+## Milestone C — Expand deterministic cleanup
+
+Reuse the Phase 5 approval and receipt flow for each additional adapter. Settings and CLI callers follow the same planner rules.
 
 ## Phase 6 — Add linked-worktree cleanup
 
@@ -409,14 +485,14 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 
 **PR checklist**
 
-- [ ] StorageBar scanner PR 12a exposes structured CLI status, proposal, and receipt actions through the shared approval service.
+- [ ] Build on B3 read-only status and receipt lookup. Scanner PR 12a adds proposals and exact-batch execution through the shared approval service.
 - [ ] Use StorageBar PR 12b if app changes are required for shared approval or receipt parity.
 
 **Autonomous boundary.** Test simultaneous app and CLI use with fixtures. Scheduled or agent-driven execution still requires a fresh, exact owner-approved batch.
 
 **Work checklist**
 
-- [ ] Provide structured scan status, ready and held targets, and receipt lookup through the CLI.
+- [ ] Verify the B3 status and receipt contract across every enabled adapter, including stale scans and partial outcomes.
 - [ ] Route approved execution through the same authority and verification used by the app.
 
 **Definition of done**
@@ -428,3 +504,12 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 - [ ] Run the app and scanner checks. On fixtures, compare app and CLI output against the same report. Try a stale batch, a mismatched approval, and simultaneous execution from both entry points. Verify one recorded effect per approved target.
 
 **Receipt.** Planned. The installed CLI provides plan, review, recheck, and verify, plus its existing interactive cache apply path. Unified app and CLI approval and receipt parity are pending.
+
+## Milestone D — Connect the experiences
+
+**Scope and dependencies.** Use the B6 authenticated service and B7 client. Start with a read-only storage summary. Plan each later feature as its own reviewed slice after validating the preceding workflow.
+
+- [ ] **Work** Show scan age, available space, Ready and Held counts and verified history on iPhone. Keep local paths and command arguments on the Mac.
+- [ ] **Done** The phone matches the Mac for the same observation, marks stale or unavailable data clearly and clears private data on sign-out.
+- [ ] **Verify** Compare fresh, incomplete and offline fixtures on both platforms. Test an older server without storage support. Existing automation views must still load.
+- **Receipt** Pending. Evaluate opt-in notifications and automation-aware holds after this read-only milestone. Remote approval needs a separate design and owner decision, with Phase 12 replay protection, per-target rechecks and verified receipts.
