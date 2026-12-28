@@ -1,0 +1,424 @@
+# StorageBar delivery plan
+
+**Outcome.** Quick Review shows what can be cleaned, lets the owner approve a specific batch, and keeps a durable receipt. The daily scan and Scan Now feed the same planner. App and CLI callers use the same policy and verification.
+
+**Current checkpoint.** The owner approved the native fixture UX as the first-draft baseline. The local Release walkthrough at `4ddb15a` verified the badge, selection, scan recovery, mixed receipts, and Settings. `make check` passed with 18 tests. [Fixture walkthrough and receipts](fixture-ux-plan.md).
+
+The owner Mac also completed a live, read-only Scan Now with all three configured Git repositories and zero inventory issues. [Scan Now receipt](scan-now-plan.md#phase-2--connect-the-native-scan-now-action).
+
+## UX baseline
+
+- **Menu bar.** Show available space and the last scan or current status. The dot means a fresh, complete scan has at least one eligible cleanup opportunity. **Scan Now** and the morning scan refresh the same review workflow.
+- **Review.** Lead with Ready and Held. Start with all Ready items included. Keep individual rows and hold reasons one click away. **Skip**, **Include**, **Include All**, and **Caches Only** edit the batch without adding checkboxes to the overview. A whole worktree covers its contained caches once.
+- **Cleanup.** The displayed **Clean N items** button is the owner's one approval of that exact selection. Show progress, then a receipt in **History** with an outcome per item. Keep estimated size separate from observed free space.
+- **Settings.** Put built-in idle thresholds, protections, and the daily scan time in one place. Show when rules need a rescan and when the next scan is due.
+- **Agents.** Offer scan, review, and receipt lookup through the CLI. Cleanup uses the same exact-batch approval and verification as the app.
+
+Keep **Sample Data** available for the walkthrough and regression checks. Simulated actions stay in the sample session. A live report can show eligible candidates for inspection. Only items with enabled adapters on a usable report can enter an approved batch. Stale or incomplete scans keep the last complete report available for inspection and offer a way to refresh it.
+
+## Idle-time policy
+
+The scanner owns the idle calculation. Measure elapsed time from validated source timestamps at the scan or recheck instant. A day is 24 elapsed hours. Reaching the exact minimum satisfies the age rule. Missing, invalid, future, or incomplete timing evidence holds the item. Other safety rules still apply.
+
+| Resource | Current effective minimum | Clock starts from |
+| --- | --- | --- |
+| Generated caches and dependencies | 7 days for known completed or failed automation. 14 days for human or unattributed activity. | Latest observed checkout activity, including file, Git, build, and known chat or job timestamps. Current use can hold the checkout independently of age. |
+| Linked worktrees | 7 days on the installed pilot. The scanner's unconfigured default is 30 days. | Latest observed worktree activity from the same evidence. A contained cache that is held can still hold the whole worktree. |
+| Stopped Docker containers | 7 days. | The current container's most recent Docker `State.FinishedAt` on the same engine. Restarting and stopping again starts a new interval. |
+| Docker images | 30 days for read-only review. | First observation in an uninterrupted run of same-engine observations with zero container references. A stopped container still references its image. A missing or broken history, a new reference, or an engine change restarts the evidence window. |
+
+**Audit receipt.** The scanner modules used by both installed entry points matched a rebuild at `21b5163`. Both entry points apply the same machine override. The latest manual and dated reports both show seven days for worktrees. An older dated report shows why a report must retain the effective policy in force at its scan. The audit ran 28 passing maintenance fixture tests from that revision. A targeted test against the installed module reproduced one gap. Docker sub-millisecond stop timestamps are truncated, so a container stopped one nanosecond inside the limit can qualify early. Phase 7 must fix and retest that boundary before enabling live container removal. The existing interactive cache apply command also reloads the base config while the scans use the machine-adjusted config. Phase 5 must verify that the app uses one effective policy through scan and recheck. The fixture UI uses preset ages and shows a sample image threshold.
+
+For each adapter, test immediately below, exactly at, and immediately above the minimum with a fixed clock. Cover changed or missing activity and actual source precision. Use the same effective thresholds and source semantics in Scan Now, the daily scan, approval, and final recheck. Display elapsed age and next eligibility from scanner data when supported. For images, describe the age as observed unreferenced time.
+
+## Autonomous run
+
+**Run state.** Phase 1 code and fixture verification are complete. [PR #1](https://github.com/neonwatty/storage-bar/pull/1) records repository delivery. Live installation and live report reruns remain gated. The approved fixture UX is the starting point. Record the approved stop point and repository actions in the private run record using the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md).
+
+### Start or resume
+
+- [x] Record the owner's decision and link, covered phases and repos, permitted external effects, and stop point. Separate repository delivery, test-machine access, installation changes, and cleanup authority.
+- [x] Check the worktree, changes already in progress, current branch, base and head revisions, and required tools. Use the pinned tools and recorded toolchain versions for each repo. Preserve unrelated changes.
+- [x] For authorized PR delivery, verify the destination, base branch, access, required checks, and review rules. StorageBar targets `main`; scanner work follows Engineering Managers' managed-repo rules. Keep changes in the repo that owns the behavior.
+- [x] Establish the recovery point and verify the fixtures are disposable and isolated from live report folders, Git roots, Docker engines, and schedules.
+- [ ] On resume, check the last receipt against current Git, CI, the build under test, the installed state if applicable, and any unfinished effects. Refresh only the evidence invalidated by a change. Reconcile an uncertain outcome before retrying it.
+
+### Checklist for every PR
+
+Copy this checklist into the phase receipt when a PR starts. Each phase below has its own work checklist, definition of done, failure cases, and receipt. When a phase needs both repos, keep separate provider and client PRs and receipts under that phase. A client PR can use a synthetic provider contract while the provider is under review. Delivery still follows dependency order.
+
+- [ ] Record one deliverable, its dependencies, and which phase acceptance checks this PR owns. Name the recovery point and any external action it needs.
+- [ ] Implement and verify the normal workflow and strongest relevant failure on fixtures. Keep the app usable at the phase boundary and rerun the affected sample walkthrough.
+- [ ] Run `make check` for StorageBar or `npm run check` for Engineering Managers. Run both when the interface changes. Record commands, expected and observed results, and the exact revision.
+- [ ] Get independent review. Resolve material findings, then confirm required CI on the exact PR head. Repeat verification affected by later changes.
+- [ ] Check the PR diff and included commits for unrelated changes and private evidence before publishing. Push, open, or merge within the recorded repository authorization. Record the PR and confirm its resulting state. A PR with local proof and pending review or CI stays open in the checklist.
+- [ ] Record each authorized test installation or live check separately. Leave an explicit next action and any outstanding gate. Close the phase only after its definition of done and applicable gates are proven.
+
+Use `Pending`, `In progress`, `Blocked`, or `Done` for each active PR. Each receipt records the repo, base, tested head, PR, expected and observed results, review and CI on that head, evidence references, recovery point, and next action with an owner. Keep machine identifiers, live reports, paths, object IDs, and approval details in the private record.
+
+### PR receipt template
+
+```markdown
+#### Phase <N> · <repo and PR>
+
+- **State** Pending
+- **Base and tested head** <refs and commit SHA>
+- **Dependency and recovery point** <last verified commit or installation state>
+- **Verification** <command or walkthrough, expected result, observed result, evidence>
+- **Independent review and CI** <review reference, required checks, exact head>
+- **Authorized external effects** <verified result and safe private receipt reference, if applicable>
+- **Blocker and next action** <specific gate or remaining step, owner>
+```
+
+### When the run can continue
+
+Routine code, tests, disposable fixture operations, and in-scope fixes can proceed within the authorized run. Complete the safe portion of a phase before pausing at a gate. If a gate is waiting, continue only independent work inside the approved scope. Keep the blocked effect and its dependent delivery unchecked.
+
+| Gate | Required evidence or authorization |
+| --- | --- |
+| Repository delivery | Recorded scope for the destination and allowed repository actions. Independent review and required CI on the exact head before an authorized merge. |
+| Changes to a live installation | Owner approval for the named installation and effect. Record current state and the way back before applying changes. Includes scanner rollout, live policy, and editing the existing daily job. |
+| Second Mac before app-driven live cleanup | Permission to use the specific test machine and run the exact reviewed build. Prove Phase 4 on disposable fixtures and verify the result independently. |
+| First live cache, worktree, container, and image trials | Fresh read-only preview, separate explicit owner approval of the exact targets and effects for each adapter, immediate per-target recheck, and a verification receipt. |
+| Changed or uncertain state | Hold the affected target. Preserve verified outcomes and reconcile ambiguous effects before retrying. Get fresh approval if the target or effect changed, or if the prior approval was consumed. |
+
+Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Approval is bound to one batch. Use exact-target operations and leave broad prune, forced removal, and automatic cleanup outside this run. If a live change fails, stop that effect and use the recorded recovery path within its authorization. Preserve existing receipts. A code rollback does not restore removed data.
+
+## Phase 1 — Land the report-backed review
+
+**Scope and dependencies.** Bring the approved review layout to the read-only report path and land it with the existing Scan Now support. Use the same status and detail patterns as Sample Data.
+
+**PR checklist**
+
+- [x] StorageBar PR 1 brings the approved hierarchy to the report window and proves the Held count with refreshed snapshots.
+
+**Autonomous boundary.** Local and synthetic report verification can run inside the approved scope. A live read-only recheck uses only an authorized report folder.
+
+**Work checklist**
+
+- [x] Align the report window with the fixture hierarchy and wording. Label report candidates according to their current action availability.
+- [x] Update the on-screen Held count when a newer complete report is loaded. Preserve the latest complete dated or manual snapshot on incomplete input.
+- [x] Put the read-only code through independent review and required macOS CI. Verify the exact delivery head and merge in the linked PR.
+
+**Definition of done**
+
+- [x] Quick Review opens with the correct available space, scan status, and counts. The on-screen Held count matches the report after a reload.
+- [x] A complete report replaces the previous snapshot. An incomplete scan shows its status and retains the last complete report for inspection.
+- [x] Sample Data still reproduces the approved walkthrough. The read-only report path offers Scan Now, reload, and inspection.
+
+**Verification**
+
+- [x] Run `make check`. In a Release build, walk through Ready, Held, empty, stale, and incomplete reports. Switch between two reports with different Held totals and check that the visible count follows the displayed report. Verify that Scan Now recovers from an incomplete scan when a complete snapshot arrives.
+- [x] Open Sample Data in the isolated build and confirm the stale case clears the cleanup action. Use Scan Now to return to Ready. The menu indicator tests cover the ready and cleared states.
+- [ ] Rerun read-only Scan Now on the managed report location once the exact live installation or test scope is authorized. The fixture Scan Now recovery is covered by the worker and report-reader test.
+
+**Receipt.** Baseline evidence remains available. Live read-only Scan Now passed at `a6a58fa`; the sample walkthrough and badge passed at `4ddb15a`. [Live verification](scan-now-plan.md#phase-2--connect-the-native-scan-now-action).
+
+#### Phase 1 · StorageBar [PR #1](https://github.com/neonwatty/storage-bar/pull/1)
+
+- **State** Code verified. The PR records the exact delivery head, required check, and merge.
+- **Base and starting head** `main` at `d080ee7`; `codex/native-review-prototype` at `2d7c8b1`
+- **Recovery point** Clean starting head and the existing report-only installation
+- **Verification at `57e67cf`** `make check` passed locally with 19 Swift tests and no unused code. A separately signed Release fixture app showed two Held items, retained them after a newer incomplete report, then showed three after a complete refresh. Empty and stale states and the Sample Data recovery were verified. The fixture worker test verified recovery without touching the managed reports.
+- **Independent review and CI** Focused correctness, tests, fallbacks, contracts, and docs reviews found no qualifying issues in the report changes. The native CLI reviewer could not start with its model configuration. Hosted Xcode 26.6 hit a Swift compiler crash while compiling the sample picker at `57e67cf`. [Initial CI result](https://github.com/neonwatty/storage-bar/actions/runs/52191606234).
+- **Hosted verification at `ce871e6`** The picker compatibility fix passed macOS quality. On the corrected Release build, History, Settings, and Review all opened through the sample picker. [Passing CI result](https://github.com/neonwatty/storage-bar/actions/runs/52191846727).
+- **Authorized external effects** PR #1 submitted. An installed-app change and live report rerun are gated.
+- **Next action** Stop after Phase 1 repository delivery. A live rerun or installation change needs matching approval.
+
+## Phase 2 — Coordinate manual and scheduled scans
+
+**Scope and dependencies.** Use the scanner as the shared lock owner. This is the remaining scanner phase in the [Scan Now plan](scan-now-plan.md#phase-3--serialize-manual-and-scheduled-scans). Make the scanner change through Engineering Managers, then verify it against StorageBar's existing request and report contract.
+
+**PR checklist**
+
+- [ ] Engineering Managers PR 2 owns the shared scanner lock and proves both launch orders and recovery.
+- [ ] StorageBar PR 2b is needed only if the request or report contract changes. Otherwise record app compatibility against the scanner PR.
+
+**Autonomous boundary.** Fixture concurrency and compatibility can proceed before rollout. An installed-scanner rollout requires authorization and a saved recovery point. Verify the existing morning job and archive after rollout.
+
+**Work checklist**
+
+- [ ] Route both entry points through the same per-user inventory lock.
+- [ ] Specify what each entry point publishes when it waits for the other. Preserve the dated report, history input, and scheduled cadence. Verify both load the same effective thresholds, including the installed seven-day worktree override.
+- [ ] Verify both installation versions and record the rollout and recovery steps.
+
+**Definition of done**
+
+- [ ] At most one inventory runs across manual and daily entry points. A repeated manual request joins the active manual scan.
+- [ ] A scheduled tick arriving during a manual scan can still produce its dated report. Both entry points recover after an interrupted scan.
+
+**Verification**
+
+- [ ] Run `npm run check` in Engineering Managers. Start manual and daily fixture runs in both orders and inspect the recorded start and finish order. Interrupt a lock owner and verify the next request can complete.
+- [ ] Run `make check`, then feed identical inputs and a fixed clock to both entry points and compare effective thresholds, activity timestamps, and decisions. Verify normal Scan Now and dated report discovery. Record archive and schedule checks after an authorized installation.
+
+**Receipt.** Planned. The existing manual lock and independent scheduled job are verified. The shared lock and live rollout are pending.
+
+## Phase 3 — Review and approve one exact batch
+
+**Scope and dependencies.** Attach the approved selection controls to the report planner and validate the exact-batch approval with synthetic reports and an approval-only test executor. Live reports remain inspectable until an execution adapter is enabled.
+
+**PR checklist**
+
+- [ ] StorageBar PR 3 connects selection to the approval-only fixture executor. Record the exact selection and replay checks.
+
+**Autonomous boundary.** Synthetic reports and an approval test executor are the full scope of this phase. Live report approval remains unavailable.
+
+**Work checklist**
+
+- [ ] Freeze the report, effective policy, and ordered targets at approval. Record each target's stable identity and action.
+- [ ] Bind **Skip**, **Include**, **Include All**, and **Caches Only** to the planner selection. Keep the overview, detail, and **Clean N items** count in sync.
+- [ ] Make approval single-use. Route changed or stale input back to a fresh review.
+
+**Definition of done**
+
+- [ ] Clicking **Clean N items** approves the displayed eligible selection. A worktree and its covered caches count once, and a changed selection or report requires fresh approval.
+- [ ] An empty batch or a stale or incomplete report cannot be approved. Duplicate submissions cannot start a second job. A live report cannot start a test execution.
+
+**Verification**
+
+- [ ] Run `make check`. Exercise overlap, skipping, cache-only substitution, empty batches, changes between review and approval, and duplicate clicks. Inspect the resulting fixture batch and match its exact targets against the reviewed selection.
+
+**Receipt.** The selection walkthrough passed at `4ddb15a`. The immutable planner batch and approval flow are pending.
+
+## Phase 4 — Prove execution and receipts on disposable fixtures
+
+**Scope and dependencies.** Consume the approved batch from Phase 3. Use the planner for rechecks, an isolated cache fixture for execution, and an independent check for the result.
+
+**PR checklist**
+
+- [ ] StorageBar PR 4 connects the fixture runner, independent verification, durable receipts, and History.
+- [ ] If a scanner contract change is required, land its own Engineering Managers PR first and assign separate evidence.
+
+**Autonomous boundary.** Local fixture runs come first. Gate completion on the exact reviewed build running on an authorized second Mac with disposable data. Dependent live cleanup stays gated until the receipt is recorded.
+
+**Work checklist**
+
+- [ ] Recheck immediately before each action with the approved policy and fresh activity. Keep execution bound to the target identity and approved operation. Hold an item if a policy change invalidated its approval.
+- [ ] Persist the batch and per-target attempts. Record removed, held, already gone, failed, not run, and unverified outcomes. Record the reason when cancellation or interruption leaves items not run.
+- [ ] Connect the existing progress, receipt, and History views to actual fixture execution. Keep estimated cleanup size and timestamped free-space observations separate.
+
+**Definition of done**
+
+- [ ] Durable receipts account for every approved item. A report or process claiming success alone cannot produce a verified removal.
+- [ ] An item whose identity or eligibility changes is held. A second request after interruption reconciles the result and requires a fresh approval for further actions.
+
+**Verification**
+
+- [ ] Run `make check`. Use disposable directories to test a successful removal, a target replaced before execution, a target already removed, a permission denial, cancellation, and a process interruption after one item. Compare the receipt with observed filesystem state and reopen History after relaunch.
+- [ ] Run the exact reviewed build on an authorized second Mac. Verify folder access survives relaunch, a dated report loads, Scan Now works with fixtures, and the receipt agrees with the second Mac's filesystem. Use the [second-Mac test guide](testing.md#second-mac-acceptance) for the private run record.
+
+**Receipt.** Progress, mixed outcomes, and receipt navigation passed in the sample at `4ddb15a`. The fixture executor, durable data, and second-Mac gate are pending.
+
+## Phase 5 — Enable real cache cleanup
+
+**Scope and dependencies.** Use the verified batch and receipt flow with the existing planner's generated-output rules. Finish Phase 4 before piloting live removal.
+
+**PR checklist**
+
+- [ ] If the generated-output adapter needs a scanner change, capture its exact-path contract in an Engineering Managers PR.
+- [ ] StorageBar PR 5 connects the cache action to review and receipts and proves it on disposable directory fixtures.
+
+**Autonomous boundary.** Keep live execution disabled through fixture verification. After Phase 4 passes, present one small cache target and obtain exact approval for the first pilot.
+
+**Work checklist**
+
+- [ ] Enable the live **Clean N items** control for eligible generated output under configured roots once the cache adapter can recheck and verify it.
+- [ ] Make a report-only preview of the first live batch and get owner approval for its exact targets.
+
+**Definition of done**
+
+- [ ] Quick Review can safely remove eligible generated output and show a verified receipt. Files in a protected, tracked, mounted, active, or changed target cause the item to be held.
+- [ ] A post-cleanup scan reflects the resulting filesystem state.
+
+**Verification**
+
+- [ ] Run `make check` and the scanner checks for any adapter changes. Test both cache activity classes at their boundaries with newer source, build, or chat activity. Verify that a policy change invalidates the old batch. Re-create a cache at the same path between review and execution and verify the replacement survives. Verify a symlink, tracked content, and an active checkout each hold the item.
+- [ ] Under the owner's approved pilot scope, remove one small eligible cache. Inspect the exact target before and after, then confirm that the receipt and next report agree.
+
+**Receipt.** Planned. Live approval and pilot evidence are pending.
+
+## Phase 6 — Add linked-worktree cleanup
+
+**Scope and dependencies.** Reuse the approved-batch and receipt flow. Target individual registered worktrees through Git and keep primary, protected, and tool-managed checkouts held under planner policy.
+
+**PR checklist**
+
+- [ ] Engineering Managers PR 6a owns the registered-worktree policy and exact Git removal and verification.
+- [ ] StorageBar PR 6b binds the planner action and Caches Only choice to approval and History.
+
+**Autonomous boundary.** Use disposable Git repositories through verification. The first live checkout needs its own approval. The approved action removes only the registered checkout and its covered generated files. Preserve the branch.
+
+**Work checklist**
+
+- [ ] Preserve the installed seven-day idle threshold. Recheck Git registration, worktree identity, published state, changes, and activity independently of age. Retain the holds that can apply to contained caches.
+- [ ] Verify that the approved path and Git registration are gone and that the branch is still available.
+
+**Definition of done**
+
+- [ ] An eligible linked worktree can be removed through its precise Git operation. A worktree that changes after review is held.
+- [ ] A worktree approval covers its included caches once. **Caches Only** keeps the worktree and limits the action to the selected generated directories.
+
+**Verification**
+
+- [ ] Run the app and scanner checks. Use a disposable repository with clean and dirty linked worktrees, an unpublished commit, and a locked checkout. Verify the age boundary and the **Caches Only** path. Change a checkout after approval, then compare its path and `git worktree list --porcelain` with the receipt.
+
+**Receipt.** Planned. Live enablement depends on fixture evidence and owner-approved targets.
+
+## Phase 7 — Add stopped-container cleanup
+
+**Scope and dependencies.** Apply the verified batch flow to individually approved disposable containers on the identified OrbStack engine.
+
+**PR checklist**
+
+- [ ] Engineering Managers PR 7a owns the stopped-container adapter and same-engine verification.
+- [ ] StorageBar PR 7b connects the verified adapter to Review and History.
+
+**Autonomous boundary.** Run fixtures on an isolated test engine. The first live pilot names only the approved container IDs and engine. Volumes and running containers stay outside scope.
+
+**Work checklist**
+
+- [ ] Check the exact container ID, exited state, planner eligibility, and elapsed time since its latest `State.FinishedAt` on the same engine. Preserve stop-time precision or round the stop time forward so a resource cannot qualify before the boundary.
+- [ ] Verify the ID is absent from that engine after the operation.
+
+**Definition of done**
+
+- [ ] Eligible stopped containers can be removed by exact ID. A restart, attached data, or engine change holds that item.
+- [ ] The receipt reports verified targets and current holds individually.
+
+**Verification**
+
+- [ ] Run the app and scanner checks. Test a Docker timestamp just inside the threshold with nanosecond precision, the exact threshold, a future timestamp, and a missing timestamp. Only the exact threshold qualifies among these cases. On an isolated engine restart one of two approved stopped fixtures and confirm the other is the only removal. Check a wrong engine and a mounted fixture.
+
+**Receipt.** Existing fixture checks passed at millisecond precision. The installed sub-millisecond boundary failure is reproduced. The precision fix, isolated engine verification, and owner-approved pilot are pending.
+
+## Phase 8 — Prove Docker image eligibility
+
+**Scope and dependencies.** Use durable daily observations from the same engine and the planner's effective image policy. Publish eligible and held entries through the read-only report.
+
+**PR checklist**
+
+- [ ] Engineering Managers PR 8a owns dated same-engine image observations and policy proof.
+- [ ] Use StorageBar PR 8b only if the app needs a change to display the reason or unknown size.
+
+**Autonomous boundary.** Use replayed reports for policy decisions. Any authorized observation on a live engine is read-only. Image removal remains gated on Phase 9.
+
+**Work checklist**
+
+- [ ] Record stable image identity, first qualifying observation, references, and continuity gaps.
+- [ ] Show the planner's eligibility reason and any unknown reclaim estimate in image details. Keep images out of approved cleanup batches until Phase 9.
+
+**Definition of done**
+
+- [ ] An image becomes ready only after the required history of being unreferenced on the same engine. A reference from a stopped container, an observation gap that breaks policy, or an engine change holds it.
+
+**Verification**
+
+- [ ] Run the scanner checks one tick before, at, and after the 30-day review boundary. Confirm a single observation, a stopped-container reference, an engine change, and a broken history cannot inherit earlier time. Open the report in the app and verify the reason is visible.
+
+**Receipt.** Planned. Existing disk and history observations are inputs. Actionable image eligibility proof is pending.
+
+## Phase 9 — Add verified image cleanup
+
+**Scope and dependencies.** Use proven Phase 8 entries. Bind each approval to the current engine, exact image identity, and agreed tag effects.
+
+**PR checklist**
+
+- [ ] Engineering Managers PR 9a owns image identity, tag and reference rechecks, and independent inspection.
+- [ ] StorageBar PR 9b connects eligible image actions with the established batch and receipt flow.
+
+**Autonomous boundary.** Require Phase 8 evidence and isolated-engine verification before presenting exact IDs and tag effects for the first live trial.
+
+**Work checklist**
+
+- [ ] Recheck image references, identity, and tag changes immediately before removal.
+- [ ] Verify removal of the image itself and represent uncertainty in recovered space.
+
+**Definition of done**
+
+- [ ] An eligible image can be removed through an exact-target operation. A newly referenced, retagged, or replaced image is held.
+- [ ] Verification distinguishes an absent image from a changed tag or a still-present image.
+
+**Verification**
+
+- [ ] Run the app and scanner checks. Use disposable images sharing a layer, a multi-tag fixture, and a stopped-container reference. Add a reference or change a tag after approval and verify the hold. Compare the reported result with direct image inspection.
+
+**Receipt.** Planned. Live enablement depends on image history evidence, isolated engine verification, and owner approval.
+
+## Phase 10 — Edit cleanup rules in Settings
+
+**Scope and dependencies.** Wire the fixture Settings layout to the planner's effective rules. Use the same policy interface for built-in thresholds and supported protections.
+
+**PR checklist**
+
+- [ ] Engineering Managers PR 10a owns the effective-policy interface, validation, and versioning if the existing interface needs changes.
+- [ ] StorageBar PR 10b wires the approved Settings layout to policy, rescan, and affected approvals.
+
+**Autonomous boundary.** Use a fixture policy store for writes and recovery tests. Changing the installed policy requires authorization for the named settings and a record of the previous values.
+
+**Work checklist**
+
+- [ ] Display effective policy, supported item protections, and editable thresholds with the planner’s validation. Surface the cache activity classes and the worktree threshold constraint. Preserve the installed seven-day worktree value when consolidating the machine override into the settings source. Expose image timing as adjustable only once the planner supports changing it.
+- [ ] Show **Scan to apply rules** after an edit and offer **Scan Now**. Invalidate affected approvals when the effective policy changes.
+
+**Definition of done**
+
+- [ ] An accepted rule edit affects the next report and makes affected approvals stale. Invalid input leaves the previous policy in force. The owner can see the effective values the scanner uses.
+
+**Verification**
+
+- [ ] Run the app and scanner checks. Change a threshold and a protection in fixtures, then compare the effective policy and eligibility after both a manual and a dated scan. Verify that final recheck uses those same values. Try a cache threshold below the planner minimum, a worktree threshold below its required floor, and a policy change during review.
+
+**Receipt.** Flagging a rule edit and moving an item to Held after a rescan passed in Sample Data at `4ddb15a`. Connecting and validating durable planner policy is pending.
+
+## Phase 11 — Manage the daily scan schedule
+
+**Scope and dependencies.** Edit the existing daily job through a supported scheduler interface after the shared lock is deployed.
+
+**PR checklist**
+
+- [ ] Engineering Managers PR 11a owns the scheduler interface and rollback behavior if the existing interface needs changes.
+- [ ] StorageBar PR 11b wires the existing controls to the job preview and verified scheduler state.
+
+**Autonomous boundary.** Prove edits on an isolated test installation. Leave the installed morning job running until a live schedule change is authorized. Update only the existing job and verify the resulting trigger.
+
+**Work checklist**
+
+- [ ] Wire **Scan daily**, **Time**, and **Next scan** to the installed job. Show the effective timezone and last successful scan.
+- [ ] Update the existing job and provide the previous schedule for recovery. Use the installed morning time as the initial value.
+
+**Definition of done**
+
+- [ ] An accepted schedule edit yields one daily trigger at the selected time in the displayed timezone. The app reports what happened when the Mac was asleep or a scan was missed. The previous schedule can be restored.
+
+**Verification**
+
+- [ ] On an authorized test installation, change the scan time, turn daily scans off and on, and verify the next run after relaunch. Confirm one active trigger and one daily report when enabled. Verify wake and missed-run status. Restore the original schedule and verify the installed state again.
+
+**Receipt.** The existing morning scan is working. Sample controls and next-run preview passed at `4ddb15a`. App control of the installed schedule and recovery verification are pending.
+
+## Phase 12 — Share the workflow with CLI callers
+
+**Scope and dependencies.** Use the existing planner commands and the approved-batch contract. Cover each adapter as it becomes available for app cleanup.
+
+**PR checklist**
+
+- [ ] Engineering Managers PR 12a exposes structured CLI status, proposal, and receipt actions through the shared approval service.
+- [ ] Use StorageBar PR 12b if app changes are required for shared approval or receipt parity.
+
+**Autonomous boundary.** Test simultaneous app and CLI use with fixtures. Scheduled or agent-driven execution still requires a fresh, exact owner-approved batch.
+
+**Work checklist**
+
+- [ ] Provide structured scan status, ready and held targets, and receipt lookup through the CLI.
+- [ ] Route approved execution through the same authority and verification used by the app.
+
+**Definition of done**
+
+- [ ] A CLI caller can prepare and inspect a batch. Execution validates one explicit approval for the exact targets and returns the same receipt as the app.
+
+**Verification**
+
+- [ ] Run the app and scanner checks. On fixtures, compare app and CLI output against the same report. Try a stale batch, a mismatched approval, and simultaneous execution from both entry points. Verify one recorded effect per approved target.
+
+**Receipt.** Planned. The installed CLI provides plan, review, recheck, and verify, plus its existing interactive cache apply path. Unified app and CLI approval and receipt parity are pending.

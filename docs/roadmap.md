@@ -1,19 +1,16 @@
 # StorageBar roadmap
 
-## First prototype
+## Approved first draft
 
-- Display free space, report freshness, and eligible items by category in one popover. Show a dot on the menu bar icon for any eligible cleanup opportunity.
-- Use the existing report format through a read-only adapter. Show why each held item is ineligible.
-- Run analysis daily in the morning. Add **Analyze now** for a manual check and reuse an in-progress scan. Make missed scans and stale results visible.
-- Show the effective rules in settings. Validate edits against the same policy the scanner and agent use. Start with build output and dependencies, whole worktrees, containers, and images.
+The native Mac sample covers Review, Cleanup, History, and Settings. Review starts with Ready and Held and lets the owner approve an exact batch. History shows a result for each item. Settings shows idle thresholds, protections, and the next scan. [Native sample walkthrough and verification](fixture-ux-plan.md).
 
-## Approved cleanup and agent check-ins
+The live app can read dated reports and run a read-only Scan Now. The daily scanner retains its morning schedule. [Scan Now phases and receipts](scan-now-plan.md).
 
-- Use the same review window for a person acting directly and an agent proposing a batch. Ask for owner approval of every exact batch in the app.
-- Recheck each target just before the effect. Hold anything that changed, and verify and record each outcome. Test these paths with disposable fixtures before connecting live cleanup.
-- Give agent check-ins their own schedule and a pause control. Keep daily scan observations independent of that schedule so Docker history remains useful. Agents can read status, request analysis, or prepare a proposal. Executing cleanup requires the approved batch.
-- Add narrowly scoped custom cleanup recipes after the built-in rules and verification flow are working.
+## Next milestones
 
-## Evidence
+- Land the report-backed Review and coordinate manual and daily scans.
+- Connect exact-batch approval. Prove rechecks, execution, and durable receipts with disposable fixtures on a second Mac.
+- Enable cache, worktree, and Docker adapters in stages. Require owner approval for the first live trial of each.
+- Connect the existing Settings layout to policy and scheduling. Give CLI callers the same review and approval workflow.
 
-Validate appearance, keyboard access, and errors locally first. Then test the exact reviewed build on a separate Mac with fixture reports and isolated settings. See [the test guide](testing.md).
+[Autonomous run, living PR checklists, and verification receipts](remaining-plan.md#autonomous-run) · [Test guide](testing.md)

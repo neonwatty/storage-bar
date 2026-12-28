@@ -1,36 +1,58 @@
-import AppKit
+import Foundation
 import SwiftUI
 
 @main
 struct StorageBarApp: App {
-    var body: some Scene {
-        let indicator = MenuBarIndicator(eligibleCount: 0)
+    private static let sampleLaunch = ProcessInfo.processInfo.arguments.contains("--sample")
 
+    @State private var preview = CleanupPreview()
+    @State private var reports = LiveStorageReports()
+    @State private var showsSample = Self.sampleLaunch
+
+    var body: some Scene {
         MenuBarExtra {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("No storage report connected.")
-                    .foregroundStyle(.secondary)
-                Divider()
-                Button("Quit StorageBar", action: quit)
-                    .keyboardShortcut("q")
-            }
-            .padding(16)
-            .frame(minWidth: 235)
+            StorageMenu(showsSample: $showsSample, fixtureOnly: Self.sampleLaunch, reports: reports, preview: preview)
         } label: {
-            Image(systemName: MenuBarIndicator.symbol)
-                .overlay(alignment: .topTrailing) {
-                    if indicator.showsBadge {
-                        Circle()
-                            .frame(width: 5, height: 5)
-                            .accessibilityHidden(true)
-                    }
-                }
+            Image(nsImage: indicator.image)
                 .accessibilityLabel(indicator.accessibilityLabel)
         }
-        .menuBarExtraStyle(.window)
+        .menuBarExtraStyle(.menu)
+
+        Window("Review Cleanup", id: "cleanup") {
+            reviewWindow
+                .task { startMonitoring() }
+        }
+        .defaultSize(width: 520, height: 470)
+        .defaultLaunchBehavior(.presented)
     }
 
-    private func quit() {
-        NSApplication.shared.terminate(nil)
+    private var indicator: MenuBarIndicator {
+        let liveCount = reports.canShowOpportunity ? reports.report?.ready.count ?? 0 : 0
+        return MenuBarIndicator(eligibleCount: showsSample ? preview.ready.count : liveCount)
+    }
+
+    @ViewBuilder
+    private var reviewWindow: some View {
+        if showsSample {
+            CleanupReview(preview: preview, showDailyReport: dailyReportAction)
+        } else {
+            ReportReview(reports: reports, showSample: openSample)
+        }
+    }
+
+    private var dailyReportAction: (() -> Void)? {
+        if Self.sampleLaunch { return nil }
+        return { openReport() }
+    }
+
+    private func startMonitoring() {
+        if !Self.sampleLaunch { reports.startMonitoring() }
+    }
+
+    private func openReport() { showsSample = false }
+
+    private func openSample() {
+        preview.show(.review)
+        showsSample = true
     }
 }
