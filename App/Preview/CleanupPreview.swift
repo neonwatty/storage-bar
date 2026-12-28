@@ -4,28 +4,13 @@ import Observation
 @MainActor
 @Observable
 final class CleanupPreview {
-    enum Page: String, CaseIterable, Identifiable {
-        case review = "Review"
-        case history = "History"
-        case settings = "Settings"
-
-        var id: Self { self }
-    }
-
-    enum Activity {
-        case scanning
-        case cleaning
-
-        var label: String { self == .scanning ? "Scanning…" : "Cleaning…" }
-    }
-
     private(set) var plan: SamplePlan?
     private(set) var sampleUnavailable = false
     private var session = UUID()
     private var revision = UUID()
     let recorder = SampleRecorder()
 
-    let fixtures: FixtureRunner?
+    let fixtures: (any CleanupRunner)?
     private(set) var cancelling = false
     private(set) var progress = ""
     private var observed: FixtureSpace?
@@ -35,7 +20,7 @@ final class CleanupPreview {
         return "\(availableGB.formatted(.number.precision(.fractionLength(1)))) GB"
     }
 
-    init(plan: SamplePlan? = nil, fixtures: FixtureRunner? = nil) {
+    init(plan: SamplePlan? = nil, fixtures: (any CleanupRunner)? = nil) {
         self.fixtures = fixtures
         if fixtures != nil { history = [] }
         self.plan = plan
@@ -72,8 +57,17 @@ final class CleanupPreview {
     private var skipped: Set<CleanupItem.ID> = [] { didSet { revision = UUID() } }
     private var cachesOnly: Set<CleanupItem.ID> = [] { didSet { revision = UUID() } }
 
+    var usesProjects: Bool { fixtures is CacheRunner }
     var isBusy: Bool { activity != nil }
-    var canReview: Bool { scenario.canReview && !rulesChanged && plan?.report.complete == true }
+    var canReview: Bool {
+        scenario.canReview && !rulesChanged && plan?.report.complete == true
+            && (!usesProjects || plan?.report.isFresh(at: .now) == true)
+    }
+    private var expiry: Task<Void, Never>?
+
+    func expireIfNeeded(at date: Date) {
+        if usesProjects, let plan, !plan.report.isFresh(at: date) { scenario = .stale }
+    }
     private var selection: SampleSelection? {
         plan.map { SampleSelection(plan: $0, appliedRules: appliedRules, holds: holds, removed: removed) }
     }
@@ -162,7 +156,7 @@ final class CleanupPreview {
         defer { activity = nil }
         guard (try? await Task.sleep(for: delay)) != nil else { return }
         if let fixtures { await refresh(fixtures) }
-        scannedAt = .now
+        if fixtures == nil { scannedAt = .now }
         if scenario == .offline && !reconnect { return }
         if !scenario.canReview { scenario = .ready }
         appliedRules = rules
@@ -221,18 +215,17 @@ final class CleanupPreview {
 
 extension CleanupPreview {
     private func execute(
-        _ approval: SampleApproval, current: SampleApproval, runner: FixtureRunner, delay: Duration
+        _ approval: SampleApproval, current: SampleApproval, runner: any CleanupRunner, delay: Duration
     ) async {
         cancelling = false
         do {
-            let batch = try await runner.run(approval, current: current) {
+            let receipt = try await runner.execute(approval, current: current) {
                 await self.recorder.consume(approval)
             } progress: { index in
                 await self.recheck(index, total: approval.items.count, delay: delay)
             }
             await refresh(runner)
-            let receipt = batch.receipt
-            if !history.contains(where: { $0.id == batch.id }) { history.insert(receipt, at: 0) }
+            if !history.contains(where: { $0.id == receipt.id }) { history.insert(receipt, at: 0) }
             showReceipt(receipt)
         } catch {
             if !recorder.attempts.contains(where: { $0.id == approval.id }) {
@@ -249,14 +242,18 @@ extension CleanupPreview {
         return rules
     }
 
-    private func refresh(_ runner: FixtureRunner) async {
+    private func refresh(_ runner: any CleanupRunner) async {
         do {
             let snapshot = try await runner.scan()
             plan = snapshot.plan
             observed = snapshot.space
             history = snapshot.history
             sampleUnavailable = snapshot.plan == nil
-            scannedAt = .now
+            expiry?.cancel()
+            if let plan {
+                scannedAt = usesProjects ? plan.report.observedAt : .now
+                if usesProjects { expiry = expireAfterReviewWindow() }
+            }
             clearSelection()
         } catch {
             plan = nil

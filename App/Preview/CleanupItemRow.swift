@@ -39,7 +39,7 @@ struct CleanupItemRow: View {
     private var estimate: String? {
         guard !preview.usesCaches(for: item) else { return nil }
         guard let size = item.gigabytes else { return "Size unknown" }
-        return "\(size.formatted(.number.precision(.fractionLength(1)))) GB"
+        return CleanupItem.estimate(size)
     }
 
     private func toggle() { preview.toggle(item) }

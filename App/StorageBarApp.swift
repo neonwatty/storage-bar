@@ -4,9 +4,15 @@ import SwiftUI
 @main
 struct StorageBarApp: App {
     private static let disposable = ProcessInfo.processInfo.arguments.contains("--disposable")
-    private static let sampleLaunch = disposable || ProcessInfo.processInfo.arguments.contains("--sample")
+    private static let projects = ProcessInfo.processInfo.arguments.contains("--cache-projects")
+    private static let sampleLaunch = projects || disposable || ProcessInfo.processInfo.arguments.contains("--sample")
 
-    @State private var preview = CleanupPreview(fixtures: Self.disposable ? FixtureRunner() : nil)
+    private static func runner() -> (any CleanupRunner)? {
+        if projects { return CacheRunner(scanner: ProjectScanner()) }
+        return disposable ? FixtureRunner() : nil
+    }
+
+    @State private var preview = CleanupPreview(fixtures: Self.runner())
     @State private var reports = LiveStorageReports()
     @State private var showsSample = Self.sampleLaunch
 

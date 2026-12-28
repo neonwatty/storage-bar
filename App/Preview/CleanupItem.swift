@@ -24,6 +24,14 @@ struct CleanupItem: Identifiable, Equatable, Codable, Sendable {
         }
     }
 
+    static func estimate(_ gigabytes: Double) -> String {
+        let bytes = gigabytes * 1_000_000_000
+        if bytes > 0, bytes < 100_000_000 {
+            return Int64(bytes.rounded()).formatted(.byteCount(style: .file))
+        }
+        return "\(gigabytes.formatted(.number.precision(.fractionLength(1)))) GB"
+    }
+
     let id: String
     let name: String
     let location: String

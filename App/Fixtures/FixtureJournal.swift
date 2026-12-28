@@ -1,8 +1,18 @@
 import Darwin
 import Foundation
 
+protocol JournalBatch: Codable {
+    var id: UUID { get }
+    var date: Date { get }
+    func follows(_ previous: Self) -> Bool
+}
+
+extension FixtureBatch: JournalBatch {}
+
+typealias FixtureJournal = ReceiptJournal<FixtureBatch>
+
 /// Hold this lock from recovery through the last result, including any suspension between items.
-final class FixtureJournal {
+final class ReceiptJournal<Batch: JournalBatch> {
     private let directory: URL
     private let descriptor: Int32
 
@@ -27,7 +37,7 @@ final class FixtureJournal {
 
     deinit { close(descriptor) }
 
-    func history() throws -> [FixtureBatch] {
+    func history() throws -> [Batch] {
         let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
         try verifyDirectory()
         // A crash before publication can only leave a pending file. Never use it as a receipt.
@@ -36,23 +46,23 @@ final class FixtureJournal {
         }
     }
 
-    func begin(_ batch: FixtureBatch) throws {
+    func begin(_ batch: Batch) throws {
         _ = try history()
         try publish(batch, flags: UInt32(RENAME_EXCL))
     }
 
-    func update(_ batch: FixtureBatch) throws {
+    func update(_ batch: Batch) throws {
         try verifyDirectory()
         let existing = try read(filename(batch))
         guard batch.follows(existing) else { throw CocoaError(.fileReadCorruptFile) }
         try publish(batch, flags: UInt32(RENAME_SWAP))
     }
 
-    private func filename(_ batch: FixtureBatch) -> String {
+    private func filename(_ batch: Batch) -> String {
         batch.id.uuidString + ".json"
     }
 
-    private func read(_ name: String) throws -> FixtureBatch {
+    private func read(_ name: String) throws -> Batch {
         guard name.hasSuffix(".json") else { throw CocoaError(.fileReadCorruptFile) }
         let file = openat(descriptor, name, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
         guard file >= 0 else { throw Self.failure() }
@@ -62,14 +72,14 @@ final class FixtureJournal {
             throw CocoaError(.fileReadCorruptFile)
         }
         let data = try FileHandle(fileDescriptor: file, closeOnDealloc: false).readToEnd()
-        let batch = try JSONDecoder().decode(FixtureBatch.self, from: data ?? Data())
+        let batch = try JSONDecoder().decode(Batch.self, from: data ?? Data())
         guard name == filename(batch) else { throw CocoaError(.fileReadCorruptFile) }
         return batch
     }
 
     // Both operations commit with one same-directory rename. EXCL rejects replay, SWAP requires an
     // existing batch and leaves the old version at the temporary name until the deferred unlink.
-    private func publish(_ batch: FixtureBatch, flags: UInt32) throws {
+    private func publish(_ batch: Batch, flags: UInt32) throws {
         let data = try JSONEncoder().encode(batch)
         let pending = ".pending-" + UUID().uuidString
         let file = openat(descriptor, pending, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)

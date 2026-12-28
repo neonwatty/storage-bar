@@ -270,23 +270,23 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 
 - [x] Run `make scanner-check` and `make check`. Check immediately below, at and above the 7- and 14-day defaults. Exercise new source, build and chat activity, a protected path, mount, active checkout, tracked file, symlink, replacement, replay and false success.
 - [x] Exercise an explicit policy override, then change the policy between review and action. Check the filesystem independently in both cases.
-- [ ] Confirm independent review and macOS quality on the published PR head.
+- [x] Confirm independent review and macOS quality on the published PR head.
 
 **Receipt**
 
-- **State** Implementation verified at `a28ff51` against base and recovery point `f5e709f`. The scanner PR tracks its final head and macOS check.
+- **State** Done. [PR #6](https://github.com/neonwatty/storage-bar/pull/6) merged at `e80f286`. Base and recovery point `f5e709f`, tested implementation `a28ff51`. Independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52387544941) passed at `e6ada99`.
 - **Verification** Isolated `make check` passed 64 scanner and 58 Swift tests, strict lint, Release and Periphery. A selected cache disappeared and its sibling and tracked source survived. Changed policy, new activity, a replaced target and a bind mount prevented removal. The idle tests include one nanosecond on either side of each limit.
 - **Independent review** Fixed ambiguous results after an interrupted move, inconsistent report timestamps and edits during removal. A duplicate hard link inside the cache now holds it before staging. A changed checkout can hold later targets in that checkout. [Scanner behavior](scanner.md#reviewed-caches)
 - **Boundary** The interactive command requires terminal confirmation. The internal batch cursor enforces order and single use within one process. The native caller must journal approval before dispatch and prevent replay across launches. No installed entry point changed.
-- **Next action** Verify the hosted scanner check. Connect the native app to temporary Git projects in 5B.
+- **Next action** Connect the native app to temporary Git projects in 5B.
 
 ### 5B — Connect native Review to the cache scanner
 
 **Work checklist**
 
-- [ ] Use scanner observations for Review, selection and the menu bar dot. Keep the app sandbox and separate test data from the normal daily folder.
-- [ ] Carry the exact approval into the scanner. Persist attempts before dispatch, support cancellation between items and reconcile interruption without replay.
-- [ ] Refresh inventory and available space after execution. Show verified outcomes in History, even after relaunch or a refresh error.
+- [x] Use scanner observations for Review, selection and the menu bar dot. Keep the app sandbox and separate test data from the normal daily folder.
+- [x] Carry the exact approval into the scanner. Persist attempts before dispatch, support cancellation between items and reconcile interruption without replay.
+- [x] Refresh inventory and available space after execution. Show verified outcomes in History, even after relaunch or a refresh error.
 
 **Definition of done**
 
@@ -298,7 +298,7 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 - [ ] Run `make check`, including selection, stale input, cancellation, interruption and failure tests. Run the isolated Release workflow on two Macs with generated data. Inspect the files independently, relaunch and compare History.
 - [ ] Record the exact scanner and app revisions, independent review and required macOS CI. Keep machine-specific details private.
 
-**Receipt** Pending. Depends on the 5A scanner contract. Keep installation and real cleanup gated.
+**Receipt** In progress. Base and recovery point `e80f286`. [Test Projects](testing.md#disposable-git-projects) pairs the sandboxed app with the scanner over private pipes. Local Release removed one selected cache, preserved the skipped cache and held it after a new build. Both outcomes persisted across relaunch. The installed entry points remain unchanged.
 
 ### 5C — Pilot one real cache
 

@@ -25,9 +25,9 @@ struct CleanupBatchSummary: View {
     private var estimate: String {
         let sizes = items.compactMap(\.gigabytes)
         let unknownCount = items.count - sizes.count
-        let total = sizes.reduce(0, +).formatted(.number.precision(.fractionLength(1)))
+        let total = CleanupItem.estimate(sizes.reduce(0, +))
         return [
-            sizes.isEmpty ? nil : "≈\(total) GB estimated",
+            sizes.isEmpty ? nil : "≈\(total) estimated",
             unknownCount == 0 ? nil : "\(unknownCount) unknown"
         ]
         .compactMap { $0 }

@@ -34,6 +34,30 @@ Use an isolated copy of the Release app with its own sandbox. Launch it with `op
 3. In a fresh isolated sandbox, interrupt only the test process after the first recorded removal. Relaunch with the same flag. Expect a preserved removal, an interrupted item marked **Not run**, and a new approval before the second effect. An interruption during an unconfirmed attempt yields **Unverified**. Recovery never runs a removal.
 4. Use `make check` for replacement, permissions, changed rules, missing inventory, lock contention and false-success coverage. For a fresh pair, use a separate test sandbox. A scan does not repopulate a consumed inventory.
 
+## Disposable Git projects
+
+**Test Projects** uses the scanner to inspect and remove populated caches in two generated Git worktrees. The launcher accepts an isolated test app executable. It creates its own temporary home, local Git project and synthetic activity, process and Docker inventories. It only accepts the two cache identities it created. It has no option for a user project, external report or custom command. The normal app launch still reads daily reports without cleanup authority.
+
+Build on a development Mac with the pinned Node version. Use a separate build location if the Release product is currently running. The following creates a locally signed test copy with its own app sandbox.
+
+```sh
+npm --prefix Scanner ci
+make check
+scratch=$(mktemp -d /private/tmp/StorageBarTest.XXXXXXXX)
+app="$scratch/StorageBar Test.app"
+ditto .build/release/Build/Products/Release/StorageBar.app "$app"
+plutil -replace CFBundleIdentifier -string "me.neonwatty.storagebar.fixture$(uuidgen)" "$app/Contents/Info.plist"
+codesign --force --sign - --options runtime --entitlements StorageBar.entitlements "$app"
+node Scanner/scripts/rehearse-caches.mjs "$app/Contents/MacOS/StorageBar"
+```
+
+1. Expect two caches and a dot. **Scan Now** refreshes the scanner inventory. Under **Edit Selection**, skip one cache and click **Clean 1 item**. Expect **Removed** and one remaining opportunity. Inspect both test checkouts at the printed temporary fixture location while the app is open. Only the selected directory should be absent. Tracked files must remain.
+2. Update the remaining fixture’s generated file after review and click **Clean 1 item**. Expect **Held**, the new contents intact and a refreshed review without a cleanup button. Compare the estimated size with the separate available-space readings.
+3. Quit and rerun the last command using the same test copy. Each launch creates new disposable projects. History retains both earlier outcomes in the isolated sandbox. The worker retires its own temporary projects on exit.
+4. For the two-item case, leave both included and click **Clean 2 items**. Verify the receipt, the absence of both outputs, unchanged source files and a cleared dot. The automated suites also cover cancellation, lost responses, interruption, duplicate approval and expiry.
+
+The test launcher is a development tool. Before any live pilot, review the production worker connection, its approval boundary and installation separately. A report, menu bar scan or timer has no authority to start the adapter.
+
 ## Second-Mac acceptance
 
 Use an authorized Mac and record its macOS and Xcode versions and the exact app revision in a private receipt. Run `make check`, launch the built app, and exercise the menu bar affordance, quit and relaunch. Use the Release app to select a folder of synthetic dated reports, then quit and relaunch to confirm the bookmark works. Verify an empty report, a candidate report, and stale, incomplete, or unavailable input. Add manual scan concurrency testing when the scan service is connected. Check light and dark appearance.
