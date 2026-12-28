@@ -10,6 +10,21 @@
 
 Xcode builds a Release index and Periphery uses it to check for unused code. Investigate each result before removing code. Add focused fixture tests for behavior changes. Fixture tests cover the dot, worktree overlap, partial cleanup, report freshness, and dated file selection. Confirm the newest malformed report produces an error instead of silently reading an older file.
 
+## Sample approval
+
+The [synthetic plan](../App/Preview/SamplePlan.json) is shared by Swift and the scanner's review tests. It includes display labels and an image row projected from Docker history. The sample clock starts at the fixture observation. Adjusting the example thresholds only changes the sample.
+
+1. Launch an isolated Release build with separate preferences and connect a temporary synthetic daily folder. Open **Try Sample**. The `--sample` launch supports a sample-only walkthrough and hides the return action.
+2. Choose **Edit Selection**, **Caches Only** and **Skip** for the unrelated `.next` cache. Expect two caches, one container and one image. Approve the four items once. Check the simulated receipt and the two remaining items.
+3. Select **Scan out of date** and confirm that **Scan Now** restores review. Return to **Daily Report** and verify the original file checksum and read-only controls.
+4. Run `make check` for scanner parity, concurrent clicks, replay and rejection cases. The recorder stores attempts in memory. It never runs the report's commands.
+
+Inspect the approval ID, event and fixed reason code in unified logging. A successful click produces `created` and `consumed` with the same ID. A duplicate produces `rejected` with reason `duplicate`.
+
+```sh
+log show --last 10m --style compact --predicate 'subsystem == "me.neonwatty.storagebar" AND category == "Approval"'
+```
+
 ## Second-Mac acceptance
 
 Use an authorized Mac and record its macOS and Xcode versions and the exact app revision in a private receipt. Run `make check`, launch the built app, and exercise the menu bar affordance, quit and relaunch. Use the Release app to select a folder of synthetic dated reports, then quit and relaunch to confirm the bookmark works. Verify an empty report, a candidate report, and stale, incomplete, or unavailable input. Add manual scan concurrency testing when the scan service is connected. Check light and dark appearance.
