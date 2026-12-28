@@ -1,0 +1,55 @@
+#!/bin/bash
+# Only create a private copy. No install, launch or machine registration.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --candidate ) ]]; then
+    echo "Usage: scripts/stage-cache-pilot [--candidate]" >&2
+    exit 1
+fi
+[[ "$(node --version)" == "v$(sed 's/^v//' Scanner/.nvmrc)" ]]
+product=.build/release/Build/Products/Release/StorageBar.app
+[[ -d "$product" && -f Scanner/dist/maintenance/pilot-bridge.js ]]
+root=$(mktemp -d /private/tmp/StorageBarPilotTest.XXXXXXXX)
+app="$root/StorageBar.app"
+worker="$app/Contents/XPCServices/StorageBarCacheWorker.xpc"
+scanner="$worker/Contents/Resources/Scanner"
+node="$worker/Contents/Helpers/node"
+id=me.neonwatty.storagebar
+
+ditto "$product" "$app"
+[[ ! -e "$scanner" && ! -e "$node" ]]
+mkdir -p "$worker/Contents/Helpers" "$scanner"
+cp "$(node -p 'process.execPath')" "$node"
+cp Scanner/package.json "$scanner/"
+ditto Scanner/dist "$scanner/dist"
+if [[ $# -eq 0 ]]; then
+    id="$id.fixturepilot$(uuidgen | tr -d '-' | tr 'A-F' 'a-f')"
+    mkdir "$scanner/test"
+    cp Scanner/test/{cache-fixture,pilot-projects}.mjs "$scanner/test/"
+else
+    # Only fixture setup needs the command-line scanner.
+    rm "$scanner/dist/maintenance/cli.js"
+fi
+plutil -insert StorageBarCachePilot -bool YES "$app/Contents/Info.plist"
+plutil -replace CFBundleIdentifier -string "$id" "$app/Contents/Info.plist"
+plutil -replace CFBundleIdentifier -string "$id.cacheworker" "$worker/Contents/Info.plist"
+codesign --verify --strict "$node"
+codesign --force --sign - --options runtime "$worker"
+codesign --force --sign - --options runtime --entitlements StorageBar.entitlements "$app"
+codesign --verify --deep --strict "$app"
+
+code_hash() {
+    local digest
+    digest=$(codesign --display --verbose=4 "$1" 2>&1 | awk -F= '/^CDHash=/ {print $2}')
+    [[ "$digest" =~ ^[a-f0-9]{40}$ ]] || return 1
+    printf '%s' "$digest"
+}
+
+app_hash=$(code_hash "$app")
+worker_hash=$(code_hash "$worker")
+node_hash=$(code_hash "$node")
+umask 077
+mkdir "$root/PilotState"
+printf 'storagebar-cache-pilot-v1 %s %s %s\n' "$app_hash" "$worker_hash" "$node_hash" \
+    > "$root/PilotState/cache-pilot.pin"
+printf '%s\n' "$app"

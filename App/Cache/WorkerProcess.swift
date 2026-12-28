@@ -20,7 +20,13 @@ final class WorkerProcess: Sendable {
     private let closed = Mutex(false)
     private let timeout: Duration
 
-    init(executable: URL, script: URL, timeout: Duration = .seconds(600)) throws {
+    private let prepare: @Sendable (Data) throws -> Data
+
+    init(
+        executable: URL, script: URL, timeout: Duration = .seconds(600),
+        arguments: [String]? = nil, environment: [String: String] = [:],
+        prepare: @escaping @Sendable (Data) throws -> Data = { $0 }
+    ) throws {
         let requests = Pipe()
         let replies = Pipe()
         let writer = requests.fileHandleForWriting
@@ -31,9 +37,9 @@ final class WorkerProcess: Sendable {
 
         let child = Process()
         child.executableURL = executable
-        child.arguments = [script.path]
+        child.arguments = arguments ?? [script.path]
         child.currentDirectoryURL = FileManager.default.temporaryDirectory
-        child.environment = [:]
+        child.environment = environment
         child.standardInput = requests
         child.standardOutput = replies
         child.standardError = FileHandle.nullDevice
@@ -43,6 +49,7 @@ final class WorkerProcess: Sendable {
         self.input = writer
         self.output = reader
         self.timeout = timeout
+        self.prepare = prepare
     }
 
     deinit { close() }
@@ -54,7 +61,7 @@ final class WorkerProcess: Sendable {
                 let deadline = ContinuousClock.now.advanced(by: timeout)
                 guard WorkerWire.accepts(message, version: WorkerWire.version)
                 else { throw Failure.invalidFrame }
-                var frame = message
+                var frame = try prepare(message)
                 frame.append(10)
                 try writeFrame(frame, until: deadline)
                 let response = try readFrame(until: deadline)

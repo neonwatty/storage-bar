@@ -9,7 +9,7 @@ import {
   type CacheTarget,
   manifest,
 } from "./cache-selection.js";
-import { defaultConfigPath } from "./config.js";
+import { type ConfigMode, defaultConfigPath } from "./config.js";
 import type { Entry } from "./model.js";
 
 export { manifest };
@@ -78,8 +78,16 @@ export function prepareCacheBatch(
   input: unknown,
   targets: readonly string[],
   configPath: string,
+  mode: ConfigMode = "standard",
+  authorized?: () => boolean,
 ) {
-  const { rows, scope } = cacheSelection(input, targets, configPath);
+  const { rows, scope } = cacheSelection(
+    input,
+    targets,
+    configPath,
+    mode,
+    authorized,
+  );
   return sequence(rows, (row) => recheckAndRemove(scope, row));
 }
 

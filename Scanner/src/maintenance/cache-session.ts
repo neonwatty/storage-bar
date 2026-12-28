@@ -2,9 +2,12 @@ import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { isAbsolute } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import type { CacheStatus } from "./cache-selection.js";
+import { absent, pendingCache } from "./cache-staging.js";
 import { prepareCacheBatch } from "./cleanup.js";
-import { loadConfig, object } from "./config.js";
+import { type ConfigMode, loadConfig, object } from "./config.js";
 import { manualHistory } from "./history.js";
+import { identity } from "./identity.js";
 import type { Entry } from "./model.js";
 import { report } from "./report.js";
 import { runScan } from "./scan-run.js";
@@ -26,10 +29,18 @@ function requireValid(condition: unknown): asserts condition {
   if (!condition) throw new Error("Invalid cache session request");
 }
 
-function inventory(configPath: string) {
+function consumeRequestID(value: unknown, seen: Set<string>) {
+  requireValid(typeof value === "string" && uuid.test(value));
+  const key = value.toLowerCase();
+  requireValid(!seen.has(key));
+  seen.add(key);
+  return value;
+}
+
+function inventory(configPath: string, mode: ConfigMode) {
   let plan: ReturnType<typeof report> | undefined;
   runScan("manual", (run) => {
-    const config = loadConfig(configPath);
+    const config = loadConfig(configPath, mode);
     const previous = manualHistory();
     plan = report(config, run, Date.now(), previous);
     return plan.issues.length
@@ -55,35 +66,103 @@ function selection(request: Record<string, unknown>) {
   return { id, index, targets: [...targets] as string[] };
 }
 
+function advance(
+  current: NonNullable<Review["selection"]>,
+  { id, index, targets }: ReturnType<typeof selection>,
+) {
+  requireValid(
+    current.id === id &&
+      current.index === index &&
+      isDeepStrictEqual(current.targets, targets),
+  );
+  current.index++;
+  return current.batch.next(targets[index]!);
+}
+
+function pilotRemoval(
+  plan: Review["plan"],
+  id: string,
+  target: string,
+  status: CacheStatus,
+) {
+  if (status !== "removed" && status !== "alreadyRemoved") return;
+  const row = plan.entries.find((entry) => entry.target === target);
+  const engine = plan.dockerHistory?.engineId;
+  if (!row?.approval || !row.project || !engine) return;
+  return {
+    id,
+    target,
+    project: row.project,
+    root: row.approval.root,
+    rootId: row.approval.rootId,
+    policy: plan.reviewPolicy.configFingerprint,
+    engine,
+  };
+}
+
+// Absence from inventory alone could mean the checkout vanished or was
+// replaced. Attach evidence only to a fresh response on this connection.
+function encodedReport(
+  plan: Review["plan"],
+  removal: ReturnType<typeof pilotRemoval>,
+) {
+  let confirmedPilotID: string | undefined;
+  if (removal) {
+    const { id, target, project, root, rootId, policy, engine } = removal;
+    try {
+      if (
+        plan.reviewPolicy.configFingerprint === policy &&
+        plan.dockerHistory?.engineId === engine &&
+        plan.entries.some(
+          (e) =>
+            e.resource === "worktree" &&
+            e.target === root &&
+            e.project === project,
+        ) &&
+        !plan.entries.some((e) => e.target === target) &&
+        identity(root) === rootId &&
+        !pendingCache(target) &&
+        absent(target)
+      )
+        confirmedPilotID = id;
+    } catch {
+      // Missing filesystem evidence leaves the fresh report unconfirmed.
+    }
+  }
+  const output = confirmedPilotID ? { ...plan, confirmedPilotID } : plan;
+  return Buffer.from(JSON.stringify(output)).toString("base64");
+}
+
 // One trusted connection owns one session. It supplies the effective config
 // path, never the requesting client. No session state survives reconnection.
 export function createCacheSession(
   configPath: string,
   checkInventory?: (entries: readonly Entry[]) => void,
+  pilot = false,
+  authorized?: () => boolean,
 ) {
-  requireValid(isAbsolute(configPath));
+  requireValid(isAbsolute(configPath) && typeof pilot === "boolean");
+  const mode: ConfigMode = pilot ? "pilot" : "standard";
   const seen = new Set<string>();
   const issued = new Set<string>();
   let review: Review | undefined;
+  let removal: ReturnType<typeof pilotRemoval>;
 
   return (input: unknown) => {
     const request = object(input);
-    const { operation, requestID } = request;
-    requireValid(typeof requestID === "string" && uuid.test(requestID));
-    const key = requestID.toLowerCase();
-    requireValid(!seen.has(key));
-    seen.add(key);
+    const { operation } = request;
+    const requestID = consumeRequestID(request.requestID, seen);
     if (operation === "scan") {
       review = undefined;
       requireValid(Object.keys(request).length === 2);
-      const plan = inventory(configPath);
+      const plan = inventory(configPath, mode);
       checkInventory?.(plan.entries);
       const token = randomUUID();
       review = { token, plan };
       return {
         requestID,
         token,
-        report: Buffer.from(JSON.stringify(plan)).toString("base64"),
+        report: encodedReport(plan, removal),
       };
     }
     requireValid(
@@ -92,22 +171,22 @@ export function createCacheSession(
         request.token === review.token &&
         Object.keys(request).length === 6,
     );
-    const { id, targets, index } = selection(request);
+    const selected = selection(request);
     if (!review.selection) {
+      const { id, targets, index } = selected;
       requireValid(index === 0 && !issued.has(id.toLowerCase()));
-      const batch = prepareCacheBatch(review.plan, targets, configPath);
+      const batch = prepareCacheBatch(
+        review.plan,
+        targets,
+        configPath,
+        mode,
+        authorized,
+      );
       review.selection = { batch, id, targets, index: 0 };
       issued.add(id.toLowerCase());
     }
-    const current = review.selection;
-    requireValid(
-      current.id === id &&
-        current.index === index &&
-        isDeepStrictEqual(current.targets, targets),
-    );
-    current.index++;
-    const target = targets[index]!;
-    const { status } = current.batch.next(target);
+    const { target, status } = advance(review.selection, selected);
+    if (pilot) removal = pilotRemoval(review.plan, selected.id, target, status);
     return { requestID, target, status };
   };
 }

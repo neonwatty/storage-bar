@@ -3,14 +3,16 @@ import Foundation
 actor CacheRunner: CleanupRunner {
     private let base: URL
     private let scanner: any CacheScanner
+    private let singleUse: Bool
     private var reviewed: SamplePlan?
 
     init(
         base: URL = URL.applicationSupportDirectory.appending(path: "StorageBar/CacheProjects"),
-        scanner: any CacheScanner
+        scanner: any CacheScanner, singleUse: Bool = false
     ) {
         self.base = base
         self.scanner = scanner
+        self.singleUse = singleUse
     }
 
     func scan() async throws -> FixtureRunner.Snapshot {
@@ -30,6 +32,12 @@ actor CacheRunner: CleanupRunner {
     ) async throws -> SampleReceiptRecord {
         let journal = try ReceiptJournal<CacheBatch>(base: base)
         let history = try recover(journal)
+        if singleUse {
+            guard history.isEmpty else { throw ApprovalDiagnostic.Reason.duplicate }
+            guard approval.targets.count == 1, let target = approval.targets.first,
+                PilotPermit.accepts(path: target.target)
+            else { throw ApprovalDiagnostic.Reason.invalidTarget }
+        }
         guard !history.contains(where: { $0.id == approval.id }) else { throw ApprovalDiagnostic.Reason.duplicate }
         try validate(approval, current: current)
         var batch = CacheBatch(approval, base: base)

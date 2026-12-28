@@ -251,7 +251,7 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 
 ## Phase 5 — Enable real cache cleanup
 
-**Scope and dependencies.** Build on [Phase 4](https://github.com/neonwatty/storage-bar/pull/5) at `f5e709f`. Deliver the scanner and native workflow in separate PRs. Keep daily reports read-only through the rehearsals. No production installation, policy, scheduled job or real cache changes are included through 5C.1.
+**Scope and dependencies.** Build on [Phase 4](https://github.com/neonwatty/storage-bar/pull/5) at `f5e709f`. Deliver the scanner and native workflow in separate PRs. Keep daily reports read-only through the rehearsals. No production installation, policy, scheduled job or real cache changes are included through 5C.2.
 
 ### 5A — Recheck and remove only selected generated output
 
@@ -335,7 +335,29 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 - **[Release rehearsal](testing.md#private-worker-rehearsal)** On the development Mac, the sandboxed app showed two ready caches. After an edit to the second, one click returned **1 removed · 1 held**. The original paths showed only the first directory absent, the edit preserved and both tracked sources intact. Review showed one held item. Relaunch kept the receipt and left both fresh caches untouched.
 - **Boundary** The [XPC service](scanner.md#private-cache-worker) only accepts a staged rehearsal. The ordinary app and both report entry points retain their existing behavior. Review the installation pairing separately before any live changes.
 
-### 5C.2 — Pilot one real cache
+### 5C.2 — Prepare a single-cache pilot
+
+**Scope and dependencies** Start from [PR #8](https://github.com/neonwatty/storage-bar/pull/8) at `8673743`. Bind the sandboxed app, private worker and packaged scanner to the installation. Keep the current installation and report jobs unchanged. Test with synthetic resources only.
+
+**Work checklist**
+
+- [ ] Verify both peer identities and the scanner package. Require a separate, installation-specific trust decision. Preserve Daily Reports when the pilot is unavailable.
+- [ ] Reload the same effective policy for scan and recheck, including the seven-day worktree override. Keep the existing scan and schedule commands read-only.
+- [ ] Let the owner inspect the exact path, idle evidence, estimate and effect before approving one Next.js cache. Keep a single-use record and a receipt across relaunch.
+
+**Definition of done**
+
+- [ ] A staged copy can remove only one explicitly selected disposable cache. Changes after review hold the item. A new scan and independent inspection match the receipt.
+- [ ] An untrusted or incomplete package, repeated approval, policy change or selection outside the pilot cannot cause removal. No normal build gains an unattended cleanup command.
+
+**Verification**
+
+- [ ] Run `make check` and test the installation checks, limits, effective policy and recovery. Run a sandboxed Release rehearsal with disposable projects and verify the original paths before quitting.
+- [ ] Record independent review, required macOS CI, proposed installation and rollback. Leave installation and live removal for separate owner decisions.
+
+**Receipt** In progress. Base and recovery point `8673743`. No live changes.
+
+### 5C.3 — Pilot one real cache
 
 **Work checklist**
 

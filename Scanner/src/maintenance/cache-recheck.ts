@@ -87,22 +87,33 @@ function stillIdle(
   return paths !== null && ![...paths].some((p) => beneath(p, root));
 }
 
+function authorized(scope: CacheScope) {
+  if (scope.mode === "standard") return true;
+  try {
+    return scope.authorized?.() === true;
+  } catch {
+    return false;
+  }
+}
+
 function attempt(
   scope: CacheScope,
   row: CacheTarget,
   run: Command,
 ): CacheStatus {
   const start = Date.now();
-  const config = loadConfig(scope.configPath);
+  const readPolicy = () => loadConfig(scope.configPath, scope.mode);
+  const config = readPolicy();
   const { root, rootId, fingerprint } = row.approval;
   const approved = () => {
+    if (!authorized(scope)) return false;
     const now = Date.now();
     return (
       now >= start &&
       now - start <= 60_000 &&
       start >= scope.observed &&
       now - scope.observed <= dayMs &&
-      isDeepStrictEqual(config, loadConfig(scope.configPath))
+      isDeepStrictEqual(config, readPolicy())
     );
   };
   if (!config.orbStack || config.activityFile || !approved()) return "held";

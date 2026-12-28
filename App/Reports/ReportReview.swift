@@ -6,6 +6,7 @@ struct ReportReview: View {
         case candidates
         case held
         case issues
+        case pilot
 
         var id: Self { self }
     }
@@ -22,6 +23,10 @@ struct ReportReview: View {
                 Label("Daily Reports", systemImage: "internaldrive")
                     .font(.headline)
                 Spacer()
+                if WorkerPair.pilotAvailable {
+                    Button("Review Cache…") { detail = .pilot }
+                        .disabled(reports.isScanning)
+                }
                 Button("Try Sample", action: showSample)
             }
             .padding(16)
@@ -34,7 +39,9 @@ struct ReportReview: View {
         .tint(PrototypePalette.plum)
         .fileImporter(isPresented: $choosesFolder, allowedContentTypes: [.folder], onCompletion: connect)
         .sheet(item: $detail) { detail in
-            if detail == .issues {
+            if detail == .pilot {
+                PilotReview()
+            } else if detail == .issues {
                 ScanIssuesView(issues: reports.scanIssues)
             } else if let report = reports.report {
                 ReportItemList(

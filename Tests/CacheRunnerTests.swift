@@ -90,6 +90,46 @@ struct CacheRunnerTests {
         #expect(await scanner.dispatched == batch.targets.map(\.target))
     }
 
+    @Test func pilotRefusesMultipleCachesAndNewApprovalsAfterRelaunch() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let original = try plan()
+        let scanner = Scanner(original)
+        let runner = CacheRunner(base: base, scanner: scanner, singleUse: true)
+        _ = try await runner.scan()
+        let multiple = approval(original)
+        await #expect(throws: ApprovalDiagnostic.Reason.invalidTarget) {
+            try await runner.execute(multiple, current: multiple) {
+                Issue.record("No approval should be consumed for multiple caches.")
+            } progress: { _ in
+                multiple.rules
+            }
+        }
+        #expect(await scanner.dispatched.isEmpty)
+        let first = approval(original, skipFirst: true)
+        let receipt = try await runner.execute(first, current: first) {
+        } progress: { _ in
+            first.rules
+        }
+        #expect(receipt.results.map(\.status) == [.removed])
+        #expect(await scanner.dispatched == first.targets.map(\.target))
+
+        let fresh = try plan()
+        let next = Scanner(fresh)
+        let relaunched = CacheRunner(base: base, scanner: next, singleUse: true)
+        let snapshot = try await relaunched.scan()
+        #expect(snapshot.history.map(\.id) == [first.id])
+        let second = approval(fresh, skipFirst: true)
+        #expect(second.id != first.id)
+        await #expect(throws: ApprovalDiagnostic.Reason.duplicate) {
+            try await relaunched.execute(second, current: second) {
+                Issue.record("A fresh ID must not reopen the pilot.")
+            } progress: { _ in
+                second.rules
+            }
+        }
+        #expect(await next.dispatched.isEmpty)
+    }
+
     @Test func cancellationBetweenItemsPreservesTheFirstOutcome() async throws {
         defer { try? FileManager.default.removeItem(at: base) }
         let plan = try plan()

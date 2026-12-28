@@ -10,7 +10,7 @@ struct DailyStorageReport: Decodable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case schemaVersion, mode, observedAt, disk, activity, issues, entries
+        case schemaVersion, mode, observedAt, disk, activity, issues, entries, confirmedPilotID
     }
 
     // Local provenance only. Even identical JSON read from another source is a new observation.
@@ -18,6 +18,7 @@ struct DailyStorageReport: Decodable, Sendable {
     let schemaVersion: Int
     let mode: String
     let observedAt: Date
+    let confirmedPilotID: UUID?
     let disk: Volume?
     let activity: Activity
     let issues: [String]

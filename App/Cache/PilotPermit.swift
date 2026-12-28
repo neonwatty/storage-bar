@@ -1,0 +1,110 @@
+import CryptoKit
+import Darwin
+import Foundation
+
+/// The installation record identifies the exact staged binaries. Only an
+/// approved request can create the one-use claim, even across worker launches.
+struct PilotPermit: Sendable {
+    let directory: URL
+    let registration: String
+
+    init(directory: URL, registration: String) {
+        // Foundation shortens these two system paths. Pass their physical
+        // spelling through to Node without resolving any user-owned links.
+        let path = directory.path
+        if path.hasPrefix("/tmp/") || path.hasPrefix("/var/") {
+            self.directory = URL(fileURLWithPath: "/private" + path, isDirectory: true)
+        } else {
+            self.directory = directory
+        }
+        self.registration = registration
+    }
+
+    private struct Request: Codable {
+        let requestID: UUID
+        let operation: String
+        let id: UUID?
+        let token: String?
+        let targets: [String]?
+        let index: Int?
+
+        var valid: Bool {
+            if operation == "scan" { return id == nil && token == nil && targets == nil && index == nil }
+            guard operation == "perform", id != nil, index == 0,
+                let token, UUID(uuidString: token) != nil,
+                let targets, targets.count == 1, let target = targets.first
+            else { return false }
+            return PilotPermit.accepts(path: target)
+        }
+    }
+
+    static func accepts(path: String) -> Bool {
+        guard path.hasPrefix("/"), path.hasSuffix("/.next") || path.hasSuffix("/.next-local"),
+            path.rangeOfCharacter(from: .controlCharacters.union(.newlines)) == nil
+        else { return false }
+        return !path.dropFirst().split(separator: "/", omittingEmptySubsequences: false).contains {
+            $0.isEmpty || $0 == "." || $0 == ".."
+        }
+    }
+
+    func verify() throws {
+        let folder = try registeredDirectory()
+        close(folder)
+    }
+
+    func prepare(_ message: Data) throws -> Data {
+        let request = try JSONDecoder().decode(Request.self, from: message)
+        guard request.valid else { throw WorkerWire.Failure.incompatible }
+        // Re-encode once so the checked fields and the scanner's input cannot differ.
+        let bytes = try JSONEncoder().encode(request)
+        guard WorkerWire.accepts(bytes, version: WorkerWire.version) else { throw WorkerWire.Failure.incompatible }
+        let folder = try registeredDirectory()
+        defer { close(folder) }
+        if request.operation == "perform" {
+            let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+            try claim(folder, digest: digest)
+        }
+        return bytes
+    }
+
+    private func registeredDirectory() throws -> Int32 {
+        guard let real = realpath(directory.path, nil) else { throw WorkerWire.Failure.unavailable }
+        defer { free(real) }
+        guard String(cString: real) == directory.path else { throw WorkerWire.Failure.unavailable }
+        let flags = O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK
+        let folder = open(directory.path, flags | O_DIRECTORY)
+        guard folder >= 0 else { throw WorkerWire.Failure.unavailable }
+        do {
+            var info = stat()
+            guard fstat(folder, &info) == 0, info.st_uid == geteuid(), info.st_mode & 0o7777 == 0o700 else {
+                throw WorkerWire.Failure.unavailable
+            }
+            let file = openat(folder, "cache-pilot.pin", flags)
+            guard file >= 0 else { throw WorkerWire.Failure.unavailable }
+            defer { close(file) }
+            let expected = Data(registration.utf8)
+            guard fstat(file, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_nlink == 1,
+                info.st_uid == geteuid(), info.st_mode & 0o7777 == 0o600, info.st_size == expected.count,
+                try FileHandle(fileDescriptor: file, closeOnDealloc: false).read(upToCount: expected.count + 1)
+                    == expected
+            else { throw WorkerWire.Failure.unavailable }
+            return folder
+        } catch {
+            close(folder)
+            throw error
+        }
+    }
+
+    private func claim(_ folder: Int32, digest: String) throws {
+        let name = "cache-pilot.used"
+        let descriptor = openat(folder, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        guard descriptor >= 0 else { throw WorkerWire.Failure.unavailable }
+        defer { close(descriptor) }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: false)
+        try handle.write(contentsOf: Data(digest.utf8))
+        try handle.synchronize()
+        guard fsync(folder) == 0 else { throw WorkerWire.Failure.unavailable }
+        // An uncertain save also consumes the attempt. Never remove the claim.
+        try verify()
+    }
+}

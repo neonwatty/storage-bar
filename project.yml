@@ -50,6 +50,8 @@ targets:
       - App/Cache/WorkerPair.swift
       - App/Cache/WorkerProcess.swift
       - App/Cache/WorkerEndpoint.swift
+      - App/Cache/PilotPermit.swift
+      - App/Reports/AccountHome.swift
     info:
       path: .generated/CacheWorkerInfo.plist
       properties:
@@ -74,6 +76,7 @@ targets:
       - App/Reports/ReportReadError.swift
       - App/Reports/ReportSnapshot.swift
       - App/Reports/ScanPaths.swift
+      - App/Reports/AccountHome.swift
       - App/Reports/ScanDiagnostic.swift
       - App/Reports/ScannerProcess.swift
       - App/Preview/CleanupItem.swift
