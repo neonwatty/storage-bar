@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { defaultConfigPath, loadConfig } from "./config.js";
 import { report } from "./report.js";
 import { command } from "./system.js";
-import { historyFromPlan, previousHistory } from "./history.js";
+import { historyFromPlan, manualHistory } from "./history.js";
 import type { Entry } from "./model.js";
 import {
   parseBucket,
@@ -13,6 +13,7 @@ import {
   verificationScope,
 } from "./review.js";
 import { verify } from "./verify.js";
+import { runScan } from "./scan-run.js";
 const help = [
   "Usage: storage-maintenance plan [--config <file>] [--json] [--previous <report>]",
   "       storage-maintenance apply --report <file>",
@@ -104,18 +105,16 @@ async function main(args: string[]): Promise<number> {
   ) {
     throw new Error(help);
   }
-  const config = loadConfig(parsed.values.config ?? defaultConfigPath);
-  const result = report(
-    config,
-    command,
-    Date.now(),
-    parsed.values.previous
-      ? previousHistory(parsed.values.previous)
-      : undefined,
-  );
-  if (parsed.values.json) console.log(JSON.stringify(result, null, 2));
-  else print(result);
-  return result.issues.length ? 2 : 0;
+  return runScan("manual", () => {
+    const config = loadConfig(parsed.values.config ?? defaultConfigPath);
+    const previous = manualHistory(parsed.values.previous);
+    const result = report(config, command, Date.now(), previous);
+    if (parsed.values.json) console.log(JSON.stringify(result, null, 2));
+    else print(result);
+    return result.issues.length
+      ? { status: 2, outcome: "incomplete" }
+      : { status: 0, outcome: "complete" };
+  });
 }
 
 function inspectOperation(

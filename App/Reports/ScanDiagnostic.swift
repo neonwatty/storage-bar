@@ -1,0 +1,70 @@
+import Foundation
+import OSLog
+
+struct ScanDiagnostic: Decodable, Sendable {
+    enum Event: String, Decodable, Sendable {
+        case requested, waiting, acquired, finished, failed
+    }
+
+    enum Outcome: String, Decodable, Sendable {
+        case complete, incomplete
+        case alreadyWritten = "already-written"
+        case lockUnavailable = "lock-unavailable"
+        case inventoryUnavailable = "inventory-unavailable"
+        case publicationFailed = "publication-failed"
+    }
+
+    enum ScanType: String, Decodable, Sendable {
+        case manual, scheduled
+    }
+
+    private static let prefix = Data("storagebar-scan ".utf8)
+    private static let logger = Logger(subsystem: "me.neonwatty.storagebar", category: "Scan")
+
+    let runId: UUID
+    let scanType: ScanType
+    let event: Event
+    let waitMs: Int?
+    let scanMs: Int?
+    let outcome: Outcome?
+
+    static func record(_ entry: Self) {
+        let wait = entry.waitMs.map(String.init) ?? "-"
+        let scan = entry.scanMs.map(String.init) ?? "-"
+        let outcome = entry.outcome?.rawValue ?? "-"
+        let message = [
+            "run=\(entry.runId.uuidString.lowercased())", "type=\(entry.scanType.rawValue)",
+            "event=\(entry.event.rawValue)", "outcome=\(outcome)",
+            "waitMs=\(wait)", "scanMs=\(scan)"
+        ].joined(separator: " ")
+        logger.notice("\(message, privacy: .public)")
+    }
+
+    static func workerFailure(_ outcome: Outcome) {
+        logger.error("type=manual event=failed outcome=\(outcome.rawValue, privacy: .public)")
+    }
+
+    static func drain(_ stream: FileHandle, receive: (Self) -> Void) {
+        let maxLine = 1_024
+        let decoder = JSONDecoder()
+        var line = Data()
+        var overflow = false
+        while let chunk = try? stream.read(upToCount: 4_096), !chunk.isEmpty {
+            for byte in chunk {
+                if byte == 0x0a {
+                    if !overflow, line.starts(with: prefix),
+                        let entry = try? decoder.decode(Self.self, from: line.dropFirst(prefix.count))
+                    {
+                        receive(entry)
+                    }
+                    line.removeAll(keepingCapacity: true)
+                    overflow = false
+                } else if line.count < maxLine {
+                    line.append(byte)
+                } else {
+                    overflow = true
+                }
+            }
+        }
+    }
+}

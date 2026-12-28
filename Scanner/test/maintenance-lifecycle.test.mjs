@@ -1,3 +1,4 @@
+import process from "node:process";
 import assert from "node:assert/strict";
 import {
   mkdtempSync,
@@ -134,6 +135,13 @@ test("image review needs 30 days of observations, resets on gaps and any contain
 
 test("daily writes one private report per Phoenix date, never calls a mutating command", (t) => {
   const dir = temp(t);
+  const priorLockDirectory = process.env.STORAGEBAR_SCAN_LOCK_DIRECTORY;
+  process.env.STORAGEBAR_SCAN_LOCK_DIRECTORY = join(dir, "locks");
+  t.after(() => {
+    if (priorLockDirectory === undefined)
+      delete process.env.STORAGEBAR_SCAN_LOCK_DIRECTORY;
+    else process.env.STORAGEBAR_SCAN_LOCK_DIRECTORY = priorLockDirectory;
+  });
   const file = join(dir, "config.json");
   writeFileSync(
     file,
@@ -155,12 +163,24 @@ test("daily writes one private report per Phoenix date, never calls a mutating c
     assert.notEqual(output, undefined);
     return { status: 0, output };
   };
-  assert.equal(daily(dir, file, now, run), 0);
   assert.equal(
-    daily(dir, file, now, () => assert.fail()),
+    daily(dir, file, now, run, () => now),
     0,
   );
-  assert.equal(daily(dir, file, now + dayMs, run), 0);
+  assert.equal(
+    daily(
+      dir,
+      file,
+      now,
+      () => assert.fail(),
+      () => now,
+    ),
+    0,
+  );
+  assert.equal(
+    daily(dir, file, now + dayMs, run, () => now + dayMs),
+    0,
+  );
   const saved = JSON.parse(readFileSync(join(dir, "2026-12-21.json")));
   assert.equal(saved.mode, "plan");
   assert.equal(

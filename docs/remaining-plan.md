@@ -33,7 +33,7 @@ For each adapter, test immediately below, exactly at, and immediately above the 
 
 ## Autonomous run
 
-**Run state.** Phase 1 is merged and the installed app passed a live report-only Scan Now. [PR #1](https://github.com/neonwatty/storage-bar/pull/1) records both results. The scanner import is the first Phase 2 step. The approved fixture UX is the starting point. Record the approved stop point and repository actions in the private run record using the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md).
+**Run state.** Phase 1 is merged and the installed app passed a live report-only Scan Now. [PR #1](https://github.com/neonwatty/storage-bar/pull/1) records both results. The scanner import is complete locally and Phase 2 implementation is in progress. The approved fixture UX is the starting point. Record the approved stop point and repository actions in the private run record using the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md).
 
 ### Start or resume
 
@@ -158,7 +158,7 @@ Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Appr
 - [ ] Run `make check`. Capture stderr and assert ordered events, one run ID across all events for each scan, a safe failure reason, and the absence of a synthetic private path. Exercise the Swift worker with enough stderr output to fill a pipe and confirm it still delivers a valid stdout report. Observe fixture events in both documented log destinations.
 - [ ] After an authorized rollout, verify what the installed manual scan and morning job log. Compare the existing archive and schedule to the recorded baseline and confirm that each scan uses its expected report destination.
 
-**Receipt.** The local import copied the 18 verified scanner modules and five fixture suites from `21b5163` without changing their contents. `make check` passed in an isolated copy, with 30 scanner tests, 19 Swift tests, a Release build, and the unused-code check. The unpacked package ran both executables and produced compatible schema v2 reports from the same fixture policy. The lock, lifecycle diagnostics, and live rollout are pending. [Scanner guide](scanner.md).
+**Receipt.** The local import copied the 18 verified scanner modules and five fixture suites from `21b5163` without changing their contents. `make check` passed in an isolated copy, with 30 scanner tests, 19 Swift tests, a Release build, and the unused-code check. The unpacked package ran both executables and produced compatible schema v2 reports from the same fixture policy. The shared lock and lifecycle diagnostics are in local development. Publication and live rollout are gated. [Scanner guide](scanner.md).
 
 ## Phase 3 — Review and approve one exact batch
 

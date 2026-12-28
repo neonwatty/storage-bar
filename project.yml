@@ -48,6 +48,8 @@ targets:
       - App/Reports/ReportReadError.swift
       - App/Reports/ReportSnapshot.swift
       - App/Reports/ScanPaths.swift
+      - App/Reports/ScanDiagnostic.swift
+      - App/Reports/ScannerProcess.swift
       - App/Preview/CleanupItem.swift
     info:
       path: .generated/ScanWorkerInfo.plist

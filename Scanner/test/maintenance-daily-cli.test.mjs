@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execPath } from "node:process";
+import process, { execPath } from "node:process";
 import { test } from "node:test";
 import { fileURLToPath, URL } from "node:url";
 
@@ -19,8 +19,14 @@ const manual = fileURLToPath(
 );
 const scheduled = fileURLToPath(new URL("../daily.mjs", import.meta.url));
 
-function run(entry, args) {
-  const result = spawnSync(execPath, [entry, ...args], { encoding: "utf8" });
+function run(entry, args, fixture) {
+  const result = spawnSync(execPath, [entry, ...args], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      STORAGEBAR_SCAN_LOCK_DIRECTORY: join(fixture, "locks"),
+    },
+  });
   if (result.error) throw result.error;
   assert.equal(result.status, 0, result.stderr);
   return result.stdout;
@@ -40,9 +46,11 @@ test("the standalone entry points share explicit policy and write a dated report
       worktreeDays: 7,
     }),
   );
-  const plan = JSON.parse(run(manual, ["plan", "--config", config, "--json"]));
+  const plan = JSON.parse(
+    run(manual, ["plan", "--config", config, "--json"], fixture),
+  );
   const args = ["--config", config, "--report-dir", reports];
-  run(scheduled, args);
+  run(scheduled, args, fixture);
 
   const files = readdirSync(reports);
   assert.equal(files.length, 1);

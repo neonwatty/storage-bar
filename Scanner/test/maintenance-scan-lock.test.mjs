@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { scanFixture, until } from "./scan-fixture.mjs";
+
+const both = ["manual", "scheduled"];
+const held = (job) => job.events().some((event) => event.event === "waiting");
+
+for (const firstType of both) {
+  test(`the ${firstType} scan owns the inventory while the other waits`, async (t) => {
+    const fixture = scanFixture(t);
+    const owner = fixture.start(firstType, { pause: true });
+    await until(() => fixture.events().includes(owner.tag + " enter"));
+    const waiter = fixture.start(both.find((type) => type !== firstType));
+    await until(() => held(waiter));
+    assert.deepEqual(fixture.events(), [owner.tag + " enter"]);
+    owner.release();
+
+    const results = await Promise.all([owner.closed, waiter.closed]);
+    assert.deepEqual(
+      results.map(({ code }) => code),
+      [0, 0],
+    );
+    assert.deepEqual(fixture.events(), [
+      owner.tag + " enter",
+      owner.tag + " exit",
+      waiter.tag + " enter",
+      waiter.tag + " exit",
+    ]);
+    const manual = JSON.parse(results[firstType === "manual" ? 0 : 1].stdout);
+    const [day] = readdirSync(fixture.reports);
+    const archived = JSON.parse(
+      readFileSync(join(fixture.reports, day), "utf8"),
+    );
+    assert.equal(manual.schemaVersion, 2);
+    assert.deepEqual(manual.reviewPolicy, archived.reviewPolicy);
+    assert.match(archived.activity.interpretation, /worktrees 7d$/);
+    const diagnostics = waiter.events();
+    assert.deepEqual(
+      diagnostics.map(({ event }) => event),
+      ["requested", "waiting", "acquired", "finished"],
+    );
+    assert.equal(new Set(diagnostics.map(({ runId }) => runId)).size, 1);
+    assert.ok(diagnostics[2].waitMs > 0);
+    if (firstType === "scheduled") {
+      assert.equal(
+        manual.dockerHistory.objects[0].since,
+        archived.dockerHistory.objects[0].since,
+      );
+    }
+  });
+}
+
+test("a delayed scheduled scan keeps the request date across Phoenix midnight", async (t) => {
+  const fixture = scanFixture(t);
+  mkdirSync(fixture.reports);
+  const priorDay = join(fixture.reports, "2026-12-27.json");
+  const prior = JSON.stringify({
+    mode: "plan",
+    observedAt: "2026-12-28T06:59:00.000Z",
+    issues: [],
+    dockerHistory: {
+      engineId: "storagebar-fixture-engine",
+      observedAt: "2026-12-28T06:59:00.000Z",
+      objects: [
+        {
+          id: "sha256:" + "a".repeat(64),
+          kind: "image",
+          state: "unreferenced",
+          since: "2026-12-20T00:00:00.000Z",
+        },
+      ],
+    },
+  });
+  writeFileSync(priorDay, prior);
+  const owner = fixture.start("manual", { pause: true });
+  await until(() => fixture.events().includes(owner.tag + " enter"));
+  const scheduled = fixture.start("scheduled", { fixedClock: true });
+  await until(() => held(scheduled));
+  fixture.advanceClock();
+  owner.release();
+  assert.equal((await scheduled.closed).code, 0);
+  assert.equal((await owner.closed).code, 0);
+  const saved = join(fixture.reports, "2026-12-28.json");
+  const expected = readFileSync(saved, "utf8");
+  const result = JSON.parse(expected);
+  assert.equal(result.observedAt, "2026-12-29T07:01:00.000Z");
+  assert.equal(
+    result.dockerHistory.objects[0].since,
+    "2026-12-20T00:00:00.000Z",
+  );
+  assert.equal(readFileSync(priorDay, "utf8"), prior);
+  assert.ok(!existsSync(join(fixture.reports, "2026-12-29.json")));
+});
+
+test("a killed lock owner preserves the archive and the waiting scan recovers", async (t) => {
+  const fixture = scanFixture(t);
+  const killed = fixture.start("scheduled", { pause: true });
+  await until(() => fixture.events().includes(killed.tag + " enter"));
+  const next = fixture.start("manual");
+  await until(() => held(next));
+  killed.process.kill("SIGKILL");
+  assert.equal((await killed.closed).signal, "SIGKILL");
+  assert.equal((await next.closed).code, 0);
+  assert.ok(!existsSync(fixture.reports));
+  assert.deepEqual(
+    next.events().map(({ event }) => event),
+    ["requested", "waiting", "acquired", "finished"],
+  );
+  const nextDaily = fixture.start("scheduled");
+  assert.equal((await nextDaily.closed).code, 0);
+  const [name] = readdirSync(fixture.reports);
+  const path = join(fixture.reports, name);
+  const original = readFileSync(path, "utf8");
+  const repeated = fixture.start("scheduled");
+  assert.equal((await repeated.closed).code, 0);
+  assert.equal(readFileSync(path, "utf8"), original);
+  assert.equal(repeated.events().at(-1).outcome, "already-written");
+  assert.ok(!fixture.events().some((event) => event.startsWith(repeated.tag)));
+});
+
+test("scan failures emit a safe reason and release the shared lock", async (t) => {
+  const fixture = scanFixture(t);
+  const failed = fixture.start("manual", {
+    configFile: join(fixture.base, "private-fixture.json"),
+  });
+  const result = await failed.closed;
+  assert.equal(result.code, 1);
+  assert.equal(failed.events().at(-1).outcome, "inventory-unavailable");
+  assert.doesNotMatch(result.stderr, /private-fixture|\/Users\/|\/var\//);
+  assert.equal((await fixture.start("scheduled").closed).code, 0);
+});
+
+test("a nonprivate lock directory prevents inventory and reports the lock failure", async (t) => {
+  const fixture = scanFixture(t);
+  const directory = join(fixture.base, "locks");
+  mkdirSync(directory);
+  chmodSync(directory, 0o755);
+  const scan = fixture.start("manual");
+  const result = await scan.closed;
+  assert.equal(result.code, 1);
+  assert.deepEqual(fixture.events(), []);
+  assert.deepEqual(
+    scan.events().map(({ event }) => event),
+    ["requested", "failed"],
+  );
+  assert.equal(scan.events().at(-1).outcome, "lock-unavailable");
+});

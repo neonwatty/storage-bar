@@ -13,19 +13,40 @@ import { previousHistory } from "./history.js";
 import { report } from "./report.js";
 import { command } from "./system.js";
 import { dayMs } from "./model.js";
+import { runScan, ScanFailure } from "./scan-run.js";
 
 const timezone = "America/Phoenix";
 const date = new Intl.DateTimeFormat("sv-SE", { timeZone: timezone });
 export function daily(
   dir: string,
   configFile: string,
-  now: number,
+  requestedAt: number,
   run = command,
+  clock = Date.now,
 ) {
-  const day = date.format(now);
+  const day = date.format(requestedAt);
   const target = join(dir, day + ".json");
-  if (existsSync(target)) return 0;
-  const prior = join(dir, date.format(now - dayMs) + ".json");
+  const prior = join(dir, date.format(requestedAt - dayMs) + ".json");
+  return runScan("scheduled", () => {
+    if (existsSync(target)) return { status: 0, outcome: "already-written" };
+    const result = collect(configFile, prior, clock, run);
+    try {
+      publish(dir, target, day, result);
+    } catch {
+      throw new ScanFailure("publication-failed");
+    }
+    return result.issues.length
+      ? { status: 2, outcome: "incomplete" }
+      : { status: 0, outcome: "complete" };
+  });
+}
+
+function collect(
+  configFile: string,
+  prior: string,
+  clock: () => number,
+  run: typeof command,
+) {
   let history;
   let invalid = false;
   try {
@@ -33,11 +54,20 @@ export function daily(
   } catch {
     invalid = true;
   }
-  const result = report(loadConfig(configFile), run, now, history);
+  const result = report(loadConfig(configFile), run, clock(), history);
   if (invalid)
     result.issues.push(
       "Yesterday's Docker history unreadable; restarting observations",
     );
+  return result;
+}
+
+function publish(
+  dir: string,
+  target: string,
+  day: string,
+  result: ReturnType<typeof report>,
+) {
   const candidates = result.entries.filter(
     (e) => e.decision === "candidate",
   ).length;
@@ -62,7 +92,6 @@ export function daily(
     result.issues.length,
     "issues",
   );
-  return result.issues.length ? 2 : 0;
 }
 export function scheduled() {
   return daily(

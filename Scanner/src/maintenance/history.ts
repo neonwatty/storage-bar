@@ -1,7 +1,8 @@
 import { type Command } from "./system.js";
 import { dayMs } from "./model.js";
 import { object } from "./config.js";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 
 interface Sample {
   id: string;
@@ -19,6 +20,25 @@ export interface DockerHistory {
 }
 export function previousHistory(file: string): DockerHistory | undefined {
   return historyFromPlan(JSON.parse(readFileSync(file, "utf8")));
+}
+
+export function manualHistory(previous?: string): DockerHistory | undefined {
+  const folder = process.env.STORAGEBAR_SCAN_REPORT_DIRECTORY;
+  if (folder === undefined)
+    return previous ? previousHistory(previous) : undefined;
+  try {
+    const latest = readdirSync(folder, { withFileTypes: true })
+      .filter(
+        (file) => file.isFile() && /^\d{4}-\d{2}-\d{2}\.json$/.test(file.name),
+      )
+      .map((file) => file.name)
+      .sort()
+      .at(-1);
+    return latest ? previousHistory(join(folder, latest)) : undefined;
+  } catch {
+    // A manual report can still start a new history observation.
+    return undefined;
+  }
 }
 
 export function historyFromPlan(input: unknown): DockerHistory | undefined {

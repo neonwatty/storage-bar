@@ -29,8 +29,24 @@ node Scanner/daily.mjs --config "$scratch_dir/maintenance.json" --report-dir "$s
 
 ## Diagnostics
 
-The scheduled scanner currently prints a short run summary. The manual helper reads stdout for the report and discards stderr. Phase 2 introduces lifecycle logs for request, lock wait, lock acquisition, and completion. Its checklist includes finding a fixture run in the macOS system log and in the scheduled job’s private stderr file. Later approval and cleanup phases can use the same run IDs to connect those actions to their receipts. [Phase 2 logging checklist](remaining-plan.md#phase-2--coordinate-manual-and-scheduled-scans).
+The scanner writes lifecycle events to stderr with the prefix `storagebar-scan`. Follow a scan by run ID. Events show the request, any wait for the inventory lock, acquisition, and the outcome. Elapsed times are in milliseconds. A killed scan may leave its last recorded event without a finish; the next acquisition shows the lock has recovered. Report JSON stays on stdout for manual scans.
+
+Find manual scan events in the macOS unified log:
+
+```sh
+log show --last 30m --style compact --predicate 'subsystem == "me.neonwatty.storagebar" AND category == "Scan"'
+```
+
+Find scheduled scan events in the job’s private stderr file:
+
+```sh
+# Set job_plist to the installed morning job's LaunchAgent plist.
+scan_log=$(plutil -extract StandardErrorPath raw "$job_plist")
+rg '^storagebar-scan ' "$scan_log"
+```
+
+The packaged scanner uses macOS advisory locking. Build it with the pinned Node distribution and its headers and the Xcode command-line tools. Both live entry points use the default private lock directory at `~/.local/state/storagebar`. Disposable tests set `STORAGEBAR_SCAN_LOCK_DIRECTORY` to a private directory in their fixture.
 
 ## Rollout
 
-The current app calls the installed `storage-maintenance` command and reads the existing report archive. The next authorized scanner rollout can supply that command and the scheduled runner from this checkout. Confirm both entry points use the same effective config, including the seven-day worktree setting, before switching the live job. Carry forward the report history and keep a rollback point for the previous executables and job settings. [Phase 2 delivery checklist](remaining-plan.md#phase-2--coordinate-manual-and-scheduled-scans).
+The current app calls the installed `storage-maintenance` command and reads the existing report archive. The next authorized scanner rollout can supply that command and the scheduled runner from this checkout. Confirm both entry points use the same effective config, including the seven-day worktree setting, before switching the live job. Switch the manual and scheduled entry points together after both prior scan processes are idle. Carry forward the report history and keep a rollback point for both previous executables and the job settings. [Phase 2 delivery checklist](remaining-plan.md#phase-2--coordinate-manual-and-scheduled-scans).

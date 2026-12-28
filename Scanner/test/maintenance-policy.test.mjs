@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
-import { execPath } from "node:process";
+import process, { execPath } from "node:process";
 import { fileURLToPath, URL } from "node:url";
 import { test } from "node:test";
 import { inventoryDocker } from "../dist/maintenance/docker.js";
@@ -173,7 +173,13 @@ test("the CLI produces a read-only report and rejects apply", (t) => {
   const out = execFileSync(
     execPath,
     [cli, "plan", "--config", config, "--json"],
-    { encoding: "utf8" },
+    {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        STORAGEBAR_SCAN_LOCK_DIRECTORY: join(dir, "locks"),
+      },
+    },
   );
   const report = JSON.parse(out);
   assert.equal(report.mode, "plan");
