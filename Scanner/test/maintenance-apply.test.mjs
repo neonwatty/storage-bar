@@ -1,127 +1,16 @@
 import process from "node:process";
-import { URL } from "node:url";
 import assert from "node:assert/strict";
 import {
-  mkdtempSync,
-  realpathSync,
   mkdirSync,
-  rmSync,
   writeFileSync,
   existsSync,
-  utimesSync,
   symlinkSync,
+  readFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { execFileSync, spawnSync, spawn } from "node:child_process";
+import { spawnSync, spawn } from "node:child_process";
 import { test } from "node:test";
-import { DatabaseSync } from "node:sqlite";
-import { dayMs } from "../dist/maintenance/model.js";
-
-const cli = fileURLToPath(
-  new URL("../dist/maintenance/cli.js", import.meta.url),
-);
-function tools(base) {
-  const config = join(base, ".config/engineering-managers");
-  mkdirSync(config, { recursive: true });
-  writeFileSync(
-    join(config, "maintenance.json"),
-    JSON.stringify({
-      repositories: [{ path: join(base, "repo"), worktreeRoots: [base] }],
-    }),
-  );
-  const data = join(base, ".codex");
-  mkdirSync(join(data, "automations"), { recursive: true });
-  writeFileSync(
-    join(data, ".codex-global-state.json"),
-    '{"pinned-thread-ids":[]}',
-  );
-  for (const [name, sql] of Object.entries({
-    state_5:
-      "CREATE TABLE threads(id,cwd,source,is_pinned,has_user_event,updated_at_ms,updated_at,recency_at_ms,recency_at); INSERT INTO threads VALUES ('t','/unrelated','vscode',0,0,2,0,0,0)",
-    thread_history_1:
-      "CREATE TABLE thread_turns(thread_id,status,started_at,completed_at,rollout_ordinal)",
-    goals_1: "CREATE TABLE thread_goals(thread_id,status)",
-    queue_1: "CREATE TABLE queued_items(thread_id)",
-  })) {
-    const db = new DatabaseSync(join(data, name + ".sqlite"));
-    db.exec(sql);
-    db.close();
-  }
-  writeFileSync(join(base, "lsof"), "#!/bin/sh\necho n/unrelated\n", {
-    mode: 0o700,
-  });
-  writeFileSync(
-    join(base, "docker"),
-    `#!/bin/sh
-case "$3 $4" in
-"context inspect") echo '"unix:///tmp/orbstack.sock"';;
-"info --format") echo 'fixture-engine';;
-"container ls"|"image ls") exit 0;;
-"system df") echo '{"Type":"Images","Size":"0B","Reclaimable":"0B"}';;
-*) exit 1;;
-esac
-`,
-    { mode: 0o700 },
-  );
-}
-function fixture(t, siblings = false) {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), "storage-apply-")));
-  t.after(() => rmSync(base, { force: true, recursive: true }));
-  tools(base);
-  const env = {
-    ...process.env,
-    HOME: base,
-    PATH: base + ":" + process.env.PATH,
-  };
-  const repo = join(base, "repo");
-  mkdirSync(repo);
-  const git = (...args) =>
-    execFileSync("git", ["-C", repo, ...args], {
-      env,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-  git("init");
-  git("config", "user.name", "Fixture");
-  git("config", "user.email", "fixture@example.test");
-  git("config", "commit.gpgsign", "false");
-  writeFileSync(join(repo, ".gitignore"), "node_modules/\n.next/\n");
-  git("add", ".");
-  git("commit", "-m", "fixture");
-  const path = join(base, "fixture");
-  git("worktree", "add", "--detach", path);
-  const gd = git("-C", path, "rev-parse", "--absolute-git-dir").trim();
-  const target = join(path, "node_modules");
-  if (siblings) mkdirSync(join(path, ".next"));
-  mkdirSync(target);
-  writeFileSync(join(target, "generated"), "disposable");
-  const old = new Date(Date.now() - 16 * dayMs);
-  for (const p of [
-    path,
-    join(path, ".gitignore"),
-    join(path, ".next"),
-    target,
-    join(target, "generated"),
-    join(gd, "HEAD"),
-    join(gd, "index"),
-    join(gd, "logs/HEAD"),
-  ]) {
-    if (existsSync(p)) utimesSync(p, old, old);
-  }
-  const json = execFileSync(process.execPath, [cli, "plan", "--json"], {
-    env,
-    encoding: "utf8",
-  });
-  assert.equal(
-    JSON.parse(json).entries.filter((e) => e.approval).length,
-    siblings ? 2 : 1,
-  );
-  const file = join(base, "plan.json");
-  writeFileSync(file, json);
-  return { env, path, target, args: [cli, "apply", "--report", file] };
-}
+import { fixture } from "./cache-fixture.mjs";
 
 // Simulate terminal input only inside a disposable subprocess with a private HOME.
 function answer(f, approve) {
@@ -206,4 +95,64 @@ if [ ! -d "${f.path}/.next" ]; then echo changed > "${f.target}/generated"; fi
   assert.equal(result.status, 2, result.prompt);
   assert.ok(existsSync(f.target));
   assert.ok(!existsSync(join(f.path, ".next")));
+});
+
+function withOverride(t) {
+  const f = fixture(t, true);
+  const config = join(f.env.HOME, "effective.json");
+  const settings = JSON.parse(readFileSync(f.configPath, "utf8"));
+  const policy = { ...settings, generatedDays: 15, worktreeDays: 22 };
+  writeFileSync(config, JSON.stringify(policy));
+  writeFileSync(f.file, JSON.stringify(f.scan(config)));
+  f.args.push("--config", config, "--target", f.target);
+  return { f, config, policy };
+}
+
+test("explicit config and exact target keep terminal confirmation and leave siblings intact", async (t) => {
+  const { f } = withOverride(t);
+  const sibling = join(f.path, ".next");
+  const piped = spawnSync(process.execPath, f.args, {
+    env: f.env,
+    input: "yes\n",
+    encoding: "utf8",
+  });
+  assert.match(piped.stderr, /interactive terminal/);
+  assert.ok(existsSync(f.target));
+  const result = await answer(f, true);
+  assert.equal(result.status, 0, result.prompt);
+  assert.ok(result.prompt.includes(JSON.stringify(f.target)));
+  assert.ok(!result.prompt.includes(JSON.stringify(sibling)));
+  assert.match(result.prompt, /REMOVE 1 /);
+  const { results } = JSON.parse(result.output);
+  assert.deepEqual(
+    results.map((r) => [r.target, r.status]),
+    [[f.target, "removed"]],
+  );
+  assert.ok(!existsSync(f.target));
+  assert.equal(readFileSync(join(sibling, "generated"), "utf8"), "disposable");
+  assert.equal(readFileSync(join(f.path, "app.js"), "utf8"), "tracked");
+});
+
+test("changing effective settings invalidates approval even if the cache still qualifies", async (t) => {
+  const { f, config, policy } = withOverride(t);
+  writeFileSync(config, JSON.stringify({ ...policy, worktreeDays: 21 }));
+  const result = await answer(f, true);
+  assert.equal(result.status, 2, result.prompt);
+  assert.equal(JSON.parse(result.output).results[0].status, "held");
+  assert.ok(f.targets.every((p) => existsSync(join(p, "generated"))));
+});
+
+test("ambiguous and invalid options never fall back to a whole-report prompt", async (t) => {
+  const f = fixture(t, true);
+  for (const options of [
+    ["--target", ""],
+    ["--target", f.target, "--target", join(f.path, ".next")],
+    ["--target", join(f.path, "unreviewed")],
+    ["--config", f.configPath, "--config", f.configPath],
+  ]) {
+    const result = await answer({ ...f, args: [...f.args, ...options] }, false);
+    assert.equal(result.status, 1, result.prompt);
+    assert.doesNotMatch(result.prompt, /REMOVE [0-9]+ /);
+    assert.ok(f.targets.every((p) => existsSync(join(p, "generated"))));
+  }
 });

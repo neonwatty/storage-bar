@@ -57,7 +57,7 @@ export function manualHistory(previous?: string): DockerHistory | undefined {
   }
 }
 
-function validObservationTime(value: unknown): boolean {
+export function validObservationTime(value: unknown): boolean {
   if (
     typeof value !== "string" ||
     !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)

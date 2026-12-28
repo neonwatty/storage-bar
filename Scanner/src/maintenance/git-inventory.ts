@@ -1,6 +1,6 @@
 import { lstatSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
-import { beneath, type Command } from "./system.js";
+import { beneath, type Command, modifiedAt } from "./system.js";
 
 export interface Worktree {
   path: string;
@@ -102,7 +102,7 @@ function childPath(root: string, path: string): string {
 
 function maybeStat(path: string) {
   try {
-    return lstatSync(path);
+    return lstatSync(path, { bigint: true });
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code === "ENOENT" || code === "ENOTDIR") return null;
@@ -114,7 +114,7 @@ function recentTime(paths: string[]): number | null {
   let latest = 0;
   for (const path of paths) {
     const info = maybeStat(path);
-    if (info) latest = Math.max(latest, info.mtimeMs);
+    if (info) latest = Math.max(latest, modifiedAt(info));
   }
   return latest || null;
 }

@@ -247,35 +247,75 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 - **Independent review** Corrected elapsed age at rescan, delayed consumption until the approval is durable and preserved History when the fixture inventory is missing. Follow-up review confirmed all three fixes. The UI also retains a newly completed receipt if refresh fails.
 - **Second Mac** Verified the source tree at `e7fb82d` and matched the Release executable by checksum. `make check` passed all 42 scanner and 58 Swift tests. The saved folder reopened after relaunch with the dated report unchanged. Only the fresh candidate report showed a dot. Empty, stale and incomplete reports offered no cleanup.
 - **Second Mac recovery** Scan Now found two test caches. After interruption, History showed one removed and one not run. Replacing the survivor at the same path with the same timestamp produced **Held** and preserved the replacement. After restoring the original, a fresh approval removed it. Independent inspection confirmed both target parents were empty and all three receipts were complete.
-- **Next action** The owner reviews PR #5 for merge. Phase 5 starts with the cache adapter on fixtures. Its first live removal needs approval of the exact target. No installation or schedule changed.
+- **Next action** PR #5 merged at `f5e709f`. Phase 5 starts with the cache adapter on fixtures. Its first live removal needs approval of the exact target. No installation or schedule changed.
 
 ## Phase 5 — Enable real cache cleanup
 
-**Scope and dependencies.** Use the verified batch and receipt flow with the existing planner's generated-output rules. Finish Phase 4 before piloting live removal.
+**Scope and dependencies.** Build on [Phase 4](https://github.com/neonwatty/storage-bar/pull/5) at `f5e709f`. Deliver the scanner and native workflow in separate PRs. Keep daily reports read-only through the rehearsals. No production installation, policy, scheduled job or real cache changes are included in 5A or 5B.
 
-**PR checklist**
-
-- [ ] If the generated-output adapter needs a scanner change, capture its exact-path contract in a separate StorageBar scanner PR.
-- [ ] Connect the cache action to review and receipts in a separate StorageBar PR and prove it on disposable directory fixtures.
-
-**Autonomous boundary.** Keep live execution disabled through fixture verification. After Phase 4 passes, present one small cache target and obtain exact approval for the first pilot.
+### 5A — Recheck and remove only selected generated output
 
 **Work checklist**
 
-- [ ] Enable the live **Clean N items** control for eligible generated output under configured roots once the cache adapter can recheck and verify it.
-- [ ] Make a report-only preview of the first live batch and get owner approval for its exact targets.
+- [x] Bind an ordered selection to one complete recent report, its effective configuration and the identity of each approved cache. Keep terminal confirmation interactive. A report alone grants no authority.
+- [x] Recheck under the inventory lock immediately before each attempt. Use the same planner and idle thresholds for the scan and recheck. Refuse stale, changed or ambiguous evidence.
+- [x] Verify the result independently. Preserve partial outcomes and stop uncertain work.
 
 **Definition of done**
 
-- [ ] Quick Review can safely remove eligible generated output and show a verified receipt. Files in a protected, tracked, mounted, active, or changed target cause the item to be held.
-- [ ] A post-cleanup scan reflects the resulting filesystem state.
+- [x] In a temporary Git project, only the selected ignored output disappears. An unselected sibling, tracked sources and unrelated directories survive. A changed policy or target prevents removal.
+- [x] The scanner distinguishes a verified removal from an unsuccessful or uncertain attempt. No new unattended live deletion command exists.
 
 **Verification**
 
-- [ ] Run `make check` and the scanner checks for any adapter changes. Test both cache activity classes at their boundaries with newer source, build, or chat activity. Verify that a policy change invalidates the old batch. Re-create a cache at the same path between review and execution and verify the replacement survives. Verify a symlink, tracked content, and an active checkout each hold the item.
-- [ ] Under the owner's approved pilot scope, remove one small eligible cache. Inspect the exact target before and after, then confirm that the receipt and next report agree.
+- [x] Run `make scanner-check` and `make check`. Check immediately below, at and above the 7- and 14-day defaults. Exercise new source, build and chat activity, a protected path, mount, active checkout, tracked file, symlink, replacement, replay and false success.
+- [x] Exercise an explicit policy override, then change the policy between review and action. Check the filesystem independently in both cases.
+- [ ] Confirm independent review and macOS quality on the published PR head.
 
-**Receipt.** Planned. Live approval and pilot evidence are pending.
+**Receipt**
+
+- **State** Implementation verified at `a28ff51` against base and recovery point `f5e709f`. The scanner PR tracks its final head and macOS check.
+- **Verification** Isolated `make check` passed 64 scanner and 58 Swift tests, strict lint, Release and Periphery. A selected cache disappeared and its sibling and tracked source survived. Changed policy, new activity, a replaced target and a bind mount prevented removal. The idle tests include one nanosecond on either side of each limit.
+- **Independent review** Fixed ambiguous results after an interrupted move, inconsistent report timestamps and edits during removal. A duplicate hard link inside the cache now holds it before staging. A changed checkout can hold later targets in that checkout. [Scanner behavior](scanner.md#reviewed-caches)
+- **Boundary** The interactive command requires terminal confirmation. The internal batch cursor enforces order and single use within one process. The native caller must journal approval before dispatch and prevent replay across launches. No installed entry point changed.
+- **Next action** Verify the hosted scanner check. Connect the native app to temporary Git projects in 5B.
+
+### 5B — Connect native Review to the cache scanner
+
+**Work checklist**
+
+- [ ] Use scanner observations for Review, selection and the menu bar dot. Keep the app sandbox and separate test data from the normal daily folder.
+- [ ] Carry the exact approval into the scanner. Persist attempts before dispatch, support cancellation between items and reconcile interruption without replay.
+- [ ] Refresh inventory and available space after execution. Show verified outcomes in History, even after relaunch or a refresh error.
+
+**Definition of done**
+
+- [ ] One click in the native review window can remove selected generated output in disposable Git projects. A changed target is preserved. The receipt, next scan, badge and disk state agree.
+- [ ] Normal launch, Sample Data and the existing empty-folder rehearsal retain their original safety boundaries. A scheduled scan cannot start cleanup.
+
+**Verification**
+
+- [ ] Run `make check`, including selection, stale input, cancellation, interruption and failure tests. Run the isolated Release workflow on two Macs with generated data. Inspect the files independently, relaunch and compare History.
+- [ ] Record the exact scanner and app revisions, independent review and required macOS CI. Keep machine-specific details private.
+
+**Receipt** Pending. Depends on the 5A scanner contract. Keep installation and real cleanup gated.
+
+### 5C — Pilot one real cache
+
+**Work checklist**
+
+- [ ] Obtain approval for any named installation changes and record the rollback path. Validate access to the reviewed scanner build.
+- [ ] Produce a read-only preview with the exact path, idle evidence, estimated size and effect. Obtain separate approval for that one target.
+
+**Definition of done**
+
+- [ ] The approved cache is absent, other items are untouched and History and the next scan agree.
+
+**Verification**
+
+- [ ] Inspect the target before and after the approved action. Hold it if anything changed. Compare the receipt, available space and new report. Preserve uncertain outcomes without retrying.
+
+**Receipt** Pending owner approval. No live removal authorized.
 
 ## Milestone B — Bring Bonsai to the Mac
 

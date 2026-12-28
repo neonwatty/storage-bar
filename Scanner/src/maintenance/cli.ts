@@ -16,7 +16,7 @@ import { verify } from "./verify.js";
 import { runScan } from "./scan-run.js";
 const help = [
   "Usage: storage-maintenance plan [--config <file>] [--json] [--previous <report>]",
-  "       storage-maintenance apply --report <file>",
+  "       storage-maintenance apply --report <file> [--target <cache-path>] [--config <file>]",
   "       storage-maintenance review --report <file> --bucket <cache|worktree|container|image>",
   "       storage-maintenance recheck --report <file> --bucket <worktree|container|image> --target <id-or-path> [--config <file>]",
   "       storage-maintenance verify --report <file> --bucket <cache|worktree|container|image> [--target <id-or-path>] [--config <file>]",
@@ -66,6 +66,7 @@ async function main(args: string[]): Promise<number> {
   const parsed = parseArgs({
     args,
     allowPositionals: true,
+    tokens: true,
     options: {
       config: { type: "string" },
       report: { type: "string" },
@@ -91,10 +92,23 @@ async function main(args: string[]): Promise<number> {
     parsed.positionals.length === 1 &&
     parsed.positionals[0] === "apply" &&
     parsed.values.report &&
-    Object.keys(parsed.values).length === 1
+    Object.keys(parsed.values).every((key) =>
+      ["config", "report", "target"].includes(key),
+    )
   ) {
+    const options = parsed.tokens.filter((token) => token.kind === "option");
+    if (
+      new Set(options.map((token) => token.name)).size !== options.length ||
+      parsed.values.target === "" ||
+      parsed.values.config === ""
+    )
+      throw new Error(help);
     const { cleanup } = await import("./cleanup.js");
-    return cleanup(parsed.values.report);
+    return cleanup(
+      parsed.values.report,
+      parsed.values.config,
+      parsed.values.target,
+    );
   }
   if (
     parsed.values.report !== undefined ||
@@ -105,11 +119,15 @@ async function main(args: string[]): Promise<number> {
   ) {
     throw new Error(help);
   }
+  return plan(parsed.values);
+}
+
+function plan(values: { config?: string; previous?: string; json?: boolean }) {
   return runScan("manual", (inventory) => {
-    const config = loadConfig(parsed.values.config ?? defaultConfigPath);
-    const previous = manualHistory(parsed.values.previous);
+    const config = loadConfig(values.config ?? defaultConfigPath);
+    const previous = manualHistory(values.previous);
     const result = report(config, inventory, Date.now(), previous);
-    if (parsed.values.json) console.log(JSON.stringify(result, null, 2));
+    if (values.json) console.log(JSON.stringify(result, null, 2));
     else print(result);
     return result.issues.length
       ? { status: 2, outcome: "incomplete" }

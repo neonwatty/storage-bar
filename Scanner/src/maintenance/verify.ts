@@ -1,4 +1,5 @@
 import { lstatSync, statfsSync } from "node:fs";
+import { pendingCache } from "./cache-staging.js";
 import type { Config } from "./config.js";
 import { inventoryDocker } from "./docker.js";
 import { worktrees } from "./git-inventory.js";
@@ -19,6 +20,7 @@ function present(path: string): boolean {
 }
 
 function verifyGit(row: ReviewTarget, run: Command): Result {
+  if (row.bucket === "cache" && pendingCache(row.target)) return "unverified";
   if (present(row.target)) return "present";
   if (!row.project || !present(row.project)) return "unverified";
   if (
