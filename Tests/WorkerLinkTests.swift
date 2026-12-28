@@ -1,8 +1,8 @@
 import Foundation
+import OSLog
 import Security
 import Synchronization
 import Testing
-import os
 
 @testable import StorageBar
 
@@ -59,12 +59,10 @@ struct WorkerLinkTests {
     @Test func firstScanAfterIdleDisconnectCreatesAFreshSession() async throws {
         let pin = try ownRequirement()
         let client = OSAllocatedUnfairLock(uncheckedState: NSXPCConnection?.none)
-        try await withLink(
-            host: pin, worker: pin,
-            observe: { connection in
-                client.withLockUnchecked { $0 = connection }
-            }
-        ) { link, starts in
+        let observe: @Sendable (NSXPCConnection) -> Void = { connection in
+            client.withLockUnchecked { $0 = connection }
+        }
+        try await withLink(host: pin, worker: pin, observe: observe) { link, starts in
             _ = try await link.exchange(.init(operation: .scan))
             client.withLockUnchecked { $0?.invalidate() }
             let deadline = ContinuousClock.now.advanced(by: .seconds(2))
