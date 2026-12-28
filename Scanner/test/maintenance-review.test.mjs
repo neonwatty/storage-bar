@@ -207,8 +207,10 @@ test("verification requires removal from both the filesystem and the Git registr
     };
   };
   assert.equal(status("cache", git(true)), "present");
-  rmSync(dirname(cache), { recursive: true });
+  rmSync(cache, { recursive: true });
   assert.equal(status("cache", git(true)), "verified");
+  rmSync(dirname(cache), { recursive: true });
+  assert.equal(status("cache", git(true)), "unverified");
   assert.equal(status("worktree", git(true)), "present");
   assert.equal(status("worktree", git(false)), "verified");
   assert.equal(

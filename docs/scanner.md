@@ -49,6 +49,14 @@ rg '^storagebar-scan ' "$scan_log"
 
 The packaged scanner uses macOS advisory locking. Build it with the pinned Node distribution and its headers and the Xcode command-line tools. An inventory subprocess retains the lock until it exits, even if its scanner process is killed. Both live entry points use the default private lock directory at `~/.local/state/storagebar`. Disposable tests set `STORAGEBAR_SCAN_LOCK_DIRECTORY` to a private directory in their fixture.
 
+## Reviewed caches
+
+Use the [temporary Git projects](../Scanner/test/cache-fixture.mjs) in `make scanner-check` to exercise removal. These tests create private project files, chat activity and process and Docker inventories. They keep the installed command and the daily job out of the test.
+
+The interactive `apply` command accepts a single `--target` path and the same `--config` used to plan. Omitting the target retains whole-report review. The terminal displays the selected paths and requires a new interactive confirmation. Empty, repeated and unknown targets cannot broaden the selection. A mismatch in effective policy or Docker engine holds the attempt. Regenerate plans from older builds before reviewing caches because file evidence now retains nanosecond precision.
+
+The app integration uses an ordered subset of the original report. Each step consumes one target, takes the inventory lock and checks fresh planner evidence. A removal changes the checkout, so another cache there can require a new scan. Each attempt moves the reviewed directory into a private sibling folder before checking its identity and contents again. It removes only inspected entries and checks for absence at both paths. If a build recreates the original path, that replacement stays intact. An uncertain result stops subsequent actions. Preserve any remaining `.storagebar-*` staging folder for reconciliation before retrying.
+
 ## Rollout
 
 The current app calls the installed `storage-maintenance` command and reads the existing report archive. Both installed entry points now use the scanner from this repo at `5332ad4`. For future updates, stage a package built from the tested revision. Confirm both entry points use the same effective config, including the seven-day worktree setting, before switching the live job. Switch the manual and scheduled entry points together after both prior scan processes are idle. Carry forward the report history and keep a rollback point for both previous executables and the job settings. [Phase 2 delivery checklist](remaining-plan.md#phase-2--coordinate-manual-and-scheduled-scans).

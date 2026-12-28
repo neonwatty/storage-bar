@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { lstatSync, readdirSync, realpathSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 
 export interface CommandResult {
   status: number | null;
@@ -60,6 +60,12 @@ export function beneath(path: string, root: string): boolean {
   return part === "" || (part !== ".." && !part.startsWith(`..${sep}`));
 }
 
+// The planner clock ticks in milliseconds. Round activity up so an idle
+// threshold is never crossed a fraction of a millisecond early.
+export function modifiedAt(info: { mtimeNs: bigint }): number {
+  return Number((info.mtimeNs + 999_999n) / 1_000_000n);
+}
+
 export function canonicalDir(path: string): boolean {
   try {
     return lstatSync(path).isDirectory() && realpathSync(path) === path;
@@ -88,9 +94,10 @@ export function allocatedBytes(path: string, run: Command): number | null {
 
 export function generatedContentsHold(path: string): string | null {
   const pending = [path];
+  const linked = new Set<bigint>();
   const deadline = Date.now() + 10_000;
   try {
-    const device = lstatSync(path).dev;
+    const device = lstatSync(dirname(path)).dev;
     for (let directory = pending.pop(); directory; directory = pending.pop()) {
       if (Date.now() > deadline)
         return "Generated directory inspection timed out";
@@ -102,7 +109,19 @@ export function generatedContentsHold(path: string): string | null {
         if (item.name.toLowerCase() === ".git") {
           return "Generated directory contains a nested Git checkout";
         }
-        if (item.isDirectory()) pending.push(join(directory, item.name));
+        const child = join(directory, item.name);
+        if (item.isDirectory()) {
+          pending.push(child);
+        } else {
+          if (!item.isFile() && !item.isSymbolicLink())
+            return "Generated directory contains special files";
+          const info = lstatSync(child, { bigint: true });
+          if (info.nlink > 1n) {
+            if (linked.has(info.ino))
+              return "Multiple links to one file inside generated output";
+            linked.add(info.ino);
+          }
+        }
       }
     }
     return null;

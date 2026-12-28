@@ -62,7 +62,7 @@ export function activityForTree(rows: ActivityInventory | null, root: string) {
       matching.length > 0 && matching.every((row) => row.automated === true),
     protected:
       !!rows?.activeSchedules?.includes(root) ||
-      matching.some((row) => row.protected),
+      matching.some((row) => row.protected || row.lastActivity === null),
     lastActivity:
       matching.reduce(
         (latest, row) => Math.max(latest, row.lastActivity ?? 0),

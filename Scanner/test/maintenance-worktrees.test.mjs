@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   existsSync,
+  linkSync,
   mkdirSync,
   mkdtempSync,
   realpathSync,
@@ -243,4 +244,48 @@ test("automated output qualifies at seven days, mixed activity waits fourteen, e
   writeFileSync(join(path, "app.js"), "new work");
   ageTree(path, now - 20 * dayMs);
   assert.equal(f.inspect(path, [automated])[1].decision, "hold");
+});
+
+test("cache eligibility uses the latest activity across both exact idle boundaries", (t) => {
+  const f = setup(t);
+  for (const days of [7, 14]) {
+    const path = f.add("cache-" + days, 21);
+    const boundary = now - days * dayMs;
+    const row = { path, automated: days === 7, protected: false };
+    const inspect = (lastActivity) =>
+      f
+        .inspect(path, [{ ...row, lastActivity }])
+        .find((e) => e.target === join(path, "node_modules"));
+    for (const offset of [1, 0, -1]) {
+      const time = boundary + offset;
+      const cache = inspect(time);
+      assert.equal(cache.decision, offset > 0 ? "hold" : "candidate");
+      assert.equal(cache.lastActivityAt, new Date(time).toISOString());
+    }
+    assert.equal(inspect(null).decision, "hold");
+    for (const name of ["app.js", "node_modules/package.js"]) {
+      const file = join(path, name);
+      const recent = new Date(boundary + 1000);
+      utimesSync(file, recent, recent);
+      assert.equal(inspect(boundary).decision, "hold");
+      ageTree(path, now - 21 * dayMs);
+      assert.equal(inspect(boundary).decision, "candidate");
+    }
+  }
+});
+
+test("duplicate links within one cache hold before any file can be removed", (t) => {
+  const f = setup(t);
+  const path = f.add("linked", 20);
+  const folder = join(path, "node_modules");
+  const source = join(folder, "package.js");
+  linkSync(source, join(f.base, "store"));
+  assert.equal(f.inspect(path)[1].decision, "candidate");
+  const second = join(folder, "other.js");
+  linkSync(source, second);
+  ageTree(path, now - 20 * dayMs);
+  const [, cache] = f.inspect(path);
+  assert.equal(cache.decision, "hold");
+  assert.match(cache.reasons.join(" "), /Multiple links/);
+  assert.ok(existsSync(source) && existsSync(second));
 });
