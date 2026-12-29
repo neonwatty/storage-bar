@@ -9,14 +9,20 @@ final class ReviewWorkspace {
 
     let sample: CleanupPreview
     let routine: CleanupPreview?
-    let sampleLaunch: Bool
+    private let sampleLaunch: Bool
+    let allowsDailyReports: Bool
     private(set) var source: Source
 
-    init(sample: CleanupPreview, routine: CleanupPreview?, sampleLaunch: Bool) {
+    init(sample: CleanupPreview, routine: CleanupPreview?, sampleLaunch: Bool, isolated: Bool = false) {
         self.sample = sample
         self.sampleLaunch = sampleLaunch
         self.routine = sampleLaunch ? nil : routine
-        source = sampleLaunch ? .sample : routine == nil ? .reports : .routine
+        allowsDailyReports = !sampleLaunch && !isolated
+        if !sampleLaunch && routine != nil {
+            source = .routine
+        } else {
+            source = allowsDailyReports ? .reports : .sample
+        }
     }
 
     static func configured(sample: CleanupPreview, sampleLaunch: Bool) -> ReviewWorkspace {
@@ -29,7 +35,11 @@ final class ReviewWorkspace {
                 worktrees: WorkerPair.testingWorktrees)
             routine = CleanupPreview(routine: runner)
         }
-        return ReviewWorkspace(sample: sample, routine: routine, sampleLaunch: sampleLaunch)
+        #if STORAGEBAR_ENGINE_TEST
+            return ReviewWorkspace(sample: sample, routine: routine, sampleLaunch: sampleLaunch, isolated: true)
+        #else
+            return ReviewWorkspace(sample: sample, routine: routine, sampleLaunch: sampleLaunch)
+        #endif
     }
 
     var active: CleanupPreview? {
@@ -46,12 +56,13 @@ final class ReviewWorkspace {
     }
 
     func receiveReport(at date: Date) {
-        guard source == .routine else { return }
+        guard allowsDailyReports, source == .routine else { return }
         routine?.refreshForReport(at: date)
     }
 
     func show(_ next: Source) {
         guard !sampleLaunch, next != source, active?.isBusy != true else { return }
+        guard next != .reports || allowsDailyReports else { return }
         guard next != .routine || routine != nil else { return }
         active?.leaveSample()
         source = next

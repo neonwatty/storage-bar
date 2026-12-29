@@ -60,7 +60,7 @@ struct StorageBarApp: App {
     }
 
     private var dailyReportAction: (() -> Void)? {
-        if workspace.sampleLaunch { return nil }
+        guard workspace.allowsDailyReports else { return nil }
         return { workspace.show(.reports) }
     }
 
@@ -70,14 +70,10 @@ struct StorageBarApp: App {
     }
 
     private func startMonitoring() {
-        #if STORAGEBAR_ENGINE_TEST
-            return
-        #else
-            guard !Self.sampleLaunch else { return }
-            reports.startMonitoring { [weak workspace] date in
-                workspace?.receiveReport(at: date)
-            }
-        #endif
+        guard workspace.allowsDailyReports else { return }
+        reports.startMonitoring { [weak workspace] date in
+            workspace?.receiveReport(at: date)
+        }
     }
 
     private func openSample() { workspace.show(.sample) }

@@ -26,7 +26,16 @@ scanner="$worker/Contents/Resources/Scanner"
 node="$worker/Contents/Helpers/node"
 id=me.neonwatty.storagebar
 
-ditto "$product" "$app"
+if [[ -n "$engine_binding" ]]; then
+    # Only the private worker can scan in an engine rehearsal.
+    mkdir -p "$app/Contents"
+    for part in Info.plist MacOS PkgInfo Resources XPCServices; do
+        ditto "$product/Contents/$part" "$app/Contents/$part"
+    done
+    [[ ! -e "$app/Contents/Helpers" ]]
+else
+    ditto "$product" "$app"
+fi
 [[ ! -e "$scanner" && ! -e "$node" ]]
 mkdir -p "$worker/Contents/Helpers" "$scanner"
 cp "$(node -p 'process.execPath')" "$node"

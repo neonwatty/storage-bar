@@ -581,6 +581,8 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 #### 7 integration — Connect the test app to OrbStack
 
+**Isolation follow-up** At `ed5e000`, disabling background monitoring still left menu and window routes to the managed scanner. Restrict those routes and report events in the test workspace. Stage the dedicated app without its managed scan helper. Verify both disabled and ordinary navigation in Swift tests and inspect a newly signed pair before repeating the engine tests. The ordinary status CLI rejects observations in the future. Compare shifted reports directly until the fixture-aware CLI in 7b.
+
 - [ ] **Work** After fixture preparation, stage a separately identified test app and paired worker with private reports, policy, lock and approval journal. Bind the pair to one run, its manifest, exact socket and engine ID. Allow only recorded test targets. Share the controlled clock across scanner, app and worker. Keep this clock and test registration out of the Release package.
 - [ ] **Verify** Inspect the signed components and run a read-only scan against the new containers. Compare IDs, timestamps and holds with Docker. Reject a foreign manifest, wrong peer, changed endpoint, missing clock or unlisted target before dispatch. Simulate failures without redirecting Docker. Verify the ordinary app cannot accept these test inputs.
 - [ ] **Done** The test build reads the designated engine and private history without touching everyday reports or jobs. The failure cases leave the engine unchanged. Repeat these checks after integrating each adapter for 7b, 9b and 9c.

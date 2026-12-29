@@ -53,9 +53,12 @@ Keep each returned app with its sibling PilotState folder. Transfer each pair to
 
 ```sh
 codesign --verify --deep --strict StorageBar.app
+test ! -e StorageBar.app/Contents/Helpers
 ./StorageBar.app/Contents/MacOS/StorageBar --check-test-scan
 ```
 
 Expect two containers, zero eligible and one image for fresh stops. Expect two eligible after the simulated seven-day interval. Both clocks advance with wall time. Verify each private observation against the manifest and direct inspection. There should be no used claim. Keep the clock offset, simulated results and real elapsed-time proof separate. Use the fixture teardown procedure after inspection.
+
+The staged engine copy excludes the managed daily scan helper. Confirm that neither the window nor the menu offers Daily Reports. A scheduled report must never refresh the test review. The ordinary status CLI rejects future observations. Compare shifted scans directly with the private test evidence until the fixture-aware reader lands.
 
 The signed app and scanner both read the same embedded binding. A client cannot choose a clock or send a replacement inventory. The ordinary build omits the test entry point and packaged bindings. This scan-only rehearsal does not approve any operation.
