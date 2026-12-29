@@ -1,6 +1,8 @@
 import { registrationEvidence } from "./entry.js";
 import { commonGitDir, git, type Worktree } from "./git-inventory.js";
-import { identity } from "./identity.js";
+import { lstatSync } from "node:fs";
+import { join } from "node:path";
+import { identity, inspectFiles } from "./identity.js";
 import type { Command } from "./system.js";
 
 // A porcelain row can outlive a broken or redirected .git pointer. Read
@@ -24,4 +26,31 @@ export function survivor(run: Command, tree: Worktree, shared: string) {
     ? identity(directory)
     : registrationEvidence(directory, path).id;
   return { ...tree, rootId: identity(path), registration };
+}
+
+// Guard the bounded fixture repository across slow subprocesses. Compare on
+// disk without another Git command, which could open another sampling window.
+// This adapter only handles local, ordinary repositories created by the test.
+export function fixtureState(project: string, survivors: Worktree[]) {
+  const shared = join(project, ".git");
+  const markers = survivors.map(({ path, main }) => {
+    const marker = join(path, ".git");
+    const info = lstatSync(marker, { bigint: true });
+    if (main ? !info.isDirectory() : !info.isFile())
+      throw new Error("Changed registration");
+    return [
+      identity(path),
+      info.dev,
+      info.ino,
+      info.birthtimeNs,
+      info.ctimeNs,
+      info.mtimeNs,
+      info.size,
+    ].join(":");
+  });
+  return JSON.stringify([
+    markers,
+    identity(shared),
+    inspectFiles(shared, false).fingerprint,
+  ]);
 }

@@ -18,7 +18,7 @@ import {
 } from "./git-inventory.js";
 import { identity, inspectFiles } from "./identity.js";
 import { beneath, type Command } from "./system.js";
-import { survivor } from "./worktree-evidence.js";
+import { fixtureState, survivor } from "./worktree-evidence.js";
 import { stageCheckout } from "./worktree-staging.js";
 
 function registrations(
@@ -116,6 +116,7 @@ export function removeWorktree(
     approved,
     ...original,
     reachable,
+    evidence: () => fixtureState(row.project, survivors),
     idle: (root) =>
       stillIdle(row, config, run, scope.engine, [root, original.directory]),
     clean: (path) => clean(run, path, row) === original.directory,

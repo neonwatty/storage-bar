@@ -1,20 +1,19 @@
 import {
   lstatSync,
   mkdirSync,
-  mkdtempSync,
-  readdirSync,
   renameSync,
   rmdirSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { join } from "node:path";
 import type { CacheStatus, WorktreeTarget } from "./cache-selection.js";
 import { absent, discardInventory } from "./cache-staging.js";
 import { registrationEvidence } from "./entry.js";
 import { git } from "./git-inventory.js";
 import { identity, inspectFiles } from "./identity.js";
-import { canonicalDir, type Command } from "./system.js";
+import type { Command } from "./system.js";
+import { stagePaths, retireEmpty, type Stage } from "./worktree-paths.js";
 
 type Registration = ReturnType<typeof registrationEvidence>;
 
@@ -24,6 +23,7 @@ interface Attempt {
   directory: string;
   registration: Registration;
   approved: () => boolean;
+  evidence: () => string;
   idle: (stage: string) => boolean;
   clean: (path: string) => boolean;
   reachable: () => boolean;
@@ -32,59 +32,7 @@ interface Attempt {
 
 type Moved = Attempt & { registrationId: string };
 
-const prefix = ".storagebar-worktree-";
-
-// An absent original path and even a removed Git registration are compatible
-// with interrupted work. Treat unreadable or ambiguous staging as unresolved.
-export function pendingWorktree(target: string, rootId?: string) {
-  const parent = dirname(target);
-  if (!canonicalDir(parent)) return true;
-  for (const name of readdirSync(parent)) {
-    if (!name.startsWith(prefix)) continue;
-    const root = join(parent, name);
-    const recovery = join(root, "recovery");
-    const folder = absent(recovery) ? join(root, "slot") : recovery;
-    if (!canonicalDir(folder)) return true;
-    const names = readdirSync(folder);
-    if (
-      names.length !== 1 ||
-      names[0] === basename(target) ||
-      identity(join(folder, names[0]!)) === rootId
-    )
-      return true;
-  }
-  return false;
-}
-
-function stagePaths(target: string) {
-  const parent = dirname(target);
-  const parentId = identity(parent);
-  const root = mkdtempSync(join(parent, prefix));
-  const stageId = identity(root);
-  const slot = join(root, "slot");
-  const recovery = join(root, "recovery");
-  const intact = () =>
-    identity(parent) === parentId && identity(root) === stageId;
-  try {
-    mkdirSync(slot, { mode: 0o700 });
-  } catch (error) {
-    // No Git operation was attempted. Retire only the empty private root
-    // we just made. Never recurse or remove a replacement or unknown slot.
-    if (intact()) rmdirSync(root);
-    throw error;
-  }
-  return {
-    parent,
-    root,
-    slot,
-    recovery,
-    slotId: identity(slot),
-    moved: join(slot, basename(target)),
-    data: join(recovery, basename(target)),
-    intact,
-  };
-}
-type Stage = ReturnType<typeof stagePaths>;
+export { pendingWorktree } from "./worktree-paths.js";
 
 function sameData({ row, registration }: Attempt, path: string) {
   return (
@@ -200,8 +148,9 @@ function unregister(attempt: Moved, stage: Stage): CacheStatus {
   const result = git(run, row.project, "worktree", "remove", "--", stage.moved);
   if (result.status !== 0 || !attempt.idle(stage.root)) return "unverified";
 
-  // Never rely on Git state sampled before lsof or Docker ran. Check it
-  // alongside the final fingerprint and again after the last unlink.
+  // Compare on-disk evidence across the Git and activity subprocesses,
+  // then verify Git again after discard. These samples cannot lock out
+  // another writer. Only the isolated fixture is supported.
   const confirmed = () =>
     reachable() &&
     verified() &&
@@ -209,15 +158,18 @@ function unregister(attempt: Moved, stage: Stage): CacheStatus {
     absent(row.target) &&
     parked.intact() &&
     approved();
+  const evidence = attempt.evidence();
   discardInventory(
     stage.data,
-    // The Git proof and checksum walk can both take time. A process can
+    // The Git proof and metadata walk can both take time. A process can
     // start reading a tracked file without changing any of its metadata.
     () =>
       confirmed() &&
       parked.linked() &&
       sameData(attempt, stage.data) &&
       attempt.idle(stage.root) &&
+      evidence === attempt.evidence() &&
+      sameData(attempt, stage.data) &&
       parked.linked() &&
       absent(directory) &&
       absent(row.target) &&
@@ -264,8 +216,11 @@ export function stageCheckout(attempt: Attempt): CacheStatus {
       row.target,
       stage.moved,
     );
+    if (move.status !== 0) {
+      retireEmpty(stage, row.target, row.worktreeIdentity.rootId);
+      return "unverified";
+    }
     if (
-      move.status !== 0 ||
       !stage.intact() ||
       !absent(row.target) ||
       identity(stage.slot) !== stage.slotId
