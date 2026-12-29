@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import process from "node:process";
 import { resolveConfig } from "../dist/maintenance/config.js";
 import { policySettings, revisedPolicy } from "../dist/maintenance/policy.js";
@@ -42,7 +42,6 @@ export function policyFixture(t, source, mode = "standard") {
   );
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const path = join(root, "policy.json");
-  const lockDirectory = join(root, "locks");
   const initial = policySettings(resolveConfig(source, mode));
   const copy = revisedPolicy(
     source,
@@ -50,8 +49,23 @@ export function policyFixture(t, source, mode = "standard") {
     initial.editable,
     mode,
   );
-  const options = { flag: "wx", mode: 0o600, flush: true };
   fs.writeFileSync(path, JSON.stringify(copy), options);
+  return openFixture(root);
+}
+
+const options = { flag: "wx", mode: 0o600, flush: true };
+
+// Only the signed rehearsal reopens a store. Its fixed binding lives in the
+// worker payload and must match the private directory beside the staged app.
+export function openFixture(root, check = () => {}) {
+  const staged =
+    /\/storage-apply-[A-Za-z0-9]{6}\/\.config\/engineering-managers$/.test(
+      root,
+    );
+  if (!staged && !/^storagebar-policy-[A-Za-z0-9]{6}$/.test(basename(root)))
+    throw new Error("Invalid fixture name");
+  const path = join(root, staged ? "maintenance.json" : "policy.json");
+  const lockDirectory = join(root, "locks");
   const identity = fs.lstatSync(root);
   function read() {
     const dir = fs.lstatSync(root);
@@ -66,6 +80,7 @@ export function policyFixture(t, source, mode = "standard") {
       throw new Error("Unsafe fixture directory");
     const raw = privateFile(path);
     const document = JSON.parse(raw);
+    check(document);
     const config = resolveConfig(document);
     if (!config.policyRevision) throw new Error("Missing policy revision");
     return { raw, document, snapshot: policySettings(config) };
@@ -76,7 +91,9 @@ export function policyFixture(t, source, mode = "standard") {
     const fd = lock(lockDirectory);
     try {
       const { raw, document } = read();
-      const bytes = JSON.stringify(revisedPolicy(document, expected, edit));
+      const next = revisedPolicy(document, expected, edit);
+      check(next);
+      const bytes = JSON.stringify(next);
       fs.writeFileSync(pending, bytes, options);
       if (privateFile(pending) !== bytes || read().raw !== raw)
         throw new Error("Incomplete or conflicting edit");

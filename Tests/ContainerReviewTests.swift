@@ -230,6 +230,7 @@ struct ContainerReviewTests {
 
         func exchange(_ request: ProjectScanner.Request) throws -> ProjectScanner.Reply {
             switch request.operation {
+            case .savePolicy: throw WorkerWire.Failure.incompatible
             case .scan:
                 guard !reports.isEmpty else { throw WorkerWire.Failure.disconnected }
                 token = UUID().uuidString

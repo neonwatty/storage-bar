@@ -8,8 +8,8 @@ if [[ $# -eq 2 && "$1" == --engine-test ]]; then
     [[ -f "$engine_binding" && ! -L "$engine_binding" ]]
     set -- --batch-test
 fi
-if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --candidate && "$1" != --batch-test && "$1" != --dependency-test && "$1" != --worktree-test ) ]]; then
-    echo "Usage: scripts/stage-cache-pilot [--candidate | --batch-test | --dependency-test | --worktree-test | --engine-test BINDING]" >&2
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --candidate && "$1" != --batch-test && "$1" != --dependency-test && "$1" != --worktree-test && "$1" != --policy-test ) ]]; then
+    echo "Usage: scripts/stage-cache-pilot [--candidate | --batch-test | --dependency-test | --worktree-test | --policy-test | --engine-test BINDING]" >&2
     exit 1
 fi
 [[ "$(node --version)" == "v$(sed 's/^v//' Scanner/.nvmrc)" ]]
@@ -35,6 +35,7 @@ scanner="$worker/Contents/Resources/Scanner"
 node="$worker/Contents/Helpers/node"
 id=me.neonwatty.storagebar
 
+mkdir -m 700 "$root/PilotState"
 if [[ -n "$engine_binding" ]]; then
     # Only the private worker can scan in an engine rehearsal.
     mkdir -p "$app/Contents"
@@ -52,7 +53,7 @@ cp Scanner/package.json "$scanner/"
 ditto Scanner/dist "$scanner/dist"
 mode=pilot
 flag=StorageBarCachePilot
-if [[ "${1:-}" == --batch-test || "${1:-}" == --dependency-test || "${1:-}" == --worktree-test ]]; then
+if [[ "${1:-}" == --policy-test || "${1:-}" == --batch-test || "${1:-}" == --dependency-test || "${1:-}" == --worktree-test ]]; then
     mode=batches
     flag=StorageBarCacheBatches
 fi
@@ -68,6 +69,14 @@ if [[ "${1:-}" != --candidate ]]; then
         if [[ $(plutil -extract imageHistory raw -expect bool "$scanner/test/binding.json" 2>/dev/null) == true ]]; then
             plutil -insert StorageBarImageTest -bool YES "$app/Contents/Info.plist"
         fi
+    elif [[ "${1:-}" == --policy-test ]]; then
+        cp Scanner/test/policy-projects.mjs "$scanner/test/pilot-projects.mjs"
+        cp Scanner/test/policy-fixture.mjs "$scanner/test/"
+        TMPDIR="$root/PilotState" node --input-type=module --eval '
+            import { stagePolicy } from "./Scanner/test/policy-projects.mjs";
+            process.stdout.write(JSON.stringify(await stagePolicy({ after() {} })));
+        ' > "$scanner/test/policy-binding.json"
+        plutil -insert StorageBarPolicyTest -bool YES "$app/Contents/Info.plist"
     else
         cp Scanner/test/{cache-fixture,pilot-projects}.mjs "$scanner/test/"
     fi
@@ -104,7 +113,6 @@ app_hash=$(code_hash "$app")
 worker_hash=$(code_hash "$worker")
 node_hash=$(code_hash "$node")
 umask 077
-mkdir "$root/PilotState"
 printf 'storagebar-cache-%s-v1 %s %s %s\n' "$mode" "$app_hash" "$worker_hash" "$node_hash" \
     > "$root/PilotState/cache-$mode.pin"
 printf '%s\n' "$app"

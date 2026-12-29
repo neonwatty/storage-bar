@@ -47,14 +47,14 @@ struct CleanupReview: View {
             }
             Spacer()
             Picker("Page", selection: Binding(get: { preview.page }, set: { preview.show($0) })) {
-                ForEach(CleanupPreview.Page.allCases.filter { !preview.usesProjects || $0 != .settings }) { page in
+                ForEach(CleanupPreview.Page.allCases.filter { preview.hasSettings || $0 != .settings }) { page in
                     Text(page.rawValue).tag(page)
                 }
             }
             .labelsHidden()
             .pickerStyle(.segmented)
             .fixedSize()
-            .disabled(preview.isBusy)
+            .disabled(preview.isBusy || preview.policy?.changed == true)
         }
         .padding(16)
     }
@@ -89,7 +89,12 @@ struct CleanupReview: View {
                     reviewUnavailable
                 }
             case .history: CleanupHistory(preview: preview)
-            case .settings: SampleSettings(preview: preview)
+            case .settings:
+                if let editor = preview.policy {
+                    FixtureSettings(editor: editor)
+                } else {
+                    SampleSettings(preview: preview)
+                }
             }
         }
     }
@@ -110,7 +115,9 @@ struct CleanupReview: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
-            if preview.page == .review {
+            if preview.page == .settings, let editor = preview.policy {
+                PolicyActions(preview: preview, editor: editor)
+            } else if preview.page == .review {
                 Button("Scan Now") { Task { await preview.scan() } }
                     .disabled(preview.isBusy)
                 Spacer()

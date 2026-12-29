@@ -187,6 +187,7 @@ struct ImageReviewTests {
                 return ProjectScanner.Reply(
                     requestID: request.requestID, error: nil, report: try fixture.report(scenes.removeFirst()),
                     token: UUID().uuidString, target: nil, status: nil)
+            case .savePolicy: throw WorkerWire.Failure.incompatible
             case .perform(_, _, let targets, let index):
                 #expect(index == 0 && targets.count == 1)
                 paths.append(contentsOf: targets)

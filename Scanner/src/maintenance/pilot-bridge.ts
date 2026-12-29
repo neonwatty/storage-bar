@@ -12,7 +12,11 @@ import {
 import { join } from "node:path";
 import process from "node:process";
 import type { WorktreeFixtures } from "./cache-selection.js";
-import { createCacheSession, type SessionProvider } from "./cache-session.js";
+import {
+  createCacheSession,
+  type FixturePolicy,
+  type SessionProvider,
+} from "./cache-session.js";
 import { defaultConfigPath, object } from "./config.js";
 import type { Entry } from "./model.js";
 import { canonicalDir } from "./system.js";
@@ -106,42 +110,61 @@ function checkedTargets(targets: unknown) {
   return [...targets] as string[];
 }
 
+type FixtureGuards = [
+  checkInventory?: (entries: readonly Entry[]) => void,
+  checkFixture?: (targets: string[]) => void,
+  worktreeFixtures?: WorktreeFixtures,
+  provider?: SessionProvider,
+  policy?: FixturePolicy,
+];
+
+function startSession(
+  guards: FixtureGuards,
+  routine: boolean,
+  authorized: () => boolean,
+) {
+  const [checkInventory, checkFixture, worktreeFixtures, provider, policy] =
+    guards;
+  const guarded = routine && checkInventory && checkFixture;
+  requirePilot(!worktreeFixtures || guarded);
+  requirePilot(!provider || (routine && !worktreeFixtures));
+  requirePilot(!policy || (guarded && !provider && !worktreeFixtures));
+  const mode = routine ? "batches" : true;
+  const options = [worktreeFixtures, provider, policy] as const;
+  return createCacheSession(
+    defaultConfigPath,
+    checkInventory,
+    mode,
+    authorized,
+    ...options,
+  );
+}
+
 // The worker owns the registration and writes the claim. Never create or
 // refresh either file here. A failed check permanently retires this connection.
 export function pilotBridge(
   directory: string,
   registration: string,
   owner: number,
-  checkInventory?: (entries: readonly Entry[]) => void,
-  checkFixture?: (targets: string[]) => void,
-  worktreeFixtures?: WorktreeFixtures,
-  provider?: SessionProvider,
+  ...guards: FixtureGuards
 ): (line: string) => string {
   let retired = false;
+  const check = (proof?: Claim) =>
+    verify(directory, registration, owner, proof);
   const routine = batches(registration);
-  requirePilot(
-    !worktreeFixtures || (routine && checkInventory && checkFixture),
-  );
-  requirePilot(!provider || (routine && !worktreeFixtures));
+  const [, checkFixture, , , policy] = guards;
   let claim: Claim | undefined;
   const authorized = () => {
     if (retired || !claim) return false;
     try {
-      verify(directory, registration, owner, claim);
+      check(claim);
       return true;
     } catch {
       retired = true;
       return false;
     }
   };
-  const session = createCacheSession(
-    defaultConfigPath,
-    checkInventory,
-    routine ? "batches" : true,
-    authorized,
-    worktreeFixtures,
-    provider,
-  );
+  const session = startSession(guards, routine, authorized);
   return (line) => {
     try {
       requirePilot(!retired && !/[\r\n]/.test(line));
@@ -155,12 +178,15 @@ export function pilotBridge(
         const targets = checkedTargets(request.targets);
         checkFixture?.(targets);
       } else {
-        requirePilot(request.operation === "scan");
+        requirePilot(
+          request.operation === "scan" ||
+            (policy && request.operation === "savePolicy"),
+        );
         if (routine) claim = undefined;
-        verify(directory, registration, owner);
+        check();
       }
       const response = session(request);
-      if (request.operation === "scan") verify(directory, registration, owner);
+      if (request.operation !== "perform") check();
       return JSON.stringify(response);
     } catch {
       retired = true;

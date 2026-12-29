@@ -9,9 +9,9 @@ final class CleanupPreview {
     private var session = UUID()
     private var revision = UUID()
     let recorder = SampleRecorder()
-
     let runner: (any CleanupRunner)?
     let isRoutine: Bool
+    let policy: PolicyEditor?
     private(set) var cancelling = false
     private(set) var rescanning = false
     private(set) var progress = ""
@@ -26,11 +26,13 @@ final class CleanupPreview {
     init(plan: SamplePlan? = nil, fixtures: (any CleanupRunner)? = nil) {
         self.runner = fixtures
         isRoutine = false
+        policy = nil
         if fixtures != nil { history = [] }
         self.plan = plan
     }
 
-    init(routine: CacheRunner) {
+    init(routine: CacheRunner, policyEnabled: Bool = false) {
+        policy = policyEnabled ? PolicyEditor(runner: routine) : nil
         runner = routine
         isRoutine = true
         history = []
@@ -60,7 +62,6 @@ final class CleanupPreview {
     private(set) var history = [CleanupFixtures.yesterday()]
     private var simulation = CleanupSimulation()
     private(set) var scannedAt = ReviewClock.now
-
     private var appliedRules = SampleRules()
     private var skipped: Set<CleanupItem.ID> = [] { didSet { revision = UUID() } }
     private var cachesOnly: Set<CleanupItem.ID> = [] { didSet { revision = UUID() } }
@@ -79,8 +80,7 @@ final class CleanupPreview {
         return SampleSelection(
             plan: plan, appliedRules: appliedRules, holds: simulation.holds, removed: simulation.removed)
     }
-
-    var rulesChanged: Bool { rules != appliedRules }
+    var rulesChanged: Bool { rules != appliedRules || policy?.requiresScan == true }
 
     var ready: [CleanupItem] { CleanupItem.visibleScope(candidates, cachesOnly: cachesOnly) }
 
@@ -158,7 +158,7 @@ final class CleanupPreview {
     }
 
     func scan(reconnect: Bool = false, delay: Duration = .milliseconds(650)) async {
-        guard !isBusy else { return }
+        guard !isBusy, policy?.changed != true else { return }
         activity = .scanning
         defer { finishActivity() }
         guard (try? await Task.sleep(for: delay)) != nil else { return }
@@ -251,9 +251,10 @@ extension CleanupPreview {
     private func refresh(_ runner: any CleanupRunner, passive: Bool = false) async {
         do {
             let snapshot = try await runner.scan()
+            history = snapshot.history
+            try await policy?.refresh(for: snapshot.plan)
             plan = snapshot.plan
             observed = snapshot.space
-            history = snapshot.history
             sampleUnavailable = snapshot.plan == nil
             expiry?.cancel()
             if let plan {

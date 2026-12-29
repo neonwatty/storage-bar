@@ -9,6 +9,7 @@ import { type ConfigMode, loadConfig, object } from "./config.js";
 import { manualHistory } from "./history-archive.js";
 import { identity } from "./identity.js";
 import type { Entry } from "./model.js";
+import type { policySettings } from "./policy.js";
 import { report } from "./report.js";
 import { runScan } from "./scan-run.js";
 
@@ -157,6 +158,58 @@ export interface SessionProvider {
   prepare: typeof prepareCacheBatch;
 }
 
+type PolicySnapshot = ReturnType<typeof policySettings> & { choices: string[] };
+
+// Supplied only by the signed policy rehearsal. A client cannot provide a
+// policy directory, choose a provider or enable editing on another session.
+export interface FixturePolicy {
+  read(): PolicySnapshot;
+  save(expected: string, edit: unknown): PolicySnapshot;
+}
+
+function savePolicy(
+  policy: FixturePolicy | undefined,
+  request: Record<string, unknown>,
+) {
+  const update = object(request.policy);
+  const { expected, editable } = update;
+  requireValid(
+    policy &&
+      Object.keys(request).length === 3 &&
+      Object.keys(update).length === 2 &&
+      typeof expected === "string",
+  );
+  return policy.save(expected, editable);
+}
+
+function performSelection(
+  review: Review,
+  selected: ReturnType<typeof selection>,
+  issued: Set<string>,
+  prepare: (targets: string[]) => ReturnType<typeof prepareCacheBatch>,
+) {
+  if (!review.selection) {
+    const { id, targets, index } = selected;
+    requireValid(index === 0 && !issued.has(id.toLowerCase()));
+    review.selection = { batch: prepare(targets), id, targets, index: 0 };
+    issued.add(id.toLowerCase());
+  }
+  return advance(review.selection, selected);
+}
+
+function reviewedScan(
+  plan: Review["plan"],
+  settings: PolicySnapshot | undefined,
+  check?: (entries: readonly Entry[]) => void,
+): Review {
+  requireValid(
+    !settings ||
+      settings.configFingerprint === plan.reviewPolicy.configFingerprint,
+  );
+  check?.(plan.entries);
+  return { token: randomUUID(), plan };
+}
+
 const local: SessionProvider = { inventory, prepare: prepareCacheBatch };
 
 // One trusted connection owns one session. It supplies the effective config
@@ -168,11 +221,12 @@ export function createCacheSession(
   authorized?: () => boolean,
   worktreeFixtures?: WorktreeFixtures,
   provider: SessionProvider = local,
+  policy?: FixturePolicy,
 ) {
   const mode = sessionMode(configPath, pilot);
-  requireValid(
-    !worktreeFixtures || (mode === "batches" && checkInventory && authorized),
-  );
+  const guarded = mode === "batches" && checkInventory && authorized;
+  requireValid(!worktreeFixtures || guarded);
+  requireValid(!policy || (guarded && provider === local && !worktreeFixtures));
   const seen = new Set<string>();
   const issued = new Set<string>();
   let review: Review | undefined;
@@ -182,16 +236,20 @@ export function createCacheSession(
     const request = object(input);
     const { operation } = request;
     const requestID = consumeRequestID(request.requestID, seen);
+    const settings = policy?.read();
+    if (operation === "savePolicy") {
+      review = undefined;
+      return { requestID, policy: savePolicy(policy, request) };
+    }
     if (operation === "scan") {
       review = undefined;
       requireValid(Object.keys(request).length === 2);
       const plan = provider.inventory(configPath, mode);
-      checkInventory?.(plan.entries);
-      const token = randomUUID();
-      review = { token, plan };
+      review = reviewedScan(plan, settings, checkInventory);
       return {
         requestID,
-        token,
+        token: review.token,
+        ...(settings ? { policy: settings } : {}),
         report: encodedReport(plan, removal, !!worktreeFixtures),
       };
     }
@@ -202,21 +260,12 @@ export function createCacheSession(
         Object.keys(request).length === 6,
     );
     const selected = selection(request);
-    if (!review.selection) {
-      const { id, targets, index } = selected;
-      requireValid(index === 0 && !issued.has(id.toLowerCase()));
-      const batch = provider.prepare(
-        review.plan,
-        targets,
-        configPath,
-        mode,
-        authorized,
-        worktreeFixtures,
-      );
-      review.selection = { batch, id, targets, index: 0 };
-      issued.add(id.toLowerCase());
-    }
-    const { target, status, detail } = advance(review.selection, selected);
+    const { plan } = review;
+    const args = [configPath, mode, authorized, worktreeFixtures] as const;
+    const prepare = (targets: string[]) =>
+      provider.prepare(plan, targets, ...args);
+    const result = performSelection(review, selected, issued, prepare);
+    const { target, status, detail } = result;
     if (pilot === true)
       removal = pilotRemoval(review.plan, selected.id, target, status);
     return { requestID, target, status, ...(detail ? { detail } : {}) };

@@ -23,7 +23,7 @@ struct StorageMenu: View {
                     Button(scenario.rawValue) { openSample(scenario) }
                 }
             }
-            .disabled(workspace.active?.isBusy == true)
+            .disabled(workspace.active?.isBusy == true || workspace.active?.policy?.changed == true)
         }
         Button("Quit StorageBar", action: quit)
             .keyboardShortcut("q")
@@ -51,13 +51,15 @@ struct StorageMenu: View {
             }
             Divider()
             Button("Review Cleanup…") { showReviewPage(.review) }
+                .disabled(preview.policy?.changed == true)
             Button("Scan Now") {
                 showReviewPage(.review)
                 Task { await preview.scan() }
             }
-            .disabled(preview.isBusy)
+            .disabled(preview.isBusy || preview.policy?.changed == true)
             Button("History…") { showReviewPage(.history) }
-            if !preview.usesProjects {
+                .disabled(preview.policy?.changed == true)
+            if preview.hasSettings {
                 Button("Settings…") { showReviewPage(.settings) }
                     .keyboardShortcut(",")
             }

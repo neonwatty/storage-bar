@@ -2,13 +2,14 @@ import Foundation
 
 /// A test launcher owns the other ends of these pipes and creates its own disposable repositories.
 /// This mode neither reads the daily report folder nor invokes the installed scan worker.
-actor ProjectScanner: CacheScanner {
+actor ProjectScanner: PolicyScanner {
     enum Operation {
         case scan
+        case savePolicy(PilotPermit.PolicyEdit)
         case perform(token: String, id: UUID, targets: [String], index: Int)
     }
 
-    private enum Field: CodingKey { case requestID, operation, token, id, targets, index }
+    private enum Field: CodingKey { case requestID, operation, token, id, targets, index, policy }
 
     struct Request: Encodable {
         let requestID = UUID()
@@ -20,6 +21,9 @@ actor ProjectScanner: CacheScanner {
             switch operation {
             case .scan:
                 try fields.encode("scan", forKey: .operation)
+            case .savePolicy(let update):
+                try fields.encode("savePolicy", forKey: .operation)
+                try fields.encode(update, forKey: .policy)
             case .perform(let token, let id, let targets, let index):
                 try fields.encode("perform", forKey: .operation)
                 try fields.encode(token, forKey: .token)
@@ -38,30 +42,38 @@ actor ProjectScanner: CacheScanner {
         let target: String?
         let status: String?
         var detail: String?
+        var policy: PolicySnapshot?
     }
 
     private var review: (token: String, observation: UUID)?
     private let containers: Bool
     private let imageClock: ImageReviewClock?
+    private let policyEnabled: Bool
+    private(set) var settings: PolicySnapshot?
     private let exchange: @Sendable (Request) async throws -> Reply
 
     static func paired(_ worker: WorkerLink) -> ProjectScanner {
-        ProjectScanner(containers: WorkerPair.testingContainers, imageClock: ReviewClock.imageClock) {
+        ProjectScanner(
+            containers: WorkerPair.testingContainers, imageClock: ReviewClock.imageClock,
+            policyEnabled: WorkerPair.testingPolicy
+        ) {
             try await worker.exchange($0)
         }
     }
 
     init(
-        containers: Bool = false, imageClock: ImageReviewClock? = nil,
+        containers: Bool = false, imageClock: ImageReviewClock? = nil, policyEnabled: Bool = false,
         exchange: @escaping @Sendable (Request) async throws -> Reply = ProjectPipe.exchange
     ) {
         self.containers = containers
         self.imageClock = containers ? imageClock : nil
+        self.policyEnabled = policyEnabled && !containers && imageClock == nil
         self.exchange = exchange
     }
 
     func scan() async throws -> SamplePlan {
         review = nil
+        settings = nil
         let request = Request(operation: .scan)
         let requested = Date.now
         let reply = try await exchange(request)
@@ -75,8 +87,29 @@ actor ProjectScanner: CacheScanner {
             plan = try SamplePlan(
                 cacheReport: data, now: ReviewClock.now, worktrees: WorkerPair.testingWorktrees, containers: containers)
         }
+        if policyEnabled {
+            guard let policy = reply.policy, policy.valid, policy.configFingerprint == plan.fingerprint
+            else { throw WorkerWire.Failure.incompatible }
+            settings = policy
+        }
         review = (token, plan.report.observationID)
         return plan
+    }
+
+    func save(_ update: PilotPermit.PolicyEdit) async throws -> PolicySnapshot {
+        guard policyEnabled, let previous = settings, previous.configFingerprint == update.expected else {
+            throw WorkerWire.Failure.incompatible
+        }
+        review = nil
+        settings = nil
+        let request = Request(operation: .savePolicy(update))
+        let reply = try await exchange(request)
+        guard request.requestID == reply.requestID, reply.error != true, let saved = reply.policy,
+            saved.valid, saved.editable == update.editable, saved.configFingerprint != update.expected,
+            saved.choices == previous.choices, saved.builtInProtectedPaths == previous.builtInProtectedPaths
+        else { throw WorkerWire.Failure.incompatible }
+        settings = saved
+        return saved
     }
 
     func perform(_ approval: SampleApproval, index: Int) async throws -> CleanupOutcome.Status {

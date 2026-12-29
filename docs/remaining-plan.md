@@ -796,7 +796,7 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 - [x] **Work** Compare manual, daily, worker and legacy CLI policy resolution. Preserve the configured seven-day worktree value and distinguish it from the unconfigured default. Validate the worktree floor against the generated-output rule.
 - [x] **Verify** Use a private fixture store. Round-trip thresholds and protections. Test invalid values, partial writes, stale versions and recovery. Cover automated activity and the human or unknown activity floor.
 - [x] **Done** All consumers resolve the same effective values and fingerprint from a saved fixture policy. An invalid write preserves the previous usable policy.
-- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 10a and link the final checks.
+- [x] **Receipt** Add the [PR evidence](#pr-receipt-template) for 10a and link the final checks.
 
 **10a fixture proof**
 
@@ -806,12 +806,20 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 
 **Rollout constraint.** The [policy interface](../Scanner/src/maintenance/policy.ts) produces a versioned document. Only the [fixture store](../Scanner/test/policy-fixture.mjs) writes it. The installed launchers still adjust the raw config for scans. The legacy CLI needs the effective config supplied explicitly, while the pilot and batch workers apply the override on every legacy read. Consolidating those installed paths requires separate approval.
 
+**10a delivery** [#31](https://github.com/neonwatty/storage-bar/pull/31) landed as `37448cd` with the reviewed tree. [PR checks](https://github.com/neonwatty/storage-bar/actions/runs/52579099918) passed. The [main check](https://github.com/neonwatty/storage-bar/actions/runs/52580259551) is tracked in the PR receipt. Local checks passed 328 scanner and 142 Swift tests with zero failures or skips, strict lint, Release and Periphery. Independent reviewers cleared the final revision. The PR records findings, resolutions and the native review limitation.
+
 #### 10b — Make Settings reflect scanner rules
 
-- [ ] **Work** Bind Settings to the proven interface. Preserve the installed seven-day worktree value when consolidating the override. Show effective values, editable options and protections. Keep unsupported image timing unavailable. Offer **Scan Now** after a change.
-- [ ] **Verify** Change a rule during review, then compare manual and dated scans, last recheck and UI. Restore the fixture policy and verify it survives relaunch.
-- [ ] **Done** Affected approvals are stale immediately. Only newly scanned eligibility is actionable. The installed policy stays untouched.
+- [x] **Work** Bind Settings to the proven interface. Preserve the installed seven-day worktree value when consolidating the override. Show effective values, editable options and protections. Keep unsupported image timing unavailable. Offer **Scan Now** after a change.
+- [x] **Verify** Change a rule during review, then compare manual and dated scans, last recheck and UI. Restore the fixture policy and verify it survives relaunch.
+- [x] **Done** Affected approvals are stale immediately. Only newly scanned eligibility is actionable. The installed policy stays untouched.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 10b and link the final checks.
+
+**10b signed rehearsal** On the separately staged policy build at `ae6f898`, the app showed seven days for automated caches, 14 for other caches, seven each for worktrees and stopped containers, and 30 for image review. The time controls were inspected without changing their values. Protecting one of two disposable caches invalidated the review and CLI status until **Scan Now**. The new review showed one ready and one held. The protection survived relaunch. Restoring the original rule and scanning returned two ready items. Both projects matched their backups and no claim or receipt appeared.
+
+**10b integration** At `d7cc484`, `make scanner-check` passed all 313 tests with the pinned runtime. `make lint test` passed strict lint and 140 Swift tests. Both suites had zero failures or skips. `make dead-code` passed the ordinary Release build and Periphery. The engine test configuration also built in Release. Policy edits are refused with worktree, container and image bindings. Policy and engine rehearsals share the block on everyday report navigation and events.
+
+**10b integrated rehearsal** At `6dc0d47` the signed policy app raised automated caches from seven days to eight and raised the worktree floor to match. Protecting the first cache retired the observation and CLI availability. A new scan showed one held and one ready. The CLI, manual and dated scans agreed with the worker. Relaunch preserved both edits. Restoring the original values, rescanning and relaunching returned both caches to Ready with a new policy revision. Both projects matched their backups. No claim or receipt appeared. The installed policy and job stayed unchanged.
 
 ### Phase 10 acceptance
 
@@ -819,13 +827,13 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 
 **Definition of done**
 
-- [ ] An accepted rule edit affects the next report and makes affected approvals stale. Invalid input leaves the previous policy in force. The owner can see the effective values the scanner uses.
+- [x] An accepted rule edit affects the next report and makes affected approvals stale. Invalid input leaves the previous policy in force. The owner can see the effective values the scanner uses.
 
 **Verification**
 
-- [ ] Run the app and scanner checks. Change a threshold and a protection in fixtures, then compare the effective policy and eligibility after both a manual and a dated scan. Verify that final recheck uses those same values. Try a cache threshold below the planner minimum, a worktree threshold below its required floor, and a policy change during review.
+- [x] Run the app and scanner checks. Change a threshold and a protection in fixtures, then compare the effective policy and eligibility after both a manual and a dated scan. Verify that final recheck uses those same values. Try a cache threshold below the planner minimum, a worktree threshold below its required floor, and a policy change during review.
 
-**Receipt.** Flagging a rule edit and moving an item to Held after a rescan passed in Sample Data at `4ddb15a`. Connecting and validating durable planner policy is pending.
+**Receipt.** Flagging a rule edit and moving an item to Held after a rescan passed in Sample Data at `4ddb15a`. The signed fixture and planner checks above cover a saved policy. Installed changes remain gated.
 
 ## Phase 11 — Manage the daily scan schedule
 

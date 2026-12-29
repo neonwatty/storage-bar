@@ -60,9 +60,20 @@ struct WorkerPair: Sendable {
 
     static var testingContainers: Bool { testingRoutine && containerTest(.main) }
 
+    static var testingPolicy: Bool { testingRoutine && policyTest(.main) }
+
+    private static func policyTest(_ bundle: Bundle) -> Bool {
+        isFixture(bundle.bundleIdentifier ?? "") && batches(bundle)
+            && !worktreeTest(bundle)
+            && bundle.object(forInfoDictionaryKey: "StorageBarContainerTest") as? Bool != true
+            && bundle.object(forInfoDictionaryKey: "StorageBarImageTest") as? Bool != true
+            && bundle.object(forInfoDictionaryKey: "StorageBarPolicyTest") as? Bool == true
+    }
+
     private static func containerTest(_ bundle: Bundle) -> Bool {
         #if STORAGEBAR_ENGINE_TEST
             isFixture(bundle.bundleIdentifier ?? "") && batches(bundle) && !worktreeTest(bundle)
+                && bundle.object(forInfoDictionaryKey: "StorageBarPolicyTest") as? Bool != true
                 && bundle.object(forInfoDictionaryKey: "StorageBarContainerTest") as? Bool == true
         #else
             false
@@ -123,7 +134,7 @@ struct WorkerPair: Sendable {
             return PilotPermit(
                 directory: directory, registration: "storagebar-cache-\(mode)-v1 \(hashes)\n",
                 worktrees: worktreeTest(bundle), containers: containerTest(bundle),
-                binding: binding)
+                binding: binding, policy: policyTest(bundle))
         }
         return try Self(
             service: service, hostRequirement: requirement(digest: hostHash),

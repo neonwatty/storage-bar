@@ -9,6 +9,7 @@ struct PilotPermit: Sendable {
     let registration: String
     let worktrees: Bool
     let containers: Bool
+    let policy: Bool
     let binding: WorkerPair.Binding?
     var images: Bool { containers && !worktrees && binding?.valid(images: true) == true }
 
@@ -17,7 +18,7 @@ struct PilotPermit: Sendable {
 
     init(
         directory: URL, registration: String, worktrees: Bool = false, containers: Bool = false,
-        binding: WorkerPair.Binding? = nil
+        binding: WorkerPair.Binding? = nil, policy: Bool = false
     ) {
         // Foundation shortens these two system paths. Pass their physical
         // spelling through to Node without resolving any user-owned links.
@@ -31,6 +32,19 @@ struct PilotPermit: Sendable {
         self.worktrees = worktrees
         self.containers = containers
         self.binding = binding
+        self.policy = policy && !worktrees && !containers && binding == nil
+    }
+
+    struct PolicyRules: Codable, Equatable, Sendable {
+        var generatedDays: Int
+        var worktreeDays: Int
+        var stoppedDays: Int
+        var protectedPaths: [String]
+    }
+
+    struct PolicyEdit: Codable, Equatable, Sendable {
+        let expected: String
+        let editable: PolicyRules
     }
 
     private struct Request: Codable {
@@ -40,10 +54,16 @@ struct PilotPermit: Sendable {
         let token: String?
         let targets: [String]?
         let index: Int?
+        let policy: PolicyEdit?
 
         func valid(for permit: PilotPermit) -> Bool {
             guard UUID(uuidString: requestID) != nil else { return false }
-            if operation == "scan" { return id == nil && token == nil && targets == nil && index == nil }
+            let noApproval = id == nil && token == nil && targets == nil && index == nil
+            if let policy {
+                return permit.policy && permit.batches && noApproval && operation == "savePolicy"
+                    && policy.expected.wholeMatch(of: /[a-f0-9]{64}/) != nil
+            }
+            if operation == "scan" { return noApproval }
             guard operation == "perform", id != nil, let index,
                 let token, UUID(uuidString: token) != nil,
                 let targets, targets.indices.contains(index), permit.batches || targets.count == 1
