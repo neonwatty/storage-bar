@@ -80,7 +80,7 @@ function unchanged(run: Command, row: WorktreeTarget) {
     identity(target) === proof.rootId &&
     inspectFiles(target).fingerprint === proof.fingerprint
   )
-    return { directory, stable: registration.stable };
+    return { directory, registration };
 }
 
 export function removeWorktree(

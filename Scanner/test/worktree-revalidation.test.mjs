@@ -20,6 +20,18 @@ function bind(path) {
 const revokePublication =
   '/usr/bin/git -C "$HOME/repo" update-ref -d refs/remotes/origin/main';
 const changes = {
+  "fresh registration directory timestamp":
+    'touch "$HOME/repo/.git/worktrees/fixture"',
+  "future registration directory timestamp":
+    'touch -t 209901010000 "$HOME/repo/.git/worktrees/fixture"',
+  "fresh checkout root timestamp": 'touch "$9"',
+  "future checkout root timestamp": 'touch -t 209901010000 "$9"',
+  "backdated Git marker timestamp": 'touch -t 200001010000 "$9/.git"',
+  "backdated Git backpointer timestamp":
+    'touch -t 200001010000 "$HOME/repo/.git/worktrees/fixture/gitdir"',
+  "future Git marker timestamp": 'touch -t 209901010000 "$9/.git"',
+  "future Git backpointer timestamp":
+    'touch -t 209901010000 "$HOME/repo/.git/worktrees/fixture/gitdir"',
   "original path mount": bind("$HOME/fixture"),
   "parent mount": bind("$HOME"),
   "staging mount": bind("$stage"),
@@ -54,12 +66,8 @@ function holdAfterChange(t, name, script) {
   );
 }
 
-for (const [reason, change] of Object.entries(changes)) {
-  test("the moved checkout returns intact after " + reason, (t) => {
-    holdAfterChange(
-      t,
-      "git",
-      `#!/bin/sh
+function onMove(change) {
+  return `#!/bin/sh
 if [ "$5 $6" = "worktree move" ] && [ "$8" = "$HOME/fixture" ]; then
   /usr/bin/git "$@" || exit 1
   stage=$(dirname "$(dirname "$9")")
@@ -68,9 +76,50 @@ if [ "$5 $6" = "worktree move" ] && [ "$8" = "$HOME/fixture" ]; then
   exit 0
 fi
 exec /usr/bin/git "$@"
-`,
-    );
+`;
+}
+
+for (const [reason, change] of Object.entries(changes)) {
+  test("the moved checkout returns intact after " + reason, (t) => {
+    holdAfterChange(t, "git", onMove(change));
   });
+}
+
+// APFS can also move birthtime backwards. Never restore over an unproven
+// identity. Preserve the registered checkout privately for reconciliation.
+for (const [name, path] of Object.entries({
+  checkout: "$9",
+  registration: "$HOME/repo/.git/worktrees/fixture",
+})) {
+  test(
+    "backdating the " + name + " directory preserves the moved data",
+    (t) => {
+      const wrapper = onMove(`touch -t 200001010000 "${path}"`);
+      exercise(
+        t,
+        `({ assert, fs, base, join, first, second, project, prepare, registered }) => {
+      const batch = prepare([first, second]);
+      const admin = join(project, ".git/worktrees/fixture");
+      const birth = (root) => [root, admin].map(p => fs.statSync(p, { bigint: true }).birthtimeNs).join("/");
+      const before = birth(first);
+      fs.writeFileSync(join(base, "git"), ${JSON.stringify(wrapper)}, { mode: 0o700 });
+      const status = batch.first();
+      const checkout = registered().find(p => p !== project && p !== second);
+      assert.ok(checkout && fs.existsSync(join(base, "triggered")));
+      if (birth(checkout) !== before) {
+        assert.equal(status, "unverified");
+        assert.equal(batch.next(), "held");
+        assert.ok(checkout.startsWith(join(base, ".storagebar-worktree-")));
+      } else {
+        assert.equal(status, "held");
+        assert.equal(checkout, first);
+      }
+      assert.equal(fs.readFileSync(join(checkout, ".next/generated"), "utf8"), "disposable");
+      assert.equal(fs.readFileSync(join(checkout, "app.js"), "utf8"), "tracked");
+    }`,
+      );
+    },
+  );
 }
 
 // This callback runs only once Git's registered pathname is shielded.

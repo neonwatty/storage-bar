@@ -14,13 +14,15 @@ import { absent, discardInventory } from "./cache-staging.js";
 import { registrationEvidence } from "./entry.js";
 import { git } from "./git-inventory.js";
 import { identity, inspectFiles } from "./identity.js";
-import { canonicalDir, modifiedAt, type Command } from "./system.js";
+import { canonicalDir, type Command } from "./system.js";
+
+type Registration = ReturnType<typeof registrationEvidence>;
 
 interface Attempt {
   run: Command;
   row: WorktreeTarget;
   directory: string;
-  stable: string;
+  registration: Registration;
   approved: () => boolean;
   idle: (stage: string) => boolean;
   clean: (path: string) => boolean;
@@ -75,11 +77,10 @@ function stagePaths(target: string) {
 }
 type Stage = ReturnType<typeof stagePaths>;
 
-function sameData(row: WorktreeTarget, path: string) {
+function sameData({ row, registration }: Attempt, path: string) {
   return (
     identity(path) === row.worktreeIdentity.rootId &&
-    modifiedAt(lstatSync(path, { bigint: true })) <=
-      Date.parse(row.lastActivityAt!) &&
+    lstatSync(path, { bigint: true }).mtimeNs === registration.rootMtime &&
     inspectFiles(path, true, row.target).fingerprint ===
       row.worktreeIdentity.fingerprint
   );
@@ -88,12 +89,12 @@ function sameData(row: WorktreeTarget, path: string) {
 // This reversal is allowed only before unregistering. Reserve the old name
 // exclusively. Git refuses a nonempty destination, including a resumed build.
 function restore(attempt: Attempt, stage: Stage): CacheStatus {
-  const { run, row, verified, directory, stable } = attempt;
+  const { run, row, verified, directory, registration } = attempt;
   if (
     !stage.intact() ||
     !absent(row.target) ||
     !verified(stage.moved) ||
-    registrationEvidence(directory, stage.moved).stable !== stable
+    registrationEvidence(directory, stage.moved).stable !== registration.stable
   )
     return "unverified";
   const before = inspectFiles(stage.moved, true, row.target).fingerprint;
@@ -110,7 +111,8 @@ function restore(attempt: Attempt, stage: Stage): CacheStatus {
   if (
     result.status !== 0 ||
     !verified(row.target) ||
-    registrationEvidence(directory, row.target).stable !== stable ||
+    registrationEvidence(directory, row.target).stable !==
+      registration.stable ||
     inspectFiles(row.target).fingerprint !== before ||
     !stage.intact() ||
     !absent(stage.moved)
@@ -159,7 +161,7 @@ function current(attempt: Moved, stage: Stage, parked?: Parked) {
         registrationId &&
       stage.intact() &&
       absent(row.target) &&
-      sameData(row, path) &&
+      sameData(attempt, path) &&
       attempt.approved()
     );
   } catch {
@@ -172,7 +174,7 @@ function unpark(attempt: Attempt, stage: Stage, parked: Parked): CacheStatus {
     !parked.linked() ||
     !absent(attempt.row.target) ||
     registrationEvidence(attempt.directory, stage.data, stage.moved).stable !==
-      attempt.stable ||
+      attempt.registration.stable ||
     identity(stage.data) !== attempt.row.worktreeIdentity.rootId
   )
     return "unverified";
@@ -200,7 +202,7 @@ function unregister(attempt: Moved, stage: Stage): CacheStatus {
     approved();
   discardInventory(
     stage.data,
-    () => confirmed() && parked.linked() && sameData(row, stage.data),
+    () => confirmed() && parked.linked() && sameData(attempt, stage.data),
   );
   if (!confirmed() || !absent(stage.data)) return "unverified";
   rmdirSync(stage.recovery);
@@ -209,10 +211,31 @@ function unregister(attempt: Moved, stage: Stage): CacheStatus {
   return absent(row.target) && absent(stage.root) ? "removed" : "unverified";
 }
 
+// Git renames the checkout (changing its ctime) and can rewrite both
+// pointers in place. Neither directory mtime nor the admin ctime should move.
+function expectedMove(
+  before: Registration,
+  after: Registration,
+  start: number,
+) {
+  // modifiedAt rounds up to milliseconds and Date.now rounds down.
+  const end = Date.now() + 1;
+  return (
+    after.adminTimes === before.adminTimes &&
+    after.rootMtime === before.rootMtime &&
+    after.pointers.every(
+      ({ changed, modified }, index) =>
+        changed === before.pointers[index]?.changed ||
+        (modified >= start && modified <= end),
+    )
+  );
+}
+
 export function stageCheckout(attempt: Attempt): CacheStatus {
-  const { run, row, directory, stable } = attempt;
+  const { run, row, directory, registration: before } = attempt;
   const stage = stagePaths(row.target);
   try {
+    const start = Date.now();
     const move = git(
       run,
       row.project,
@@ -230,7 +253,9 @@ export function stageCheckout(attempt: Attempt): CacheStatus {
     )
       return "unverified";
     const registration = registrationEvidence(directory, stage.moved);
-    if (registration.stable !== stable) return "unverified";
+    if (registration.stable !== before.stable) return "unverified";
+    if (!expectedMove(before, registration, start))
+      return restore(attempt, stage);
     const moved = { ...attempt, registrationId: registration.id };
     if (!current(moved, stage)) return restore(attempt, stage);
     return unregister(moved, stage);

@@ -117,16 +117,25 @@ export function registrationEvidence(
     files.fingerprint,
   ].join("/");
   const admin = lstatSync(directory, { bigint: true });
+  const checkout = lstatSync(root, { bigint: true });
+  const adminTimes = [admin.mtimeNs, admin.ctimeNs].join("/");
+  const rootMtime = checkout.mtimeNs;
+  const pointers = [marker.stat, back.stat].map((stat) => ({
+    changed: stat.ctimeNs,
+    modified: modifiedAt(stat),
+  }));
   const id = [
     stable,
-    marker.stat.ctimeNs,
-    back.stat.ctimeNs,
-    admin.ctimeNs,
+    adminTimes,
+    rootMtime,
+    checkout.ctimeNs,
+    ...pointers.map((p) => p.changed),
   ].join("/");
   const latest = Math.max(
     files.latest,
+    modifiedAt(checkout),
     modifiedAt(marker.stat),
     modifiedAt(admin),
   );
-  return { id, latest, stable };
+  return { id, latest, stable, adminTimes, rootMtime, pointers };
 }
