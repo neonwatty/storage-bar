@@ -108,6 +108,28 @@ test("Docker policy uses when a container stopped and requires opt-in", () => {
   assert.equal(result.usage[0].reclaimable, "3GB");
 });
 
+test("running job labels accept UTC minutes without relaxing stop timestamps", () => {
+  const run = dockerFixture([
+    { status: "running", expires: "2026-12-03T12:00Z" },
+    { status: "running", expires: "2026-12-04T12:00Z" },
+    { status: "running", expires: "2026-12-04T12:01Z" },
+    { status: "running", expires: "2026-12-03T12:00" },
+    { finished: "2026-11-21T12:00Z" },
+  ]);
+  const result = inventoryDocker({ orbStack: true, stoppedDays: 7 }, run, now);
+  assert.deepEqual(result.issues, []);
+  assert.deepEqual(
+    result.entries.map(({ decision, action }) => [decision, action]),
+    [
+      ["candidate", "stop"],
+      ["candidate", "stop"],
+      ["hold", "stop"],
+      ["hold", "stop"],
+      ["hold", "remove"],
+    ],
+  );
+});
+
 test("a Docker context backed by a remote endpoint is held", () => {
   const calls = [];
   const fixture = dockerFixture([{}], "ssh://example.invalid");

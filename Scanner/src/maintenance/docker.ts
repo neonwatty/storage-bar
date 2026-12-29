@@ -6,7 +6,7 @@ import {
   type Entry,
   type Inventory,
 } from "./model.js";
-import { dockerTime } from "./docker-time.js";
+import { dockerTime, leaseExpiry } from "./docker-time.js";
 import { type Command } from "./system.js";
 
 import {
@@ -78,7 +78,7 @@ function container(line: string): Container {
     status,
     stoppedAt: finished?.milliseconds ?? null,
     finished,
-    expiresAt: dockerTime(labels["maintenance.expires-at"])?.firstTick ?? null,
+    expiresAt: leaseExpiry(labels["maintenance.expires-at"]),
     disposable: labels["maintenance.disposable"] === "true",
     mounted: Boolean(mounts?.length),
     restarts: !["", "no"].includes(restart),

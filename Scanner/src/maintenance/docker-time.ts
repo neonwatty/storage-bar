@@ -23,3 +23,16 @@ export function dockerTime(raw: unknown) {
     firstTick: modifiedAt({ mtimeNs: ns }),
   };
 }
+
+// Running jobs use a user-provided label, which can omit seconds.
+export function leaseExpiry(value: unknown): number | null {
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d\d-\d\dT.*Z$/.test(value) ||
+    value.startsWith("0001-")
+  ) {
+    return null;
+  }
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? timestamp : null;
+}
