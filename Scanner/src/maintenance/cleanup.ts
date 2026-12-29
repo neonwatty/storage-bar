@@ -5,6 +5,8 @@ import { isDeepStrictEqual } from "node:util";
 import { recheckAndRemove } from "./cache-recheck.js";
 import {
   cacheSelection,
+  type BatchTarget,
+  type WorktreeFixtures,
   type CacheStatus,
   type CacheTarget,
   manifest,
@@ -35,9 +37,9 @@ async function confirm(selected: CacheTarget[]) {
   }
 }
 
-function sequence(
-  rows: CacheTarget[],
-  execute: (row: CacheTarget) => CacheStatus,
+function sequence<T extends BatchTarget>(
+  rows: T[],
+  execute: (row: T) => CacheStatus,
 ) {
   let cursor = 0;
   let stopped = false;
@@ -65,7 +67,9 @@ function sequence(
             target,
             status,
             reason:
-              "Check target and private staging directory before retrying",
+              row.resource === "worktree"
+                ? "Reconcile the checkout, branch and Git registration before retrying"
+                : "Check target and private staging directory before retrying",
           }
         : { target, status };
     },
@@ -80,6 +84,7 @@ export function prepareCacheBatch(
   configPath: string,
   mode: ConfigMode = "standard",
   authorized?: () => boolean,
+  worktreeFixtures?: WorktreeFixtures,
 ) {
   const { rows, scope } = cacheSelection(
     input,
@@ -87,6 +92,7 @@ export function prepareCacheBatch(
     configPath,
     mode,
     authorized,
+    worktreeFixtures,
   );
   return sequence(rows, (row) => recheckAndRemove(scope, row));
 }

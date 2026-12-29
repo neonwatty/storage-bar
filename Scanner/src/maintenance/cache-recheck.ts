@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { activityForTree } from "./activity.js";
 import type {
+  BatchTarget,
   CacheScope,
   CacheStatus,
   CacheTarget,
@@ -17,6 +18,7 @@ import { git, inspectCheckout, worktrees } from "./git-inventory.js";
 import { identity, inspectFiles } from "./identity.js";
 import { dayMs } from "./model.js";
 import { report } from "./report.js";
+import { removeWorktree } from "./worktree-removal.js";
 import { acquireInventoryLock } from "./scan-lock.js";
 import {
   activePaths,
@@ -61,12 +63,12 @@ function unchangedCheckout(row: CacheTarget, config: Config, run: Command) {
 }
 
 function stillIdle(
-  row: CacheTarget,
+  row: BatchTarget,
   config: Config,
   run: Command,
   engine: string,
 ) {
-  const root = row.approval.root;
+  const root = row.resource === "worktree" ? row.target : row.approval.root;
   const now = Date.now();
   const activity = codexActivity(config, join(homedir(), ".codex"), now);
   const chat = activityForTree(activity, root);
@@ -99,13 +101,15 @@ function authorized(scope: CacheScope) {
 
 function attempt(
   scope: CacheScope,
-  row: CacheTarget,
+  row: BatchTarget,
   run: Command,
 ): CacheStatus {
   const start = Date.now();
   const readPolicy = () => loadConfig(scope.configPath, scope.mode);
   const config = readPolicy();
-  const { root, rootId, fingerprint } = row.approval;
+  const root = row.resource === "worktree" ? row.target : row.approval.root;
+  const { rootId } =
+    row.resource === "worktree" ? row.worktreeIdentity : row.approval;
   const approved = () => {
     if (!authorized(scope)) return false;
     const now = Date.now();
@@ -132,9 +136,30 @@ function attempt(
     identity(root) !== rootId
   )
     return "held";
+  const matches = fresh.entries.filter((e) => e.target === row.target);
+  if (row.resource === "worktree") {
+    if (
+      matches.length !== 1 ||
+      !isDeepStrictEqual(matches[0], row) ||
+      !stillIdle(row, config, run, scope.engine)
+    )
+      return "held";
+    return removeWorktree(run, config, row, scope, approved);
+  }
+  return attemptCache(row, config, run, scope, matches, approved);
+}
+
+function attemptCache(
+  row: CacheTarget,
+  config: Config,
+  run: Command,
+  scope: CacheScope,
+  matches: ReturnType<typeof report>["entries"],
+  approved: () => boolean,
+): CacheStatus {
+  const { root, fingerprint } = row.approval;
   if (!canonicalDir(dirname(row.target))) return "held";
   if (pendingCache(row.target)) return "unverified";
-  const matches = fresh.entries.filter((e) => e.target === row.target);
   if (!matches.length && absent(row.target)) return "alreadyRemoved";
   if (
     matches.length !== 1 ||
@@ -159,7 +184,7 @@ function attempt(
 
 export function recheckAndRemove(
   scope: CacheScope,
-  row: CacheTarget,
+  row: BatchTarget,
 ): CacheStatus {
   let fd: number | undefined;
   try {

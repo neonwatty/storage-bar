@@ -1,14 +1,26 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
+import { join } from "node:path";
 import process from "node:process";
+import { URL } from "node:url";
 import { fixture, useDependencySample } from "./cache-fixture.mjs";
 
-// The rehearsal may only review or change the two outputs it created.
+// Only the signed fixture payload can opt in. The request carries paths,
+// never the adapter list, project inventory or initial identities.
+function layout() {
+  const marker = new URL("./worktree-sample", import.meta.url);
+  const dependencies = useDependencySample();
+  if (!existsSync(marker)) return dependencies ? true : "separate";
+  assert.ok(!dependencies && readFileSync(marker, "utf8") === "v1\n");
+  return "worktrees";
+}
+
 export function prepareProjects() {
+  const sample = layout();
   const f = fixture(
     { after: (cleanup) => process.once("exit", cleanup) },
-    useDependencySample() ? true : "separate",
+    sample,
   );
   Object.assign(process.env, f.env);
   assert.equal(homedir(), f.env.HOME);
@@ -18,10 +30,20 @@ export function prepareProjects() {
       .filter((row) => row.approval)
       .map((row) => [row.target, row.approval]),
   );
+  const checkouts = new Map(
+    original.entries
+      .filter((row) => row.worktreeIdentity)
+      .map((row) => [row.target, row.worktreeIdentity]),
+  );
+  const roots =
+    sample === "worktrees" ? [f.path, join(f.env.HOME, "second project")] : [];
+  assert.deepEqual([...checkouts.keys()], roots);
   const config = readFileSync(f.configPath);
   function checkInventory(entries) {
     assert.ok(readFileSync(f.configPath).equals(config));
-    for (const { approval, target } of entries) {
+    for (const { approval, target, worktreeIdentity } of entries) {
+      if (worktreeIdentity)
+        assert.deepEqual(worktreeIdentity, checkouts.get(target));
       if (!approval) continue;
       const proof = created.get(target);
       assert.ok(proof);
@@ -31,7 +53,9 @@ export function prepareProjects() {
   }
   function checkTargets(targets) {
     assert.ok(readFileSync(f.configPath).equals(config));
-    assert.ok(targets.every((path) => created.has(path)));
+    assert.ok(
+      targets.every((path) => created.has(path) || checkouts.has(path)),
+    );
   }
-  return [checkInventory, checkTargets];
+  return [checkInventory, checkTargets, checkouts.size ? checkouts : undefined];
 }

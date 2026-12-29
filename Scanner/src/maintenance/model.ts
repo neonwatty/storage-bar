@@ -11,6 +11,8 @@ export interface Entry {
   };
   worktreeIdentity?: {
     head: string;
+    branch: string;
+    registrationId: string;
     rootId: string;
     projectId: string;
     fingerprint: string;

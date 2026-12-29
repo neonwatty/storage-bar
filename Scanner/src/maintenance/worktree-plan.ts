@@ -146,7 +146,12 @@ function assess(
   const observed = activityForTree(scan.activity, tree.path);
   const time =
     Math.max(facts.lastActivity ?? 0, observed.lastActivity ?? 0) || null;
-  const activity = activityReasons(tree, time, facts.operationInProgress, scan);
+  const activity = activityReasons(
+    tree,
+    facts.lastActivity,
+    facts.operationInProgress,
+    scan,
+  );
   if (observed.protected)
     activity.push(
       "An active or pinned chat uses this worktree, or its status is unknown",
@@ -225,8 +230,11 @@ function inspect(
     whole.length ? null : allocatedBytes(tree.path, scan.run),
     `Idle at least ${scan.config.worktreeDays} days, clean checkout, HEAD reachable on the configured ref`,
   );
+  checkout.activityKind = observed.automated
+    ? "automated"
+    : "human-or-unattributed";
   return [
-    bindCheckout(checkout, tree.head, fingerprint, scan.run),
+    bindCheckout(checkout, tree, facts.gitDirectory, fingerprint, scan.run),
     ...generated,
   ];
 }

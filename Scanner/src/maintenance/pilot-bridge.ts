@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
+import type { WorktreeFixtures } from "./cache-selection.js";
 import { createCacheSession } from "./cache-session.js";
 import { defaultConfigPath, object } from "./config.js";
 import type { Entry } from "./model.js";
@@ -106,9 +107,13 @@ export function pilotBridge(
   owner: number,
   checkInventory?: (entries: readonly Entry[]) => void,
   checkFixture?: (targets: string[]) => void,
+  worktreeFixtures?: WorktreeFixtures,
 ): (line: string) => string {
   let retired = false;
   const routine = batches(registration);
+  requirePilot(
+    !worktreeFixtures || (routine && checkInventory && checkFixture),
+  );
   let claim: Claim | undefined;
   const authorized = () => {
     if (retired || !claim) return false;
@@ -125,6 +130,7 @@ export function pilotBridge(
     checkInventory,
     routine ? "batches" : true,
     authorized,
+    worktreeFixtures,
   );
   return (line) => {
     try {

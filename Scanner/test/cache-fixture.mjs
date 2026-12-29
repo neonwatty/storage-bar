@@ -165,8 +165,8 @@ function project(base, env, dependencies) {
   return git;
 }
 
-function checkout(git, path, names) {
-  git("worktree", "add", "--detach", path);
+function checkout(git, path, names, branch) {
+  git("worktree", "add", ...(branch ? ["-b", branch] : ["--detach"]), path);
   const gd = git("-C", path, "rev-parse", "--absolute-git-dir").trim();
   const outputs = names.map((name) => join(path, name));
   const old = new Date(Date.now() - 16 * dayMs);
@@ -197,6 +197,15 @@ function checkout(git, path, names) {
   return outputs[0];
 }
 
+function publishedProject(git, configPath) {
+  const config = JSON.parse(readFileSync(configPath, "utf8"));
+  const publishedRef = "refs/remotes/origin/main";
+  git("update-ref", publishedRef, "HEAD");
+  config.repositories[0].publishedRef = publishedRef;
+  config.worktreeDays = 7;
+  writeFileSync(configPath, JSON.stringify(config));
+}
+
 // Each invocation owns a new temporary HOME. The app walkthrough uses the
 // separate layout so an edit to one checkout never affects its neighbor.
 export function fixture(t, siblings = false) {
@@ -210,13 +219,21 @@ export function fixture(t, siblings = false) {
     GIT_CONFIG_NOSYSTEM: "1",
     GIT_TERMINAL_PROMPT: "0",
   };
-  const git = project(base, env, siblings !== "separate");
+  const linked = siblings === "worktrees";
+  const separate = siblings === "separate" || linked;
+  const git = project(base, env, !separate);
+  if (linked) publishedProject(git, configPath);
   const path = join(base, "fixture");
-  const names = siblings === "separate" ? [".next"] : ["node_modules"];
+  const names = separate ? [".next"] : ["node_modules"];
   if (siblings === true) names.push(".next");
-  const target = checkout(git, path, names);
-  if (siblings === "separate") {
-    checkout(git, join(base, "second project"), [".next-local"]);
+  const target = checkout(git, path, names, linked && "fixture");
+  if (separate) {
+    checkout(
+      git,
+      join(base, "second project"),
+      [".next-local"],
+      linked && "sibling",
+    );
   }
   const scan = (config = configPath) =>
     JSON.parse(
