@@ -1,3 +1,4 @@
+import process from "node:process";
 import { test } from "node:test";
 import { exercise } from "./worktree-harness.mjs";
 
@@ -98,3 +99,39 @@ echo n/unrelated
     );
   });
 }
+
+test("cache-only removal holds a read-only open during the last Docker inventory", (t) => {
+  exercise(t, ({ assert, base, fs, join, output, prepare }) => {
+    const batch = prepare([output]);
+    const file = join(output, "generated");
+    const child = process.getBuiltinModule("node:child_process");
+    const { spawnSync } = child;
+    let scans = 0;
+    let reader;
+    // After the fresh plan, keep a real descriptor open through the final
+    // system df and its aftermath. This changes no fingerprinted metadata.
+    child.spawnSync = (program, args, options) => {
+      if (
+        program === "docker" &&
+        args[2] === "system" &&
+        args[3] === "df" &&
+        ++scans === 2
+      ) {
+        reader = fs.openSync(file, "r");
+        fs.writeFileSync(
+          join(base, "lsof"),
+          '#!/bin/sh\necho "n$HOME/fixture/.next/generated"\n',
+        );
+      }
+      return spawnSync(program, args, options);
+    };
+    process.getBuiltinModule("node:module").syncBuiltinESMExports();
+    const result = batch.first();
+    assert.equal(scans, 2);
+    assert.equal(fs.readFileSync(reader, "utf8"), "disposable");
+    fs.closeSync(reader);
+    assert.equal(result, "held");
+    assert.equal(fs.readFileSync(file, "utf8"), "disposable");
+    assert.throws(batch.first);
+  });
+});

@@ -18,12 +18,17 @@ export function stillIdle(
 ) {
   const root = row.resource === "worktree" ? row.target : row.approval.root;
   const roots = [root, ...privatePaths];
-  const open = activePaths(run);
-  if (
-    !open ||
-    [...open].some((file) => roots.some((path) => beneath(file, path)))
-  )
-    return false;
+  const noOpenFiles = () => {
+    const open = activePaths(run);
+    return (
+      open !== null &&
+      ![...open].some((file) => roots.some((path) => beneath(file, path)))
+    );
+  };
+  // Check a relocated checkout immediately, then always sample processes
+  // last. A reader can open an existing file during Docker or chat inventory
+  // without changing the reviewed fingerprint.
+  if (privatePaths.length && !noOpenFiles()) return false;
   const docker = inventoryDocker(config, run, Date.now());
   if (
     docker.issues.length ||
@@ -43,6 +48,7 @@ export function stillIdle(
     privatePaths.every((path) => {
       const extra = activityForTree(activity, path);
       return !extra.protected && extra.lastActivity === null;
-    })
+    }) &&
+    noOpenFiles()
   );
 }
