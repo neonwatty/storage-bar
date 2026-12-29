@@ -8,6 +8,9 @@ struct PilotPermit: Sendable {
     let directory: URL
     let registration: String
 
+    var batches: Bool { registration.hasPrefix("storagebar-cache-batches-v1 ") }
+    private var pin: String { batches ? "cache-batches.pin" : "cache-pilot.pin" }
+
     init(directory: URL, registration: String) {
         // Foundation shortens these two system paths. Pass their physical
         // spelling through to Node without resolving any user-owned links.
@@ -28,14 +31,14 @@ struct PilotPermit: Sendable {
         let targets: [String]?
         let index: Int?
 
-        var valid: Bool {
+        func valid(batches: Bool) -> Bool {
             guard UUID(uuidString: requestID) != nil else { return false }
             if operation == "scan" { return id == nil && token == nil && targets == nil && index == nil }
-            guard operation == "perform", id != nil, index == 0,
+            guard operation == "perform", id != nil, let index,
                 let token, UUID(uuidString: token) != nil,
-                let targets, targets.count == 1, let target = targets.first
+                let targets, targets.indices.contains(index), batches || targets.count == 1
             else { return false }
-            return PilotPermit.accepts(path: target)
+            return Set(targets).count == targets.count && targets.allSatisfy { PilotPermit.accepts(path: $0) }
         }
     }
 
@@ -55,15 +58,18 @@ struct PilotPermit: Sendable {
 
     func prepare(_ message: Data) throws -> Data {
         let request = try JSONDecoder().decode(Request.self, from: message)
-        guard request.valid else { throw WorkerWire.Failure.incompatible }
+        guard request.valid(batches: batches) else { throw WorkerWire.Failure.incompatible }
         // Re-encode once so the checked fields and the scanner's input cannot differ.
         let bytes = try JSONEncoder().encode(request)
         guard WorkerWire.accepts(bytes, version: WorkerWire.version) else { throw WorkerWire.Failure.incompatible }
         let folder = try registeredDirectory()
         defer { close(folder) }
-        if request.operation == "perform" {
+        // The first request binds the scan token, approval ID and entire ordered
+        // selection. The scanner alone advances the cursor on this connection.
+        if let id = request.id, request.index == 0 {
+            let name = batches ? "cache-batch-\(id.uuidString.lowercased()).used" : "cache-pilot.used"
             let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
-            try claim(folder, digest: digest)
+            try claim(folder, name: name, digest: digest)
         }
         return bytes
     }
@@ -80,7 +86,7 @@ struct PilotPermit: Sendable {
             guard fstat(folder, &info) == 0, info.st_uid == geteuid(), info.st_mode & 0o7777 == 0o700 else {
                 throw WorkerWire.Failure.unavailable
             }
-            let file = openat(folder, "cache-pilot.pin", flags)
+            let file = openat(folder, pin, flags)
             guard file >= 0 else { throw WorkerWire.Failure.unavailable }
             defer { close(file) }
             let expected = Data(registration.utf8)
@@ -96,8 +102,7 @@ struct PilotPermit: Sendable {
         }
     }
 
-    private func claim(_ folder: Int32, digest: String) throws {
-        let name = "cache-pilot.used"
+    private func claim(_ folder: Int32, name: String, digest: String) throws {
         let descriptor = openat(folder, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
         guard descriptor >= 0 else { throw WorkerWire.Failure.unavailable }
         defer { close(descriptor) }

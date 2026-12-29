@@ -90,11 +90,17 @@ export function cacheSelection(
   authorized?: () => boolean,
 ) {
   if (
-    mode === "pilot" &&
-    (targets.length !== 1 ||
-      ![".next", ".next-local"].includes(basename(targets[0]!)))
+    (mode === "pilot" && targets.length !== 1) ||
+    (mode !== "standard" &&
+      targets.some(
+        (target) => ![".next", ".next-local"].includes(basename(target)),
+      ))
   )
-    throw new Error("The pilot requires one Next.js cache");
+    throw new Error(
+      mode === "pilot"
+        ? "The pilot requires one Next.js cache"
+        : "Only Next.js caches are enabled",
+    );
   const snapshot = structuredClone(input);
   const { data, policy, observedAt, engine, entries } =
     readReviewPlan(snapshot);

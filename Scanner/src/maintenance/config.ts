@@ -81,7 +81,7 @@ function repo(value: unknown): Repository {
   };
 }
 
-export type ConfigMode = "standard" | "pilot";
+export type ConfigMode = "standard" | "pilot" | "batches";
 
 export function loadConfig(
   path: string,
@@ -111,7 +111,7 @@ export function loadConfig(
   // Match the machine launchers on every read, including the last recheck.
   // Keep the original file as the source for all other policy values.
   const worktreeDays =
-    mode === "pilot" ? 7 : number(input.worktreeDays, 30, "worktreeDays");
+    mode === "standard" ? number(input.worktreeDays, 30, "worktreeDays") : 7;
   const warnFreeGB = number(input.warnFreeGB, 500, "warnFreeGB");
   const criticalFreeGB = number(input.criticalFreeGB, 250, "criticalFreeGB");
   if (

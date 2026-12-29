@@ -60,19 +60,42 @@ function verifyFile(path: string, expected: string) {
   }
 }
 
+interface Claim {
+  file: string;
+  digest: string;
+}
+
+function batches(registration: string) {
+  return registration.startsWith("storagebar-cache-batches-v1 ");
+}
+
 function verify(
   directory: string,
   registration: string,
   owner: number,
-  digest?: string,
+  claim?: Claim,
 ) {
   requirePilot(owner > 1 && owner === process.ppid && canonicalDir(directory));
   const info = lstatSync(directory, { bigint: true });
   requirePilot(info.isDirectory() && privateMode(info, 0o700n));
   requirePilot(registration.length > 1 && registration.endsWith("\n"));
-  verifyFile(join(directory, "cache-pilot.pin"), registration);
-  if (digest) verifyFile(join(directory, "cache-pilot.used"), digest);
+  const pin = batches(registration) ? "cache-batches.pin" : "cache-pilot.pin";
+  verifyFile(join(directory, pin), registration);
+  if (claim) verifyFile(join(directory, claim.file), claim.digest);
   requirePilot(stillPresent(directory, info) && owner === process.ppid);
+}
+
+function firstClaim(id: unknown, line: string, routine: boolean): Claim {
+  requirePilot(
+    typeof id === "string" &&
+      /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id),
+  );
+  return {
+    file: routine
+      ? "cache-batch-" + id.toLowerCase() + ".used"
+      : "cache-pilot.used",
+    digest: createHash("sha256").update(line, "utf8").digest("hex"),
+  };
 }
 
 // The worker owns the registration and writes the claim. Never create or
@@ -85,11 +108,12 @@ export function pilotBridge(
   checkFixture?: (targets: string[]) => void,
 ): (line: string) => string {
   let retired = false;
-  let digest: string | undefined;
+  const routine = batches(registration);
+  let claim: Claim | undefined;
   const authorized = () => {
-    if (retired || !digest) return false;
+    if (retired || !claim) return false;
     try {
-      verify(directory, registration, owner, digest);
+      verify(directory, registration, owner, claim);
       return true;
     } catch {
       retired = true;
@@ -99,7 +123,7 @@ export function pilotBridge(
   const session = createCacheSession(
     defaultConfigPath,
     checkInventory,
-    true,
+    routine ? "batches" : true,
     authorized,
   );
   return (line) => {
@@ -107,8 +131,10 @@ export function pilotBridge(
       requirePilot(!retired && !/[\r\n]/.test(line));
       const request = object(JSON.parse(line));
       if (request.operation === "perform") {
-        requirePilot(!digest);
-        digest = createHash("sha256").update(line, "utf8").digest("hex");
+        if (request.index === 0) {
+          requirePilot(!claim);
+          claim = firstClaim(request.id, line, routine);
+        }
         requirePilot(authorized());
         const targets = request.targets;
         requirePilot(
@@ -117,6 +143,7 @@ export function pilotBridge(
         checkFixture?.([...targets]);
       } else {
         requirePilot(request.operation === "scan");
+        if (routine) claim = undefined;
         verify(directory, registration, owner);
       }
       const response = session(request);
