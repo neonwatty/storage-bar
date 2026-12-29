@@ -73,6 +73,24 @@ extension CacheRunnerTests {
         #expect(linked["id"] as? String == selected.id.uuidString)
     }
 
+    @Test(arguments: [1, 2])
+    func expiredLinesCannotHideAFreshRequest(expired: Int) async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let scanner = try Scanner(plan())
+        let runner = CacheRunner(base: base, scanner: scanner, routine: true, requests: true)
+        _ = try await runner.scan()
+        var length = 0
+        for _ in 0..<expired {
+            length += try send(age: -1).count
+        }
+        let id = UUID()
+        length += try send(id).count
+        #expect((length > 512) == (expired == 2))
+        #expect(await runner.request()?.id == id)
+        #expect(await scanner.dispatched.isEmpty)
+        #expect(try ReceiptJournal<CacheBatch>(base: base).history().isEmpty)
+    }
+
     @Test func invalidOrdersEffectsAndStaleRequestsNeverAcquireAuthority() async throws {
         defer { try? FileManager.default.removeItem(at: base) }
         let scanner = try Scanner(plan())
@@ -146,6 +164,32 @@ extension CacheRunnerTests {
         } progress: { _ in
             approval.rules
         }
+    }
+
+    @Test(arguments: [true, false])
+    func anotherPublicationRetiresTheOldReaderAndItsPendingLink(pending: Bool) async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let scanner = try Scanner(plan())
+        let first = CacheRunner(base: base, scanner: scanner, routine: true, requests: true)
+        let second = CacheRunner(base: base, scanner: try Scanner(plan()), routine: true, requests: true)
+        _ = try await first.scan()
+        let id = UUID()
+        if pending {
+            try send(id)
+            #expect(await first.request()?.id == id)
+        }
+        _ = try await second.scan()
+        if pending {
+            var linked = approval(scanner.plan)
+            linked.requestID = id
+            #expect(await submit(linked, on: first) == nil)
+        } else {
+            try send(id)
+            #expect(await first.request() == nil)
+            #expect(await second.request()?.id == id)
+        }
+        #expect(await scanner.dispatched.isEmpty)
+        #expect(try ReceiptJournal<CacheBatch>(base: base).history().isEmpty)
     }
 
     @Test func simultaneousOwnerAndRequestedBatchCanOnlyCommitOneEffect() async throws {
