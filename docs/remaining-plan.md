@@ -4,7 +4,7 @@
 
 **Current checkpoint** Phases 1–4 and [PRs #6–8](#phase-5--enable-real-cache-cleanup) merged. [PR #9](https://github.com/neonwatty/storage-bar/pull/9) passed independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52401072100) at `a585832` and merged at `39d96c0`. [PR #10](https://github.com/neonwatty/storage-bar/pull/10) merged the longer plan at `3c32f6f`. The pilot rehearsal used disposable projects. The ordinary app and morning job remain report-only. [5C.3](#5c3--pilot-one-real-cache) records the remaining live work.
 
-[Mac-first roadmap](roadmap.md) · [Approval gates](#when-the-run-can-continue) · [PR receipts](#checklist-for-every-pr) · [Approved UX](fixture-ux-plan.md)
+[Proposed authorization](#proposed-authorization-for-the-next-run) · [Mac-first roadmap](roadmap.md) · [Approval gates](#when-the-run-can-continue) · [PR receipts](#checklist-for-every-pr) · [Approved UX](fixture-ux-plan.md)
 
 ## Longer autonomous runs
 
@@ -41,7 +41,7 @@ The phase notes below distinguish isolated implementation tests from the integra
 
 **Live gate** Complete the [isolated rehearsal and rollback](#5c3--pilot-one-real-cache) before any approved installation or preview. Keep exact real targets separate. A missing candidate or unverified attempt cannot turn into an automatic retry.
 
-**Next engineering scope** Start with the linked-worktree proof in [Phase 6](#phase-6--add-linked-worktree-cleanup). Verify the Docker image observation chain before trusting a carried start date. Keep the migration at [source comparison](#b0--check-the-migration-inputs) until the supported phone builds and rollback owners are confirmed.
+**Next engineering scope** See the [delivery order](#delivery-order-and-checkpoints). Start with the linked-worktree proof in [Phase 6](#phase-6--add-linked-worktree-cleanup). Verify the Docker image observation chain before trusting a carried start date. Keep the migration at [source comparison](#b0--check-the-migration-inputs) until the supported phone builds and rollback owners are confirmed.
 
 ## UX baseline
 
@@ -70,42 +70,66 @@ For each adapter, test immediately below, exactly at, and immediately above the 
 
 ## Autonomous run
 
-Use the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md) to record the approved stop point and repository actions privately.
+### Proposed authorization for the next run
+
+**Awaiting owner approval.** Baseline [#17](https://github.com/neonwatty/storage-bar/pull/17) at `5f4332b`. The last run closed 5D–5G on fixtures. Previous approvals do not start this run. Record the new decision privately using the [handoff checklist](../.agents/skills/autonomous-work/handoff-checklist.md) before delivery. Update the run status here when accepted. Keep the scope and status here safe for public review.
+
+**One approval covers the full PR lifecycle** in `neonwatty/storage-bar` targeting `main`. It covers the opening plan PR, engineering and isolated verification for 5C.3a, 6–12 and release acceptance, necessary in-scope fixes, and a closing evidence PR. Create branches, commit, push, open and update PRs, run PR Review Toolkit, address findings, monitor and repair CI, refresh branches, merge verified green PRs and verify the result. Continue across the whole list without asking again per PR. Split a large change into smaller reviewed PRs with the same limits.
+
+**Test scope** Use isolated builds on the development Mac and the designated second Mac recorded privately. Rehearse the reviewed candidate, test-only registration, upgrade, schedule edits and rollback only inside verified isolated test installations. The run may create, alter and remove only its own synthetic test resources. Use disposable projects and a dedicated test engine. Confirm the target account, worker, job and engine are isolated before changing them. If unavailable, leave that test pending and continue independent work. Do not change a shared context, provision an account, grant permissions or use a live engine to unblock testing.
+
+**Separate decisions** Keep live installation, registration, preview, scanner deployment, policy, schedule, production signing and rollout at the [approval gates](#when-the-run-can-continue). Every real batch still needs an exact owner decision. No unattended cleanup, repository transfer, service migration or iOS work is included.
+
+### Delivery order and checkpoints
+
+- [ ] **Opening plan PR** Publish this checklist under the approved scope. Validate links, scope, dependencies and recovery points. Complete the full PR cycle below before feature merges.
+- [ ] **Start together** Rehearse [5C.3a](#5c3--pilot-one-real-cache), develop [6a](#phase-6--add-linked-worktree-cleanup) and replay [8a](#phase-8--prove-docker-image-eligibility). Use independent branches. A pending real cache cannot block fixture work.
+- [ ] **Run 3** Land each scanner proof before its app integration. Verify Docker isolation before engine tests. Require 8a evidence before 9a. Keep live controls disabled while the relevant trial is pending.
+- [ ] **Run 4** Begin policy, scheduler and CLI fixture work as their contracts settle. Refresh shared approval tests as adapters land. Test Settings while image history accumulates. Use replayed evidence only for fixture tests.
+- [ ] **Closeout** Verify one integrated candidate on both Macs where authorized. Publish [release evidence](#storage-release-acceptance) and remaining decisions even if a live gate is open. Stop before rollout and Bonsai migration.
+
+Use the numbered PRs below as the initial split. For an optional change, record the existing implementation, the passing proof and why a separate PR is unnecessary. Track each additional fix or split under its parent phase. Serialize merges against current `main`.
 
 ### Start or resume
 
-- [x] Record the owner's decision and link, covered phases and repos, permitted external effects, and stop point. Separate repository delivery, test-machine access, installation changes, and cleanup authority.
-- [x] Check the worktree, changes already in progress, current branch, base and head revisions, and required tools. Use the pinned tools and recorded toolchain versions for each repo. Preserve unrelated changes.
-- [x] For authorized PR delivery, verify the destination, base branch, access, required checks, and review rules. StorageBar targets `main` and owns the app and scanner.
-- [x] Establish the recovery point and verify the fixtures are disposable and isolated from live report folders, Git roots, Docker engines, and schedules.
-- [ ] On resume, check the last receipt against current Git, CI, the build under test, the installed state if applicable, and any unfinished effects. Refresh only the evidence invalidated by a change. Reconcile an uncertain outcome before retrying it.
+The [previous run](#current-run-and-next-decisions) completed its preflight and PR checks through [#17](https://github.com/neonwatty/storage-bar/pull/17). Start a fresh record for this scope.
+
+- [ ] Record decision reference, date, permitted actions, machines, limits, stopping point and previous working build privately. Check for partially completed operations and spent approvals before any retry.
+- [ ] Confirm repo root, clean isolated branch, remote, current base, available tools, review access, branch protection and CI triggers. Do not build over the running app. Preserve unrelated work.
+- [ ] Check the last receipt against Git, CI, build identity and relevant external state. Refresh invalidated proof. Record any missing dependency with its owner and continue only independent work.
 
 ### Checklist for every PR
 
-Copy this checklist into the phase receipt when a PR starts. Each phase below has its own work checklist, definition of done, failure cases, and receipt. When a phase needs separate scanner and app PRs, record both under the phase. The app can use a synthetic scanner contract during review. Delivery follows dependency order.
+Copy this checklist and the receipt into each PR, including plan, fix and closeout PRs. Link its phase here. Use `Pending`, `In progress`, `Blocked` or `Done` separately for engineering, isolated verification and live acceptance. Keep a blocked trial open after a code merge.
 
-- [ ] Record one deliverable, its dependencies, and which phase acceptance checks this PR owns. Name the recovery point and any external action it needs.
-- [ ] Implement and verify the normal workflow and strongest relevant failure on fixtures. Keep the app usable at the phase boundary and rerun the affected sample walkthrough.
-- [ ] Run `make check` for the app and scanner. Use `make scanner-check` for a focused scanner run. Record commands, expected and observed results, and the exact revision.
-- [ ] Get independent review. Resolve material findings, then confirm required CI on the exact PR head. Repeat verification affected by later changes.
-- [ ] Check the PR diff and included commits for unrelated changes and private evidence before publishing. Push, open, or merge within the recorded repository authorization. Record the PR and confirm its resulting state. A PR with local proof and pending review or CI stays open in the checklist.
-- [ ] Record each authorized test installation or live check separately. Leave an explicit next action and any outstanding gate. Close the phase only after its definition of done and applicable gates are proven.
-
-Use `Pending`, `In progress`, `Blocked`, or `Done` for each active PR. Each receipt records the repo, base, tested head, PR, expected and observed results, review and CI on that head, evidence references, recovery point, and next action with an owner. Keep machine identifiers, live reports, paths, object IDs, and approval details in the private record.
+- [ ] **Define** Choose one deliverable. Record the predecessor, current base SHA, recovery point, files in scope, expected success, strongest failure and observable definition of done. Assign each phase check to a PR or a separately gated trial.
+- [ ] **Build** Implement with isolated fixtures. Run focused tests, `make scanner-check` for scanner changes and `make check` with the pinned tools. Record counts, failures and skips for scanner and Swift tests, strict lint, Release and Periphery. Exercise the affected Release workflow where applicable.
+- [ ] **Publish** Inspect the full diff and `git diff --check` for unrelated work, generated files and private material. Commit, push and open a draft PR to `main`. Read back the PR URL, base and head. Link the checklist and sanitized local evidence.
+- [ ] **Review** Run PR Review Toolkit’s `review-pull-request` on the exact PR. Resolve the base and merge-base. Run `codex review --base origin/main` after refreshing the base. Use independent read-only correctness and tests reviewers, plus error handling, contracts and documentation reviewers where relevant. Send each distinct candidate to a fresh independent validator. Resolve confirmed defects and document any nonblocking follow-up. Record coverage, confirmed findings, resolution and remaining limitations. Record baseline failures and use the toolkit’s independent fallback only with a verified base and diff. Keep an unavailable required review open.
+- [ ] **Repair** Monitor CI through completion. Inspect failing steps and logs. Reproduce, fix and add regression coverage where applicable. Push corrections, rerun affected checks and repeat review on the revised head. Record failed attempts and subsequent results. Retry a transient failure only with evidence. Record required approvals or access failures that cannot be resolved within scope. Never weaken a check, bypass protection or suppress a failing test to merge.
+- [ ] **Merge** Update a behind branch, resolve in-scope conflicts and reverify. Confirm review and all required checks including `macOS quality` passed on the current head, no unresolved blocking findings, correct base, mergeability and an unchanged expected diff. Mark ready, re-read the head and branch requirements, then merge against that exact SHA. If the head or base moves, refresh evidence first.
+- [ ] **Verify** Read back the merged PR and merge SHA. Fetch `main`, compare its landed tree with the reviewed result and monitor the push workflow. Investigate failures before dependent delivery. Record superseded runs separately and verify the cumulative result. Route fixes or a necessary revert through a reviewed PR.
+- [ ] **Record and continue** Update the receipt with durable links and the next action. Carry the landed result into this file in the next PR. A blocker pauses only dependent work. Stop at a scope change, unavailable required permission or an unresolved safety decision.
 
 ### PR receipt template
 
-```markdown
-#### Phase <N> · <repo and PR>
+Keep the exact final SHA, review summary, check URLs and merge result in the PR body so recording them cannot change the tested commit. Update the relevant phase below as work proceeds. The closing PR links prior receipts and carries its own final evidence in its body. Keep private approvals, raw logs, locations, machine identities and actual object IDs outside Git.
 
-- **State** Pending
-- **Base and tested head** <refs and commit SHA>
-- **Dependency and recovery point** <last verified commit or installation state>
-- **Verification** <command or walkthrough, expected result, observed result, evidence>
-- **Independent review and CI** <review reference, required checks, exact head>
-- **Authorized external effects** <verified result and safe private receipt reference, if applicable>
-- **Blocker and next action** <specific gate or remaining step, owner>
+```markdown
+#### <phase and slice> · <PR link> · <date>
+
+- **Status** Engineering <state> · Isolated verification <state> · Live gate <state or N/A with reason>
+- **Scope** <deliverable, dependencies, recovery point, sanitized evidence reference>
+- **Revisions** <base, merge-base, tested head, build identity and environment>
+- **Checks** <command or exact walkthrough, expected vs actual, counts, failures, retries and evidence links>
+- **Failure proof** <changed, stale, partial, concurrent or interrupted case and independently observed outcome>
+- **Review** <toolkit coverage, reviewer evidence, findings and fix revisions, final reviewed SHA>
+- **CI and merge** <required run URLs and head, PR state, merge SHA, landed tree comparison, main run>
+- **Effects** <synthetic or live, before and after, independent verification, recovery result, private evidence reference>
+- **Next** <remaining check or gate, owner and action>
 ```
+
+For each removal test, compare the approved selection, last recheck, per-target result, direct inspection, fresh inventory and History. Preserve skipped items and failures. Record measured space separately from estimates. Test cancellation, stale selection, competing claims, replay and interruption without a second effect. A scan or proposal must never dispatch cleanup.
 
 ### When the run can continue
 
@@ -407,9 +431,12 @@ Prove one real cache removal, then turn the rehearsal into an everyday workflow.
 
 **Work checklist**
 
-- [ ] **5C.3a · Package** Verify the merged tree and CI. Rebuild privately from the reviewed revision. Record component hashes, effective rules, the current app and [rollback path](scanner.md#proposed-installation-and-rollback). The disposable build has a different identity. Rehearse the candidate pairing and rollback with synthetic data on an authorized isolated installation.
-- [ ] **5C.3b · Preview** With approval for the named local installation, registration and read-only checks, verify the installed code matches the reviewed candidate. Confirm folder access, Scan Now publication in the unified log, the unchanged morning job and matching policy. Present a private preview of the exact folder, estimate, idle evidence and permanent effect. If none qualifies, leave the live trial open and continue independent work.
-- [ ] **5C.3c · One action** Obtain explicit approval for that folder. Immediately recheck it in the original review session. Preserve the outcome and claim even if held or interrupted. Reconcile uncertainty before any further attempt.
+- [ ] **5C.3a · Rebuild** Re-stage the reviewed pilot from `39d96c0` in an isolated build. Compare signatures, embedded worker and scanner, registration, effective rules, previous build and [rollback path](scanner.md#proposed-installation-and-rollback). Verify the prior CI receipt and record fresh component hashes privately.
+- [ ] **5C.3a · Rehearse** Verify the actual candidate and worker on the authorized isolated test installation using only synthetic projects. Test a mismatched peer, missing registration, stale policy, single-use approval and replay across relaunch. Preserve claims and History. Restore the previous build and verify read-only reporting. The earlier Phase 4 second-Mac proof covered a different build.
+- [ ] **5C.3b · Live preview gate** Obtain separate approval for the named installation, registration and read-only checks. Match the candidate and verify folder access, Scan Now publication, the unchanged morning job, report archive and effective policy. Present the exact folder, idle evidence, estimate and permanent effect privately. No candidate means the trial stays open.
+- [ ] **5C.3c · Exact action gate** Obtain separate approval for that folder. Recheck in the original review session. Record the result, claim, direct filesystem state and same-session rescan. Stop on a hold or ambiguity.
+
+**Delivery** Record a separate operational receipt for a, b and c. Carry the sanitized results into the next PR or closeout. Any necessary fix gets its own reviewed PR and a fresh rehearsal of affected behavior.
 
 **Definition of done**
 
@@ -477,17 +504,25 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Scope and dependencies.** Reuse the approved-batch and receipt flow. Target individual registered worktrees through Git and keep primary, protected, and tool-managed checkouts held under planner policy.
 
-**PR checklist**
+### Phase 6 PRs
 
-- [ ] StorageBar scanner PR 6a owns the registered-worktree policy and exact Git removal and verification.
-- [ ] StorageBar PR 6b binds the planner action and Caches Only choice to approval and History.
+#### 6a — Verify and remove a linked checkout
+
+- [ ] **Work** Reuse the 5D approval mechanism with a new claim per batch. Keep the effective seven-day worktree minimum in fixtures and test one tick below, at and above it against the latest checkout evidence. Hold missing or future evidence.
+- [ ] **Verify** Use disposable clean, dirty, locked and unpublished checkouts. Change identity or activity after review. Hold on missing process evidence, unsafe nested projects, unproven dependencies or overlapping mounts. Protect the primary and tool-managed checkouts.
+- [ ] **Done** Only an eligible registered checkout disappears from disk and Git. The branch and sibling survive. Every changed or protected case stays intact.
+- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 6a and link the final checks.
+
+#### 6b — Connect worktree Review and History
+
+- [ ] **Work** After 6a, show exact path, idle evidence, included outputs, independent holds and the scope of **Caches Only**. Count a covered cache once.
+- [ ] **Verify** Exercise whole checkout, caches only and skipped sibling. Change a checkout after review. Compare receipt, disk and `git worktree list --porcelain` after relaunch.
+- [ ] **Done** The caches-only path preserves the checkout and branch. A changed checkout is held. Neither approval can silently expand to cover the other action.
+- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 6b and link the final checks.
+
+### Phase 6 acceptance
 
 **Autonomous boundary.** Use disposable Git repositories through verification. The first live checkout needs its own approval. The approved action removes only the registered checkout and its covered generated files. Preserve the branch.
-
-**Work checklist**
-
-- [ ] Preserve the installed seven-day idle threshold. Recheck Git registration, worktree identity, published state, changes, and activity independently of age. Retain the holds that can apply to contained caches.
-- [ ] Verify that the approved path and Git registration are gone and that the branch is still available.
 
 **Definition of done**
 
@@ -504,17 +539,25 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Scope and dependencies.** Apply the verified batch flow to individually approved disposable containers on the identified OrbStack engine. Document how to opt in at creation with `maintenance.disposable=true`. Leave existing containers unchanged.
 
-**PR checklist**
+### Phase 7 PRs
 
-- [ ] StorageBar scanner PR 7a owns the stopped-container adapter and same-engine verification.
-- [ ] StorageBar PR 7b connects the verified adapter to Review and History.
+#### 7a — Prove stopped-container removal
+
+- [ ] **Work** First verify the actual Docker endpoint and engine ID before and after each test. The scanner currently selects `--context orbstack` explicitly. Prove a test-only route to a disposable engine before running mutations. Refuse an unknown or changed engine.
+- [ ] **Verify** Preserve Docker stop-time precision across inventory and recheck. Test seven days minus one nanosecond, exactly seven days, plus one nanosecond, future and missing values. Cover a restart followed by a new stop.
+- [ ] **Done** Require `maintenance.disposable=true`, exited state, no mounts and no restart policy. Recheck the exact ID, state, engine and latest stop immediately before removal. Verify exact ID absence on the same engine. A restart, replacement or new mount leaves that target untouched. Never stop a running job or remove a volume.
+- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 7a and link the final checks.
+
+#### 7b — Connect container Review and History
+
+- [ ] **Work** After 7a, display stop age, hold reasons and exact selection. Document opt-in at creation. Exclude running-job stop proposals from removal.
+- [ ] **Verify** On the isolated engine review two disposable exited containers. Restart one before execution. Compare the result with independent inspection of both IDs and the original engine.
+- [ ] **Done** Only the unchanged container is removed. The restarted item is held, History reflects both, and a disconnected engine cannot report success.
+- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 7b and link the final checks.
+
+### Phase 7 acceptance
 
 **Autonomous boundary.** Run fixtures on an isolated test engine. The first live pilot names only the approved container IDs and engine. Volumes and running containers stay outside scope.
-
-**Work checklist**
-
-- [ ] Require the existing disposable label, no mounts and no restart policy. Show the hold reason for unmarked containers. Check the exact container ID, exited state, planner eligibility and elapsed time since its latest `State.FinishedAt` on the same engine. Preserve stop-time precision or round the stop time forward so a resource cannot qualify before the boundary.
-- [ ] Verify the ID is absent from that engine after the operation.
 
 **Definition of done**
 
@@ -531,17 +574,25 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Scope and dependencies.** This read-only work can start alongside 5D. Use durable daily observations from the same engine and the planner's effective image policy. Publish eligible and held entries through the read-only report.
 
-**PR checklist**
+### Phase 8 PRs
 
-- [ ] StorageBar scanner PR 8a owns dated same-engine image observations and policy proof.
-- [ ] Use StorageBar PR 8b only if the app needs a change to display the reason or unknown size.
+#### 8a — Prove the observation chain
+
+- [ ] **Work** Replay dated reports first. Reconstruct the full interval from independently dated same-engine records and stable image IDs. Reject a carried start earlier than the evidence. Keep manual and daily results consistent.
+- [ ] **Verify** Test one observation claiming 30 days, a gap of 36 hours and just over it, non-advancing or missing time, an engine change, a missing image and a reference from a stopped container. Verify the 30-day boundary at ±1 ms.
+- [ ] **Done** Only a complete, unreferenced interval reaching the minimum qualifies for review. Publish the reason and any unknown size through the read-only report. Broken continuity resets or holds the interval. No image action is authorized.
+- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 8a and link the final checks.
+
+#### 8b — Show image evidence if the current report view needs changes
+
+- [ ] **Work** Use 8a reports to compare qualified, held and unknown-size entries against the planner. Expose observed time without implying a known creation or last-use date.
+- [ ] **Verify** Open each synthetic report in Release. Confirm exact reason, unknown estimate and no actionable image selection.
+- [ ] **Done** The view agrees with the report. If the existing view passes, attach the walkthrough to 8a and record 8b as unnecessary.
+- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 8b and link the final checks.
+
+### Phase 8 acceptance
 
 **Autonomous boundary.** Use replayed reports for policy decisions. Any authorized observation on a live engine is read-only. Image removal remains gated on Phase 9.
-
-**Work checklist**
-
-- [ ] Record stable image identity, first qualifying observation, references and continuity gaps. Reuse earlier dated evidence only when all required fields and continuity can be verified.
-- [ ] Show the planner's eligibility reason and any unknown reclaim estimate in image details. Keep images out of approved cleanup batches until Phase 9.
 
 **Definition of done**
 
@@ -560,17 +611,25 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Scope and dependencies.** Use proven Phase 8 entries. Bind each approval to the current engine, exact image identity, and agreed tag effects.
 
-**PR checklist**
+### Phase 9 PRs
 
-- [ ] StorageBar scanner PR 9a owns image identity, tag and reference rechecks, and independent inspection.
-- [ ] StorageBar PR 9b connects eligible image actions with the established batch and receipt flow.
+#### 9a — Bind removal to the image and its tags
+
+- [ ] **Work** Require 8a proof and the isolated engine checks from 7a. Capture every tag separately from deduplicated image IDs. Bind the engine, exact ID, tag effects and references to the approval.
+- [ ] **Verify** Use disposable multi-tag and shared-layer fixtures. Recheck immediately before acting. Add a stopped-container reference, change a tag, replace an image or change the engine after approval.
+- [ ] **Done** All changed cases hold. Independent inspection proves the original image is absent on success. A removed tag alone, an unavailable engine or a remaining image never counts as verified removal.
+- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 9a and link the final checks.
+
+#### 9b — Review image effects and receipts
+
+- [ ] **Work** After 9a show tag consequences and unknown reclaim estimates. Keep unproven images out of executable batches.
+- [ ] **Verify** Test selection, a late reference, lost response and a fresh scan. Compare image and tag inspection to History and confirm other images sharing layers survive.
+- [ ] **Done** The receipt distinguishes verified absence from uncertainty and never promises the sum of shared layer sizes.
+- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 9b and link the final checks.
+
+### Phase 9 acceptance
 
 **Autonomous boundary.** Require Phase 8 evidence and isolated-engine verification before presenting exact IDs and tag effects for the first live trial.
-
-**Work checklist**
-
-- [ ] Recheck image references, identity, and tag changes immediately before removal.
-- [ ] Verify removal of the image itself and represent uncertainty in recovered space.
 
 **Definition of done**
 
@@ -587,17 +646,25 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Scope and dependencies.** Wire the fixture Settings layout to the planner's effective rules. Use the same policy interface for built-in thresholds and supported protections.
 
-**PR checklist**
+### Phase 10 PRs
 
-- [ ] StorageBar scanner PR 10a owns the effective-policy interface, validation, and versioning if the existing interface needs changes.
-- [ ] StorageBar PR 10b wires the approved Settings layout to policy, rescan, and affected approvals.
+#### 10a — Unify effective policy and validation
+
+- [ ] **Work** Compare manual, daily, worker and legacy CLI policy resolution. Preserve the configured seven-day worktree value and distinguish it from the unconfigured default. Validate the worktree floor against the generated-output rule.
+- [ ] **Verify** Use a private fixture store. Round-trip thresholds and protections. Test invalid values, partial writes, stale versions and recovery. Cover automated activity and the human or unknown activity floor.
+- [ ] **Done** All consumers resolve the same effective values and fingerprint. An invalid write preserves the previous usable policy. If the existing interface suffices, record the contract tests in 10b.
+- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 10a and link the final checks.
+
+#### 10b — Make Settings reflect scanner rules
+
+- [ ] **Work** Bind Settings to the proven interface. Preserve the installed seven-day worktree value when consolidating the override. Show effective values, editable options and protections. Keep unsupported image timing unavailable. Offer **Scan Now** after a change.
+- [ ] **Verify** Change a rule during review, then compare manual and dated scans, last recheck and UI. Restore the fixture policy and verify it survives relaunch.
+- [ ] **Done** Affected approvals are stale immediately. Only newly scanned eligibility is actionable. The installed policy stays untouched.
+- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 10b and link the final checks.
+
+### Phase 10 acceptance
 
 **Autonomous boundary.** Use a fixture policy store for writes and recovery tests. Changing the installed policy requires authorization for the named settings and a record of the previous values.
-
-**Work checklist**
-
-- [ ] Display effective policy, supported item protections, and editable thresholds with the planner’s validation. Surface the cache activity classes and the worktree threshold constraint. Preserve the installed seven-day worktree value when consolidating the machine override into the settings source. Expose image timing as adjustable only once the planner supports changing it.
-- [ ] Show **Scan to apply rules** after an edit and offer **Scan Now**. Invalidate affected approvals when the effective policy changes.
 
 **Definition of done**
 
@@ -613,17 +680,25 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Scope and dependencies.** Edit the existing daily job through a supported scheduler interface after the shared lock is deployed.
 
-**PR checklist**
+### Phase 11 PRs
 
-- [ ] StorageBar scanner PR 11a owns the scheduler interface and rollback behavior if the existing interface needs changes.
-- [ ] StorageBar PR 11b wires the existing controls to the job preview and verified scheduler state.
+#### 11a — Prove single-job scheduling and rollback
+
+- [ ] **Work** Confirm the shared scanner lock and capture an isolated copy of the existing job, time zone, next trigger and previous configuration. Verify the identity is test-only.
+- [ ] **Verify** Change the time, disable and re-enable in isolation. Simulate a failed update and restore the previous schedule. Race a manual scan with a scheduled run.
+- [ ] **Done** One enabled trigger creates at most one dated publication for the scheduled occurrence. No duplicate job or overlapping scan. If the interface already suffices, attach this proof to 11b.
+- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 11a and link the final checks.
+
+#### 11b — Wire scheduling controls and missed scans
+
+- [ ] **Work** After scheduler proof, use the existing morning time as the initial value. Bind **Scan daily**, **Time** and **Next scan** to verified job state, including time zone and last success.
+- [ ] **Verify** Relaunch after edits. Exercise sleep, wake, a missed run and an unavailable scheduler on the isolated installation. Restore the original test job.
+- [ ] **Done** Displayed time and state match scheduler readback. A missed or failed run is visible. No test touches the live morning job.
+- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 11b and link the final checks.
+
+### Phase 11 acceptance
 
 **Autonomous boundary.** Prove edits on an isolated test installation. Leave the installed morning job running until a live schedule change is authorized. Update only the existing job and verify the resulting trigger.
-
-**Work checklist**
-
-- [ ] Wire **Scan daily**, **Time**, and **Next scan** to the installed job. Show the effective timezone and last successful scan.
-- [ ] Update the existing job and provide the previous schedule for recovery. Use the installed morning time as the initial value.
 
 **Definition of done**
 
@@ -639,18 +714,32 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Scope and dependencies.** Use the existing planner commands and the approved-batch contract. Cover each adapter as it becomes available for app cleanup.
 
-**PR checklist**
+### Phase 12 PRs
 
-- [ ] Build on 5G read-only status and receipt lookup. Scanner PR 12a adds proposals and exact-batch execution through the shared approval service.
-- [ ] Use StorageBar PR 12b if app changes are required for shared approval or receipt parity.
+#### 12a — Extend status, receipts and proposals
+
+- [ ] **Work** Extend 5G for each verified adapter. Version the proposal schema and include the exact ordered selection, covered items, observation, policy and expected effects.
+- [ ] **Verify** Compare app and CLI for fresh, stale, incomplete, offline and partial data. Snapshot the journal, approvals, schedule and targets around a read-only check-in.
+- [ ] **Done** A caller can inspect or propose the same selection. Read-only commands have no effects. A proposal alone cannot consume a claim or execute. The app shows exact targets for owner review without a dedicated agent button.
+- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 12a and link the final checks.
+
+#### 12b — Share approval and execution
+
+- [ ] **Work** After 12a use one in-app owner decision, one claim and one journal across app and CLI. Revalidate the original observation, policy, engine, identities and effects immediately before dispatch.
+- [ ] **Verify** Race both callers on a fixture. Change the approved selection, expire the scan and interrupt after the first effect. Compare per-item results through both interfaces after relaunch.
+- [ ] **Done** Only one caller can dispatch an approved item. Mismatched or replayed approvals fail. The other caller can read the same receipt. Keep shared live execution disabled pending 12c.
+- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 12b and link the final checks.
+
+#### 12c — Close the legacy execution path
+
+- [ ] **Work** After 12b, route interactive `apply` through the common approval and verification flow. If retirement is necessary, seek a separate decision and keep the affected rollout blocked.
+- [ ] **Verify** Test the machine override, a stale batch, a changed protection, simultaneous callers and a missing approval through the legacy command. Compare IDs and outcomes to the app.
+- [ ] **Done** Every supported execution entry point shares policy and one-use authority or refuses without effect. No scheduled or agent caller can grant itself approval.
+- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 12c and link the final checks.
+
+### Phase 12 acceptance
 
 **Autonomous boundary.** Test simultaneous app and CLI use with fixtures. Scheduled or agent-driven execution still requires a fresh, exact owner-approved batch.
-
-**Work checklist**
-
-- [ ] Verify the 5G status and receipt contract across every enabled adapter, including stale scans and partial outcomes.
-- [ ] Support read-only check-ins and proposals from a scheduled agent. Show the exact selection in the app for owner approval. No dedicated agent button is required.
-- [ ] Route approved execution through the same authority and verification used by the app. Migrate the existing interactive `apply` path to that same effective policy, approval and journal, or obtain approval to retire it. Never leave an alternative path that skips the recheck.
 
 **Definition of done**
 
@@ -668,11 +757,24 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Limited release** The owner can explicitly defer a cleanup type and advance to B after the remaining scope passes release acceptance. Keep deferred actions disabled in the app and CLI, document the limitation and leave the corresponding work and live trial open. Record a limited release separately from full storage completion.
 
-- [ ] **Work** Rehearse install, upgrade and rollback on isolated Mac installations. Preserve bookmarks, prior receipts, policy, scanner paths and the existing morning job. Test the same release candidate on the development Mac and an authorized second Mac. Record each live trial separately.
-- [ ] **Done** From one menu the owner can scan, see Ready and Held, adjust rules, approve an exact batch and reopen History. The CLI returns the same outcomes. Each enabled cleanup type has a verified live trial. Exactly one morning trigger runs when enabled. Scans alone never remove anything.
-- [ ] **Verify** Run `make check` and the [second-Mac walkthrough](testing.md#second-mac-acceptance). Exercise a mixed selection with covered caches, skipped items, a changed checkout, an offline engine and an interrupted attempt. Verify no double counting or repeated effects. Compare terminal, app and independent disk, Git and Docker inspection. Restore the previous build and check reports and history.
-- [ ] **Release decision** Review outstanding holds, supported adapters and rollback evidence. Obtain approval for the named rollout. Verify the installed version, first manual report and next scheduled report. Keep any unobserved scheduled run pending.
-- **Receipt** Pending. Record versions, per-adapter trial outcomes, both Mac results, the recovery build and any disabled capability. The owner decides rollout scope.
+**Acceptance checklist**
+
+- [ ] **Candidate** Freeze the integrated revision, component hashes, current baseline, migration inputs and rollback instructions. Run `make check` and capture the tested build identity. Rebuild and repeat affected proof after any candidate change.
+- [ ] **Two Macs** Use the [second-Mac walkthrough](testing.md#second-mac-acceptance) on the development Mac and the authorized second Mac with the same Release artifact. Rehearse clean install, upgrade, quit, reopen and rollback in isolation. Verify bookmarks, receipts, policy, scanner paths and the original test schedule survive.
+- [ ] **Integrated workflow** Exercise a mixed approval, covered caches, skipped items, a changed checkout, a restarted container, a newly referenced image, an offline engine and interruption. Compare Ready, Held, estimates and History to CLI, disk, Git and engine evidence. Each eligible approved target has one effect, every held or skipped target has none and relaunch never repeats an effect.
+- [ ] **Recovery** Verify a failed upgrade returns to the prior working build and preserves the journal. Reconfirm manual scans, one enabled morning trigger, read-only scheduled scans and accurate missed-run status.
+- [ ] **Trial register** Record each enabled type below independently. For each, capture private preview, exact approval, before and after state, recheck, observed verification, remaining holds and rollback limits. A test-only result cannot close a real trial.
+  - [ ] Next.js cache under [5C.3](#5c3--pilot-one-real-cache).
+  - [ ] Supported dependency directory and proof that its rebuild inputs survived.
+  - [ ] Linked checkout removed, registration gone and branch intact.
+  - [ ] Stopped container absent on the approved engine.
+  - [ ] Image absent with the approved tag effects and verified observation chain.
+- [ ] **Closing evidence PR** Reconcile the PR list, revisions, CI runs, measured results, exceptions, live gates and owners. Publish the sanitized record even if release is blocked. Route each required code fix through its own full PR cycle. Record the final merge and main check in the closing PR.
+- [ ] **Release decision** Obtain explicit approval for the named rollout or an explicitly limited release. Keep deferred adapters disabled in every interface. Validate installed identity, first manual report and the next observed scheduled report after rollout. Leave an unobserved scheduled run pending.
+
+**Definition of done** Engineering closeout accounts for every slice and records outstanding gates. Full release requires all enabled types to pass live trials, matching results on both Macs, successful recovery and verified rollout. A limited release records any deferred trial separately.
+
+**Receipt** Pending. Record one receipt per test installation, recovery exercise, live trial, release decision and observed deployment check. The owner chooses rollout scope. The delivery agent verifies each authorized effect.
 
 ## Milestone B — Bring Bonsai to the Mac
 
