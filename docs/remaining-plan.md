@@ -599,7 +599,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Independent boundary check** At `e48e989`, 28 focused scanner tests passed. A separate in-memory check compared the scanner with integer nanosecond arithmetic for 7, 14 and 30 days. All 180,108 comparisons agreed, including one nanosecond early, the exact deadline and one nanosecond beyond it. All 96 invalid inputs and 12 future stops stayed held. This check read no Docker data.
 
-- [ ] **Timing receipt** Record timing PR and CI separately from execution.
+- [x] **Timing receipt** [#23](https://github.com/neonwatty/storage-bar/pull/23) merged as `49fe86c` after independent review and [macOS CI](https://github.com/neonwatty/storage-bar/actions/runs/52540790341) at `914e4df`. The landed tree matched. The independent comparison matched 180,108 cases. The verified checkout preserves raw Docker timestamps. The installed version remains unchanged. The PR tracks the [main check](https://github.com/neonwatty/storage-bar/actions/runs/52542323735).
 
 #### 7b — Connect container Review and History
 
