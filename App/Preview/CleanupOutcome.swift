@@ -30,4 +30,12 @@ struct CleanupOutcome: Identifiable, Equatable {
     let status: Status
 
     var id: CleanupItem.ID { item.id }
+
+    // Cache journal IDs include the action and the full scanner path, which can itself contain colons.
+    var cachePath: String? {
+        guard item.kind == .cache, id.hasPrefix("generated-output:") else { return nil }
+        let fields = id.split(separator: ":", maxSplits: 2, omittingEmptySubsequences: false)
+        guard fields.count == 3, fields[2].hasPrefix("/") else { return nil }
+        return String(fields[2])
+    }
 }

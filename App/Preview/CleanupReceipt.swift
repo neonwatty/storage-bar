@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CleanupReceipt: View {
     let receipt: SampleReceiptRecord
+    let warning: String?
 
     var body: some View {
         Form {
@@ -10,8 +11,11 @@ struct CleanupReceipt: View {
                     Text(receipt.summary)
                         .font(.title2.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)
-                    Text(receipt.date.formatted(date: .abbreviated, time: .shortened))
+                    Text(receipt.date.formatted(date: .abbreviated, time: .standard))
                         .foregroundStyle(.secondary)
+                }
+                if let warning {
+                    Label(warning, systemImage: "exclamationmark.triangle")
                 }
                 switch receipt.space {
                 case .simulated(let before, let after):

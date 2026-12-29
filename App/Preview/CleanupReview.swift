@@ -20,8 +20,12 @@ struct CleanupReview: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            if preview.fixtures != nil {
-                Label(preview.usesProjects ? "Test Projects" : "Test Caches", systemImage: "folder")
+            if preview.runner != nil {
+                Label(preview.title, systemImage: "folder")
+                if preview.isRoutine, let showDailyReport {
+                    Button("Daily Reports…", action: showDailyReport)
+                        .disabled(preview.isBusy)
+                }
             } else {
                 Menu {
                     ForEach(PreviewScenario.allCases) { scenario in
@@ -53,16 +57,20 @@ struct CleanupReview: View {
 
     @ViewBuilder
     private var content: some View {
-        if preview.sampleUnavailable && preview.page == .history && !preview.history.isEmpty {
+        if preview.activity == .scanning {
+            ProgressView(CleanupPreview.Activity.scanning.label)
+        } else if preview.sampleUnavailable && preview.page == .history && !preview.history.isEmpty {
             CleanupHistory(preview: preview)
         } else if preview.sampleUnavailable {
             ContentUnavailableView(
-                preview.fixtures == nil ? "Sample unavailable" : "Test caches unavailable",
+                preview.unavailableTitle,
                 systemImage: "exclamationmark.triangle")
-        } else if preview.fixtures != nil, preview.activity == .cleaning {
+        } else if preview.runner != nil, preview.activity == .cleaning {
             VStack(spacing: 16) {
-                ProgressView(preview.cancelling ? "Cancelling…" : preview.progress)
-                Button("Cancel", action: preview.cancel).disabled(preview.cancelling)
+                ProgressView(preview.cancelling && !preview.rescanning ? "Cancelling…" : preview.progress)
+                if !preview.rescanning {
+                    Button("Cancel", action: preview.cancel).disabled(preview.cancelling)
+                }
             }
         } else if preview.plan == nil {
             ProgressView()

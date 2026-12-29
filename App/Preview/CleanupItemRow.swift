@@ -7,7 +7,17 @@ struct CleanupItemRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 3) {
-                Text(item.name)
+                if preview.isRoutine, let target = preview.plan?.target(for: item) {
+                    Text(verbatim: target.target)
+                        .monospaced()
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                    Text(activity(target))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(item.name)
+                }
                 Text([context, estimate].compactMap { $0 }.joined(separator: " · "))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -29,7 +39,13 @@ struct CleanupItemRow: View {
 
     private var isIncluded: Bool { preview.included.contains(item) }
 
-    private var context: String {
+    private func activity(_ target: SamplePlan.Target) -> String {
+        let source = target.automated ? "Automated" : "Human or unknown"
+        return "\(target.idleDays) days idle · \(source)"
+    }
+
+    private var context: String? {
+        if preview.isRoutine { return isIncluded ? nil : "Skipped" }
         if preview.usesCaches(for: item) { return "\(item.location) · Caches only" }
         if !isIncluded { return "\(item.location) · Skipped" }
         if preview.hasCaches(for: item) { return "\(item.location) · Includes \(item.includes.count) caches" }
