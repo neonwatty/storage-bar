@@ -113,9 +113,10 @@ struct FixtureScheduleTests {
             atPath: job.root, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         try files.createDirectory(atPath: job.root + "/Scanner/dist/maintenance", withIntermediateDirectories: true)
         let node = job.root + "/node"
-        try #require(files.createFile(atPath: node, contents: Data(), attributes: [.posixPermissions: 0o700]))
-        for file in ["Scanner/daily.mjs", "Scanner/dist/maintenance/scan-lock.node"] {
-            try Data().write(to: URL(filePath: job.root + "/" + file))
+        try #require(
+            files.createFile(atPath: node, contents: Data("synthetic".utf8), attributes: [.posixPermissions: 0o700]))
+        for file in FixtureStore.scannerFiles {
+            try Data("synthetic".utf8).write(to: URL(filePath: job.root + "/" + file))
         }
         let registry = SyntheticRegistry(job)
         let store = FixtureStore(job: job, uid: getuid(), zone: { DailySchedule.zone }, run: registry.invoke)
@@ -130,7 +131,7 @@ struct FixtureScheduleTests {
         let store = FixtureStore(job: job, uid: getuid(), zone: { DailySchedule.zone }, run: registry.invoke)
         let node = job.root + "/node"
         try files.moveItem(atPath: node, toPath: node + ".original")
-        try Data().write(to: URL(filePath: node), options: .withoutOverwriting)
+        try Data("synthetic".utf8).write(to: URL(filePath: node), options: .withoutOverwriting)
         let off = DailySchedule(time: initial, enabled: false)
         let enabled = DailySchedule(time: initial, enabled: true)
         #expect(throws: ScheduleError.unverifiedJob) { try ScheduleEditor(store: store).update(from: off, to: enabled) }
@@ -175,6 +176,25 @@ struct FixtureScheduleTests {
         try files.moveItem(atPath: locks, toPath: locks + ".original")
         try files.createDirectory(
             atPath: locks, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o755])
+        let off = DailySchedule(time: initial, enabled: false)
+        let enabled = DailySchedule(time: initial, enabled: true)
+        #expect(throws: ScheduleError.unverifiedJob) { try ScheduleEditor(store: store).update(from: off, to: enabled) }
+        #expect(registry.active == nil)
+    }
+
+    @Test(arguments: ["daily.js", "node"])
+    func incompletePayloadCannotBeEnabled(missing: String) throws {
+        let (registry, initial) = try prepare()
+        defer { try? files.removeItem(atPath: job.root) }
+        let store = FixtureStore(job: job, uid: getuid(), zone: { DailySchedule.zone }, run: registry.invoke)
+        if missing == "node" {
+            let handle = try FileHandle(forWritingTo: URL(filePath: job.root + "/node"))
+            try handle.truncate(atOffset: 0)
+            try handle.close()
+            try #require(access(job.root + "/node", X_OK) == 0)
+        } else {
+            try files.removeItem(atPath: job.root + "/Scanner/dist/maintenance/daily.js")
+        }
         let off = DailySchedule(time: initial, enabled: false)
         let enabled = DailySchedule(time: initial, enabled: true)
         #expect(throws: ScheduleError.unverifiedJob) { try ScheduleEditor(store: store).update(from: off, to: enabled) }

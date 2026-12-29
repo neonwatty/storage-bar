@@ -15,6 +15,7 @@ mkdir "$base/Scanner"
 cp "$(command -v node)" "$base/node"
 cp Scanner/daily.mjs "$base/Scanner/"
 cp -R Scanner/dist "$base/Scanner/"
+"$base/node" "$base/Scanner/daily.mjs" --help
 xcrun swiftc -swift-version 6 -warnings-as-errors Scheduling/*.swift \
   scripts/schedule-fixture/Driver/*.swift scripts/schedule-fixture/main.swift -o "$base/driver"
 fixture() { "$base/driver" "$id" "$@"; }
@@ -47,4 +48,4 @@ fixture read
 
 Expect `restored` and `10:15-on` after the injected load failure. Compare the original checksum after restoring 09:30. Verify the final read says `09:30-off` with no next trigger. Retain the test receipt privately.
 
-The driver checks the saved bytes and the active job's path, arguments and calendar. Before loading or unloading the fixture the editor acquires the scanner’s inventory lock and checks the job again. A running scan, unavailable runtime, incompatible lock directory, changed print format or mismatched state stops these edits. A trigger that arrives after the edit wins the lock can be superseded before inventory begins. Wait for an active scan to finish and read again. If verification still fails, retain the directory, inspect only the test label and reconcile its registration before any further edits. Never use a new identity to work around a failed rollback.
+The driver checks the saved bytes and the active job's path, arguments and calendar. Before loading or unloading the fixture the editor acquires the scanner’s inventory lock and checks the job again. A running scan, missing or empty runtime or module, incompatible lock directory, changed print format or mismatched state stops these edits. The file checks cover access, type and presence. The help command above checks module loading. Only a completed run verifies publication. A trigger that arrives after the edit wins the lock can be superseded before inventory begins. Wait for an active scan to finish and read again. If verification still fails, retain the directory, inspect only the test label and reconcile its registration before any further edits. Never use a new identity to work around a failed rollback.

@@ -72,18 +72,25 @@ struct FixtureStore: ScheduleStore {
         try run(["print", service]).isLoaded(job, uid: uid, time: time)
     }
 
+    // Compiled imports of Scanner/daily.mjs, including the native inventory lock.
+    static let scannerFiles =
+        ["Scanner/daily.mjs"]
+        + [
+            "activity.js", "codex.js", "config.js", "daily.js", "dependencies.js", "docker-time.js", "docker.js",
+            "entry.js", "git-inventory.js", "history-archive.js", "history.js", "identity.js", "model.js", "npm-tar.js",
+            "report.js", "scan-lock.js", "scan-lock.node", "scan-run.js", "system.js", "worktree-plan.js"
+        ].map { "Scanner/dist/maintenance/" + $0 }
+
     private func checkScanner() throws {
         try check(job.root, directory: true)
         for path in ["Scanner", "Scanner/dist", "Scanner/dist/maintenance"] {
             try check(job.root + "/" + path, directory: true)
         }
-        for path in ["node", "Scanner/daily.mjs", "Scanner/dist/maintenance/scan-lock.node"] {
-            try check(job.root + "/" + path)
+        for path in ["node"] + Self.scannerFiles {
+            let file = job.root + "/" + path
+            try check(file)
+            guard access(file, path == "node" ? X_OK : R_OK) == 0 else { throw ScheduleError.unverifiedJob }
         }
-        guard access(job.root + "/node", X_OK) == 0,
-            access(job.root + "/Scanner/daily.mjs", R_OK) == 0,
-            access(job.root + "/Scanner/dist/maintenance/scan-lock.node", R_OK) == 0
-        else { throw ScheduleError.unverifiedJob }
     }
 
     private func check(_ path: String, directory: Bool = false, privateDirectory: Bool = false) throws {
@@ -91,7 +98,7 @@ struct FixtureStore: ScheduleStore {
         guard lstat(path, &info) == 0, info.st_uid == uid, info.st_mode & 0o022 == 0,
             info.st_mode & S_IFMT == (directory ? S_IFDIR : S_IFREG),
             !privateDirectory || info.st_mode & 0o777 == 0o700,
-            directory || info.st_nlink == 1
+            directory || (info.st_nlink == 1 && info.st_size > 0)
         else { throw ScheduleError.unverifiedJob }
     }
 }
