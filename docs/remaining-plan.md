@@ -747,7 +747,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Verification**
 
-- [ ] Run the app and scanner checks. On fixtures, compare app and CLI output against the same report. Try the legacy command with a machine override, a stale batch, a mismatched approval and simultaneous execution from both entry points. Confirm the legacy command either follows the shared rules or refuses with no effect. Verify one recorded effect per approved target.
+- [ ] Run the app and scanner checks. On fixtures, compare app and CLI output against the same report. Try the legacy command with a machine override, a stale batch, a mismatched approval and simultaneous execution from both entry points. Confirm the legacy command either follows the shared rules or refuses with no effect. Verify a single recorded effect for a successful removal, none for a refusal and no replay after interruption.
 
 **Receipt.** Planned. The installed CLI provides plan, review, recheck, and verify, plus its existing interactive cache apply path. Unified app and CLI approval and receipt parity are pending.
 
@@ -761,7 +761,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 - [ ] **Candidate** Freeze the integrated revision, component hashes, current baseline, migration inputs and rollback instructions. Run `make check` and capture the tested build identity. Rebuild and repeat affected proof after any candidate change.
 - [ ] **Two Macs** Use the [second-Mac walkthrough](testing.md#second-mac-acceptance) on the development Mac and the authorized second Mac with the same Release artifact. Rehearse clean install, upgrade, quit, reopen and rollback in isolation. Verify bookmarks, receipts, policy, scanner paths and the original test schedule survive.
-- [ ] **Integrated workflow** Exercise a mixed approval, covered caches, skipped items, a changed checkout, a restarted container, a newly referenced image, an offline engine and interruption. Compare Ready, Held, estimates and History to CLI, disk, Git and engine evidence. Each eligible approved target has one effect, every held or skipped target has none and relaunch never repeats an effect.
+- [ ] **Integrated workflow** Exercise a mixed approval, covered caches, skipped items, a changed checkout, a restarted container, a newly referenced image, an offline engine and interruption. Compare Ready, Held, estimates and History to CLI, disk, Git and engine evidence. Require at most one effect per target. Verify every reported removal directly. Held, skipped and unstarted items have no effect. Reconcile unverified attempts without replay. Relaunch must preserve completed outcomes and require a fresh approval for remaining work.
 - [ ] **Recovery** Verify a failed upgrade returns to the prior working build and preserves the journal. Reconfirm manual scans, one enabled morning trigger, read-only scheduled scans and accurate missed-run status.
 - [ ] **Trial register** Record each enabled type below independently. For each, capture private preview, exact approval, before and after state, recheck, observed verification, remaining holds and rollback limits. A test-only result cannot close a real trial.
   - [ ] Next.js cache under [5C.3](#5c3--pilot-one-real-cache).
