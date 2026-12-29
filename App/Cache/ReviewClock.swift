@@ -10,6 +10,8 @@ enum ReviewClock {
     }
 
     #if STORAGEBAR_ENGINE_TEST
+        static var fixtureOffsetMilliseconds: Int { imageClock?.offsetMilliseconds ?? binding.offset }
+
         private static let binding: WorkerPair.Binding = {
             guard WorkerPair.testingContainers,
                 let pair = try? WorkerPair.resolve(host: Bundle.main.bundleURL), pair.fixture,

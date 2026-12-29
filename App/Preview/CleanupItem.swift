@@ -30,6 +30,13 @@ struct CleanupItem: Identifiable, Equatable, Codable, Sendable {
         return parents.filter { !covered.contains($0.id) }
     }
 
+    var coveredOutputs: [String] {
+        let prefix = "generated-output:remove:"
+        return includes.compactMap { id in
+            id.hasPrefix(prefix) ? String(id.dropFirst(prefix.count)) : nil
+        }.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
+    }
+
     // Sample rows have arbitrary IDs. Only the scanner journal binds an exact Docker target.
     var containerID: String? {
         guard kind == .container, let match = id.wholeMatch(of: /container:remove:([a-f0-9]{64})/) else {

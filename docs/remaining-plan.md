@@ -908,10 +908,19 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 
 #### 12a — Extend status, receipts and proposals
 
-- [ ] **Work** Extend 5G for each verified adapter. Version the proposal schema and include the exact ordered selection, covered items, observation, policy and expected effects.
-- [ ] **Verify** Compare app and CLI for fresh, stale, incomplete, offline and partial data. Snapshot the journal, approvals, schedule and targets around a read-only check-in.
+**Scope** Extend 5G and the tested adapters at `dab2828`. [Status schema 5](scanner.md#read-routine-status) exposes app-ordered choices, including cache alternatives beneath a whole checkout. [Proposal schema 1](scanner.md#propose-a-selection) describes an exact selection. The CLI continues reading status and receipts from versions 1–4. A proposal carries no approval. Live dispatch and registration stay unchanged.
+
+- [x] **Work** Extend 5G for each verified adapter. Version the proposal schema and include the exact ordered selection, covered items, observation, policy and expected effects.
+- [x] **Verify** Compare app and CLI for fresh, stale, incomplete, offline and partial data. Snapshot the journal, approvals, schedule and targets around a read-only check-in.
 - [ ] **Done** A caller can inspect or propose the same selection. Read-only commands have no effects. A proposal alone cannot consume a claim or execute. The app shows exact targets for owner review without a dedicated agent button.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 12a and link the final checks.
+
+**Isolated proof at `6dd7f7f`**
+
+- [x] `make scanner-check` passed 310 tests on Node 24.16.0. `make lint test dead-code` passed strict formatting, lint, 133 Swift tests, Release and Periphery. Neither suite skipped tests. The separate `STORAGEBAR_ENGINE_TEST` Release build compiled without starting an engine.
+- [x] Private headless checks fed Swift `CacheStatus` output to the built CLI. Ready counted a whole worktree once. Its two outputs, a separate cache, two containers and two images each matched the observed choices. Proposals expired one millisecond after 24 hours. An offline inventory refused proposals and preserved the partial receipt.
+- [x] [CLI fixtures](../Scanner/test/proposal.test.mjs) reject changed observations, invalid arguments, unknown, held, duplicate, reordered or overlapping targets and mixed image batches. Success and refusal preserved the synthetic journal, claims, schedule, policy and target contents, identities and timestamps. A signed image fixture can reopen offline with its test clock reset and still show prior receipts.
+- [ ] The PR owner will run the [signed walkthrough](testing.md#read-only-proposal-rehearsal), integrated `make check`, independent review and required macOS CI. Reverting to the prior build requires a fresh scan to restore its private snapshot format. Keep Phase 12b execution separate.
 
 #### 12b — Share approval and execution
 

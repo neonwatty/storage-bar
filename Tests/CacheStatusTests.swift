@@ -19,9 +19,18 @@ extension CacheRunnerTests {
         let file = try readStatus()
         let info = try FileManager.default.attributesOfItem(atPath: statusURL.path)
         #expect(info[.posixPermissions] as? Int == 0o600)
-        #expect(file["schemaVersion"] as? Int == 1)
+        #expect(file["schemaVersion"] as? Int == 5)
         #expect(file["freeBytes"] as? Int64 == latest.space?.bytes)
-        let rows = try #require(file["ready"] as? [[String: Any]])
+        #expect(file["fixtureOffsetMilliseconds"] == nil)
+        let review = try #require(file["review"] as? [String: String])
+        #expect(
+            review == [
+                "observationID": source.report.observationID.uuidString, "policyFingerprint": source.fingerprint,
+                "engine": source.engine
+            ])
+        let rows = try #require(file["candidates"] as? [[String: Any]])
+        #expect(rows.allSatisfy { Set($0.keys) == ["resource", "target", "estimatedBytes", "idleDays"] })
+        #expect(rows.allSatisfy { $0["resource"] as? String == "generated-output" })
         #expect(rows.compactMap { $0["target"] as? String } == source.candidates.map(\.target))
         #expect(rows.compactMap { $0["idleDays"] as? Int } == source.candidates.map(\.idleDays))
         #expect(
@@ -30,7 +39,8 @@ extension CacheRunnerTests {
         let receipt = try await runner.execute(batch, current: batch) {
             let pending = try? self.readStatus()
             #expect(pending?["observedAt"] is NSNull)
-            #expect((pending?["ready"] as? [Any])?.isEmpty == true)
+            #expect(pending?["review"] is NSNull)
+            #expect((pending?["candidates"] as? [Any])?.isEmpty == true)
         } progress: { _ in
             batch.rules
         }
@@ -57,6 +67,8 @@ extension CacheRunnerTests {
         _ = try await lost.scan()
         let offline = try readStatus()
         #expect(offline["observedAt"] is NSNull)
+        #expect(offline["review"] is NSNull)
+        #expect((offline["candidates"] as? [Any])?.isEmpty == true)
         let records = try #require(offline["receipts"] as? [[String: Any]])
         let results = try #require(records.first?["results"] as? [[String: Any]])
         #expect(results.first?["status"] as? String == "unverified")
@@ -76,7 +88,7 @@ extension CacheRunnerTests {
         await #expect(throws: (any Error).self) { try await runner.scan() }
         let stale = try readStatus()
         #expect(stale["observedAt"] is NSNull)
-        #expect((stale["ready"] as? [Any])?.isEmpty == true)
+        #expect((stale["candidates"] as? [Any])?.isEmpty == true)
     }
 
     @Test func rehearsalNeverPublishesRoutineStatus() async throws {

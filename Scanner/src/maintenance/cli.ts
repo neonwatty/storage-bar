@@ -18,6 +18,7 @@ import { snapshotCommand } from "./status.js";
 const help = [
   "Usage: storage-maintenance plan [--config <file>] [--json] [--previous <report>]",
   "       storage-maintenance status [--snapshot <file>]",
+  "       storage-maintenance propose --observation <uuid> --target <path-or-id> [--target ...] [--snapshot <file>]",
   "       storage-maintenance receipt --id <uuid> [--snapshot <file>]",
   "       storage-maintenance apply --report <file> [--target <cache-path>] [--config <file>]",
   "       storage-maintenance review --report <file> --bucket <cache|worktree|container|image>",
@@ -80,7 +81,7 @@ function scanArguments(args: string[]) {
 }
 
 async function main(args: string[]): Promise<number> {
-  if (args[0] === "status" || args[0] === "receipt") {
+  if (args[0] === "status" || args[0] === "receipt" || args[0] === "propose") {
     return snapshotCommand(args[0], args.slice(1));
   }
   const parsed = scanArguments(args);

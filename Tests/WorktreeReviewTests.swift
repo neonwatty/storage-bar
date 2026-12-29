@@ -102,6 +102,27 @@ extension RoutineReviewTests {
         #expect(await scanner.paths == [path])
     }
 
+    @Test func statusDescribesBothExactSelectionsWithoutChangingTheReview() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let plan = try linkedInventory()
+        let scanner = Scanner([plan])
+        let preview = worktreePreview(scanner)
+        await preview.loadSample()
+        let url = base.appending(component: "status.json")
+        let bytes = try Data(contentsOf: url)
+        let json = try #require(try JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        let candidates = try #require(json["candidates"] as? [[String: Any]])
+        #expect(candidates.compactMap { $0["target"] as? String } == plan.candidates.map(\.target))
+        #expect(candidates.first?["covered"] as? [String] == [checkoutPath + "/.next-local"])
+        #expect(candidates.last?["covered"] == nil)
+        #expect(preview.review?.targets.map(\.target) == [checkoutPath])
+        preview.useCaches(for: try #require(preview.ready.first))
+        #expect(preview.review?.targets.map(\.target) == [checkoutPath + "/.next-local"])
+        #expect(try Data(contentsOf: url) == bytes)
+        #expect(preview.history.isEmpty)
+        #expect(await scanner.paths.isEmpty)
+    }
+
     @Test(arguments: [true, false])
     func passiveRefreshCannotExpandCacheSelectionToItsParent(expired: Bool) async throws {
         defer { try? FileManager.default.removeItem(at: base) }

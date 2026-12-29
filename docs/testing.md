@@ -130,6 +130,15 @@ Use `scripts/stage-cache-pilot --dependency-test` in place of `--batch-test` abo
 1. In **Edit Selection** skip the sibling Next.js folder. Review the reinstall notice, exact dependency path and single-item count. Clean only the test dependencies. Confirm one receipt and an absent `node_modules`. Check the surviving source, archive, manifest, lock and skipped Next.js files against their original bytes.
 2. While the app remains open, restore only the disposable project using a private npm cache and `npm ci --offline --ignore-scripts --no-audit --no-fund`. Compare the restored files. Verify that `require('./node_modules/example/cache/build.js')` returns 42 in this fixture. **Scan Now** should hold both folders after recent worktree activity.
 
+## Read-only proposal rehearsal
+
+Start with a separately signed [linked checkout rehearsal](#linked-checkout-rehearsal). Use only its private status snapshot. Before reading, record the directory entries, file identities, times and checksums for its snapshot, journal, claim directory, fixture policy, schedule and synthetic target contents. Record any absent files.
+
+1. Use [status and propose](scanner.md#propose-a-selection) with the physical snapshot path. Compare Ready counts with Quick Review. Check the UUID, scanner fingerprint, candidate order and worktree coverage against the private observation. Copy full paths from `review.candidates`.
+2. Propose one whole checkout, then only its generated output. Compare the separate selections with **Edit Selection**, **Skip** and **Caches Only**. Confirm that neither command changes the app selection. Never click **Clean** in this read-only check.
+3. Try a parent and its child together and try two targets in reverse order. Expect exit 2 with no selection. Compare every recorded file and directory with the starting state. Only after this comparison, use the app’s **Scan Now**. Confirm the old UUID now yields `observationChanged`.
+4. `make scanner-check` covers clock boundaries, missing, incomplete and malformed snapshots, partial receipts, unknown approvals, covered paths, container IDs and exact image references. `make test` checks app projection, offline recovery and simulated selection. Engine fixture clocks require an explicit snapshot file. These checks never need to connect to a real engine.
+
 ## Second-Mac acceptance
 
 Use an authorized Mac and record its macOS and Xcode versions and the exact app revision in a private receipt. Run `make check`, launch the built app, and exercise the menu bar affordance, quit and relaunch. Use the Release app to select a folder of synthetic dated reports, then quit and relaunch to confirm the bookmark works. Verify an empty report, a candidate report, and stale, incomplete, or unavailable input. Add manual scan concurrency testing when the scan service is connected. Check light and dark appearance.
