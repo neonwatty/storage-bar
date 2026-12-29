@@ -16,7 +16,13 @@ fi
 product=.build/release/Build/Products/Release/StorageBar.app
 if [[ -n "$engine_binding" ]]; then
     product=.build/engine/Build/Products/Release/StorageBar.app
-    strings "$product/Contents/MacOS/StorageBar" | grep -Fx -- '--check-test-scan' > /dev/null
+    keys=$(strings "$product/Contents/MacOS/StorageBar")
+    grep -Fx -- '--check-test-scan' <<<"$keys" > /dev/null
+    if grep -Ex -- '--(cache-projects|worker-projects)' <<<"$keys" > /dev/null; then
+        echo 'Rebuild the engine test app without alternate fixture runners.' >&2
+        exit 1
+    fi
+    unset keys
 fi
 [[ -d "$product" && -f Scanner/dist/maintenance/pilot-bridge.js ]]
 root=$(mktemp -d /private/tmp/StorageBarPilotTest.XXXXXXXX)
