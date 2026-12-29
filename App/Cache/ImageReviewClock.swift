@@ -16,9 +16,8 @@ final class ImageReviewClock: Sendable {
 
         init(_ binding: WorkerPair.Binding) { self.binding = binding }
 
-        var now: Date {
-            state.withLock { Date.now.addingTimeInterval(TimeInterval($0.offset) / 1000) }
-        }
+        var offsetMilliseconds: Int { state.withLock { $0.offset } }
+        var now: Date { Date.now.addingTimeInterval(TimeInterval(offsetMilliseconds) / 1000) }
     #else
         private init() {}
     #endif

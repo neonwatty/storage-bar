@@ -2,7 +2,7 @@ import { basename, resolve } from "node:path";
 import { object } from "./config.js";
 import { check, fields, text, unique } from "./status-json.js";
 
-export type Version = 1 | 2 | 3 | 4;
+export type Version = 1 | 2 | 3 | 4 | 5;
 
 const imageID = /^sha256:[a-f0-9]{64}$/;
 const repository =
@@ -33,6 +33,24 @@ function references(row: Record<string, unknown>, seen: Set<string>) {
   return { tags, digests };
 }
 
+function childPaths(value: unknown, parent: string) {
+  check(Array.isArray(value));
+  const seen = new Set<string>();
+  return value.map((item) => {
+    const path = text(item);
+    check(path.startsWith(parent + "/") && resolve(path) === path);
+    check([".next", ".next-local", "node_modules"].includes(basename(path)));
+    unique(seen, path);
+    return path;
+  });
+}
+
+function containerName(value: unknown) {
+  const name = text(value);
+  check(/^\/[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(name));
+  return name;
+}
+
 export function targets<T>(
   version: Version,
   rows: unknown,
@@ -48,11 +66,20 @@ export function targets<T>(
     const resource = object(value).resource;
     const worktree = version >= 2 && resource === "worktree";
     const container = version >= 3 && resource === "container";
-    const image = version === 4 && resource === "image";
-    const typed = worktree || container || image;
+    const image = version >= 4 && resource === "image";
+    const typed =
+      worktree ||
+      container ||
+      image ||
+      (version === 5 && resource === "generated-output");
+    if (version === 5) check(typed);
+    const coverage = version === 5 && worktree && !held;
+    const named = version === 5 && container && !held;
     const includeReferences = image && !held;
     const keys = ["target", ...names];
     if (typed) keys.push("resource");
+    if (coverage) keys.push("covered");
+    if (named) keys.push("name");
     if (includeReferences) keys.push("tags", "digests");
     const row = fields(value, keys);
     const target = held ? row.target : text(row.target);
@@ -72,6 +99,8 @@ export function targets<T>(
     unique(seen, target);
     return {
       ...(typed ? { resource } : {}),
+      ...(coverage ? { covered: childPaths(row.covered, target) } : {}),
+      ...(named ? { name: containerName(row.name) } : {}),
       ...(includeReferences ? references(row, imageReferences) : {}),
       target,
       ...parse(row),

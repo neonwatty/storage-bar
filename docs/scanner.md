@@ -113,22 +113,41 @@ The app checks for new journal entries under the lock before starting a batch. A
 
 ## Read routine status
 
-The routine app publishes the latest cache and dependency review as private JSON under its sandbox’s `StorageBar/CacheBatches` folder. The read-only interface is available in the built scanner from this checkout. The installed report scanner and scheduled job do not publish this snapshot.
+The routine app publishes a private snapshot of its latest review under `StorageBar/CacheBatches` inside its sandbox. These commands use the built scanner from this checkout. The installed report scanner and scheduled job do not publish this snapshot.
 
 ```sh
 node Scanner/dist/maintenance/cli.js status
 node Scanner/dist/maintenance/cli.js receipt --id "$receipt_id"
+node Scanner/dist/maintenance/cli.js propose --observation "$observation_id" --target "$first" --target "$second"
 ```
 
-Use a UUID from `receiptIDs`. For an isolated rehearsal append `--snapshot "$absolute_file"` to either command. Use the physical path of the app’s `status.json`. Keep the output private. It contains full paths and hold reasons.
+For an isolated rehearsal append `--snapshot "$absolute_file"` to each command. Use the physical path of the test app’s `status.json`. Keep the results private. They contain full paths, engine and object IDs, and hold reasons.
 
-Schema 1 reports the observation time, free bytes, Ready targets with estimates and idle days, Held targets with reasons and receipt IDs. The review includes only generated output. A selected subset or a skipped row does not change eligibility. A receipt lists the outcome and detail for each target. An unverified outcome requires reconciliation.
+**Status schema 5** includes the observation time, free bytes, Ready and Held counts, targets, estimates, idle days, hold reasons and `receiptIDs`. A fresh `review` adds the local `observationID`, scanner `policyFingerprint`, `engine` and ordered `candidates`. Ready counts each whole checkout once. Candidates also include the individual outputs available through **Caches Only**. Both lists describe eligibility. Skipping a row in the app does not change the snapshot.
 
-- Exit 0 means fresh status or a found receipt.
-- Exit 1 reports invalid arguments.
-- Exit 2 means stale or unavailable. After 24 hours Ready is empty. Missing, invalid and incomplete snapshots differ from a fresh empty review. A failed scan or active batch suppresses the inventory. A completed receipt can still be read without a fresh inventory.
+**Receipt lookup** uses a UUID from `receiptIDs`. It preserves the ordered per-target outcomes, details and worktree coverage or Docker references. An unverified result requires reconciliation. The app handles interrupted attempts when it reopens. A read alone cannot complete recovery. Snapshots from versions 1–4 still support status and receipt reads.
 
-The CLI reads a projection of the last app state. It never opens a worker connection, scans a target, acquires a cleanup claim or updates the journal. An interrupted request is reconciled by the app on reopening. Agent reads alone cannot complete recovery. File checks do not establish trust against a same-user rewrite. A status response confers no cleanup authority.
+### Propose a selection
+
+Use the UUID from `review.observationID` and repeat `--target` for the desired subsequence of `review.candidates`, preserving order. Use exact paths or full Docker IDs. A fresh scan replaces the observation even if the paths are unchanged. Choose a whole worktree or individual outputs beneath it. Select an image by itself.
+
+**Proposal schema 1** returns `status: "proposed"`, `observationID`, `observedAt`, `policyFingerprint`, `engine` and ordered `selection`. The fingerprint identifies the scanner’s effective config at this observation. Each selected candidate includes an `expectedEffect`.
+
+| Expected effect | Scope |
+| --- | --- |
+| `removeGeneratedOutput` | Remove the selected generated folder. |
+| `removeDependenciesRequireReinstall` | Remove the dependency directory. Reinstall before building. |
+| `removeLinkedCheckoutKeepBranch` | Remove the linked checkout and registration. Keep the branch. The `covered` array lists contained outputs already included. |
+| `removeStoppedContainerKeepImage` | Remove the named stopped container by ID. Keep the image. |
+| `removeImageAndReferences` | Remove the image with its exact `tags` and repository `digests`. Shared layers make reclaimed space uncertain. |
+
+Signed engine rehearsals project `fixtureOffsetMilliseconds` for their synthetic clock. Only explicit snapshot reads of engine fixtures accept this field. On relaunch, before a successful scan, prior engine receipts may be up to the fixture’s 45-day limit ahead of the Mac clock. This exception applies only to offline fixture history. The CLI offers no clock override. A projected offset is descriptive fixture data and proves nothing about a signature.
+
+- Exit 0 means fresh status, a found receipt or a proposed selection.
+- Exit 1 means invalid arguments.
+- Exit 2 means stale, unavailable or refused. After 24 hours Ready is empty and the CLI omits review choices. A missing, invalid or incomplete snapshot differs from a fresh empty review. A failed scan or active batch suppresses inventory. Completed receipts remain readable without fresh inventory. Proposals require schema 5. A changed UUID, duplicate, unknown, held, reordered or overlapping target, or an image mixed with another selection yields no proposal.
+
+These three commands only read the snapshot and print JSON. They never contact a worker, scan targets, claim approval, change selection or write the journal. File checks cannot establish trust against a same-user rewrite. Compare the proposal with **Quick Review** and use **Edit Selection** in the app. There is no proposal import or execution command. A future dispatch must compare the entire selection and observation to the app’s current review, obtain a separate in-app owner decision and recheck through the same worker.
 
 ## Rollout
 

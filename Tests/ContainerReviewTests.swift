@@ -68,14 +68,16 @@ struct ContainerReviewTests {
         #expect(preview.included.first?.location == "Stopped 7 days before scan")
         #expect(preview.review?.targets.first?.proof["finishedAt"] == stop + ".002000000Z")
         let file = try status()
-        #expect(file["schemaVersion"] as? Int == 3)
-        let ready = try #require(file["ready"] as? [[String: Any]])
+        #expect(file["schemaVersion"] as? Int == 5)
+        let ready = try #require(file["candidates"] as? [[String: Any]])
         #expect(ready.count == 1)
         #expect(ready.first?["target"] as? String == first)
         #expect(ready.first?["estimatedBytes"] is NSNull)
         #expect(ready.first?["idleDays"] as? Int == 7)
         #expect(ready.first?["resource"] as? String == "container")
         #expect(ready.first?["containerIdentity"] == nil)
+        #expect(ready.first?["name"] as? String == preview.included.first?.name)
+        #expect((file["review"] as? [String: String])?["engine"] == engine)
     }
 
     @Test func malformedOrMixedEvidenceCannotBecomeASelection() throws {

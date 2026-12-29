@@ -876,7 +876,7 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 - [x] **Verify** Relaunch after edits. Restore the test job. Simulate sleep, wake, a missed run and an unavailable scheduler with the isolated driver.
 - [ ] **Physical observation** Check an actual sleep and wake cycle when available. Neither Mac was put to sleep during the run.
 - [x] **Done** Displayed time and state match scheduler readback. A missed or failed run is visible. No test touches the live morning job.
-- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 11b and link the final checks.
+- [x] **Receipt** Add the [PR evidence](#pr-receipt-template) for 11b and link the final checks.
 
 **Local receipt** At `76273f1`, `make lint` passed and `make test` passed all 138 Swift tests with no skips, including 14 schedule tests. The driver and isolated Settings app compiled with Swift 6 in optimized mode for macOS 15. Synthetic checks covered relaunch, wake, a changed scanner, unavailable registration, stale edits, an unsuccessful exit and a damaged newest report. The [Settings section](../Scheduling/ScheduleSettings.swift) uses verified Phoenix time. It waits five minutes for publication before showing a missed scan. A later valid report updates the result. The [staging script](../scripts/stage-schedule-settings) keeps the scanner and registration separate from the ordinary app. The PR tracks integration checks, independent review and CI. Physical sleep and wake remain unobserved.
 
@@ -900,6 +900,8 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 
 **Receipt.** The existing morning scan is working. Sample controls and next-run preview passed at `4ddb15a`. Private trigger and rollback evidence is above. Physical sleep remains unobserved and control of the installed schedule remains gated.
 
+**11b delivery** [#34](https://github.com/neonwatty/storage-bar/pull/34) landed as `98325c0` with the reviewed tree. [PR checks](https://github.com/neonwatty/storage-bar/actions/runs/52594787179) passed. The [main check](https://github.com/neonwatty/storage-bar/actions/runs/52596287593) is tracked in the PR receipt. Local checks passed 331 scanner and 174 Swift tests with zero failures or skips, strict lint, Release and Periphery. Review reproduced lost drafts during scheduler contention, activation dates carried across CLI changes, pre-registration deadlines, missed scans masked by earlier damage or failed exits, and publication timing across midnight and wake. All 27 focused checks passed after the fixes. Signed development runs on `0ac8c40`, `fa52d74` and `b360615` verified draft recovery, separate incomplete and failed-exit warnings, and one complete publication. Each rollback preserved the report and disabled the private job. `e7c849e` distinguishes an early start from early publication at the five-minute boundary. The publication check relies on a single private writer and the archive’s final link change time. The PR records the independent reviews and native model limitation. Physical sleep remains unobserved.
+
 ## Phase 12 — Share the workflow with CLI callers
 
 **Scope and dependencies.** Use the existing planner commands and the approved-batch contract. Cover each adapter as it becomes available for app cleanup.
@@ -908,10 +910,19 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 
 #### 12a — Extend status, receipts and proposals
 
-- [ ] **Work** Extend 5G for each verified adapter. Version the proposal schema and include the exact ordered selection, covered items, observation, policy and expected effects.
-- [ ] **Verify** Compare app and CLI for fresh, stale, incomplete, offline and partial data. Snapshot the journal, approvals, schedule and targets around a read-only check-in.
-- [ ] **Done** A caller can inspect or propose the same selection. Read-only commands have no effects. A proposal alone cannot consume a claim or execute. The app shows exact targets for owner review without a dedicated agent button.
+**Scope** Extend 5G and the tested adapters at `dab2828`. [Status schema 5](scanner.md#read-routine-status) exposes app-ordered choices, including cache alternatives beneath a whole checkout. [Proposal schema 1](scanner.md#propose-a-selection) describes an exact selection. The CLI continues reading status and receipts from versions 1–4. A proposal carries no approval. Live dispatch and registration stay unchanged.
+
+- [x] **Work** Extend 5G for each verified adapter. Version the proposal schema and include the exact ordered selection, covered items, observation, policy and expected effects.
+- [x] **Verify** Compare app and CLI for fresh, stale, incomplete, offline and partial data. Snapshot the journal, approvals, schedule and targets around a read-only check-in.
+- [x] **Done** A caller can inspect or propose the same selection. Read-only commands have no effects. A proposal alone cannot consume a claim or execute. The app shows exact targets for owner review without a dedicated agent button.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 12a and link the final checks.
+
+**Isolated proof at `6dd7f7f`**
+
+- [x] `make scanner-check` passed 310 tests on Node 24.16.0. `make lint test dead-code` passed strict formatting, lint, 133 Swift tests, Release and Periphery. Neither suite skipped tests. The separate `STORAGEBAR_ENGINE_TEST` Release build compiled without starting an engine.
+- [x] Private headless checks fed Swift `CacheStatus` output to the built CLI. Ready counted a whole worktree once. Its two outputs, a separate cache, two containers and two images each matched the observed choices. Proposals expired one millisecond after 24 hours. An offline inventory refused proposals and preserved the partial receipt.
+- [x] [CLI fixtures](../Scanner/test/proposal.test.mjs) reject changed observations, invalid arguments, unknown, held, duplicate, reordered or overlapping targets and mixed image batches. Success and refusal preserved the synthetic journal, claims, schedule, policy and target contents, identities and timestamps. A signed image fixture can reopen offline with its test clock reset and still show prior receipts.
+- [x] The [signed walkthrough](testing.md#read-only-proposal-rehearsal) at `128da5c` matched whole-checkout and cache choices to the app. Overlap, reversed order and a superseded observation were refused. Forty file snapshots matched across read-only requests. The worktree list and both backups were unchanged. No claim, receipt or schedule change occurred. The PR tracks integrated checks, review and CI. Reverting to the prior build requires a fresh scan to restore its private snapshot format. Keep Phase 12b execution separate.
 
 #### 12b — Share approval and execution
 

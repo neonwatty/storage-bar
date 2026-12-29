@@ -22,6 +22,20 @@ struct QuickCleanupReview: View {
                         Text("Empty test folders · Sample sizes").foregroundStyle(.secondary)
                     }
                     CleanupBatchSummary(items: preview.included, routine: preview.isRoutine)
+                    if preview.isRoutine, let targets = preview.review?.targets {
+                        ForEach(targets.filter { $0.target.hasPrefix("/") }, id: \.item.id) { target in
+                            Text(verbatim: target.target)
+                                .font(.caption.monospaced())
+                                .fixedSize(horizontal: false, vertical: true)
+                                .textSelection(.enabled)
+                            ForEach(target.item.coveredOutputs, id: \.self) { path in
+                                Text("Includes \(path)")
+                                    .font(.caption)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .textSelection(.enabled)
+                            }
+                        }
+                    }
                     if !preview.canIncludeAll {
                         Text("Review one image at a time.").font(.callout)
                     }

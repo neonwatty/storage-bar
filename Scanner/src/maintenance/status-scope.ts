@@ -5,7 +5,7 @@ function pathKey(row: Target) {
   return row.target.normalize() + "/";
 }
 
-function checkBatch(rows: Target[]) {
+export function checkBatch(rows: Target[]) {
   const paths = rows.map(pathKey).sort();
   for (let i = 1; i < paths.length; i++) {
     if (paths[i]!.startsWith(paths[i - 1]!))

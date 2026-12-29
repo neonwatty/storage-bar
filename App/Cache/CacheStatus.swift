@@ -4,28 +4,67 @@ import Foundation
 /// The CLI reads this projection. It contains no worker proofs or authority.
 /// Only CacheRunner publishes, while holding the receipt journal lock.
 struct CacheStatus: Encodable {
-    private static func resource(for item: CleanupItem) -> String? {
-        switch item.kind {
-        case .container, .worktree, .image: item.kind.rawValue
-        default: nil
+    private enum ReviewKeys: CodingKey { case observationID, policyFingerprint, engine }
+
+    private struct Review: Encodable {
+        let observationID: UUID
+        let policyFingerprint: String
+        let engine: String
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: ReviewKeys.self)
+            try container.encode(observationID, forKey: .observationID)
+            try container.encode(policyFingerprint, forKey: .policyFingerprint)
+            try container.encode(engine, forKey: .engine)
         }
     }
 
-    private enum ReadyKeys: CodingKey { case resource, target, estimatedBytes, idleDays, tags, digests }
+    private enum TargetKeys: CodingKey { case resource, target, covered, name, tags, digests }
 
-    private struct Ready: Encodable {
-        let resource: String?
+    private struct Target: Encodable {
+        let resource: String
         let target: String
-        let estimatedBytes: Int64?
-        let idleDays: Int
-        let references: CleanupItem.ImageReferences?
+        let covered: [String]?
+        let name: String?
+        let tags: [String]?
+        let digests: [String]?
+
+        init(_ item: CleanupItem) throws {
+            resource = item.kind == .cache ? "generated-output" : item.kind.rawValue
+            let prefix = resource + ":remove:"
+            guard item.id.hasPrefix(prefix) else { throw CocoaError(.fileReadCorruptFile) }
+            target = String(item.id.dropFirst(prefix.count))
+            covered = item.kind == .worktree ? item.coveredOutputs : nil
+            name = item.kind == .container ? item.name : nil
+            tags = item.imageReferences?.tags
+            digests = item.imageReferences?.digests
+            guard item.kind != .container || item.containerID != nil,
+                item.kind != .image || (item.imageID != nil && item.imageReferences != nil),
+                (covered?.count ?? 0) == item.includes.count
+            else { throw CocoaError(.fileReadCorruptFile) }
+        }
 
         func encode(to encoder: Encoder) throws {
-            var container = encoder.container(keyedBy: ReadyKeys.self)
-            try container.encodeIfPresent(resource, forKey: .resource)
+            var container = encoder.container(keyedBy: TargetKeys.self)
+            try container.encode(resource, forKey: .resource)
             try container.encode(target, forKey: .target)
-            try container.encodeIfPresent(references?.tags, forKey: .tags)
-            try container.encodeIfPresent(references?.digests, forKey: .digests)
+            try container.encodeIfPresent(covered, forKey: .covered)
+            try container.encodeIfPresent(name, forKey: .name)
+            try container.encodeIfPresent(tags, forKey: .tags)
+            try container.encodeIfPresent(digests, forKey: .digests)
+        }
+    }
+
+    private enum CandidateKeys: CodingKey { case estimatedBytes, idleDays }
+
+    private struct Candidate: Encodable {
+        let target: Target
+        let estimatedBytes: Int64?
+        let idleDays: Int
+
+        func encode(to encoder: Encoder) throws {
+            try target.encode(to: encoder)
+            var container = encoder.container(keyedBy: CandidateKeys.self)
             try container.encode(estimatedBytes, forKey: .estimatedBytes)
             try container.encode(idleDays, forKey: .idleDays)
         }
@@ -34,13 +73,13 @@ struct CacheStatus: Encodable {
     private enum HeldKeys: CodingKey { case resource, target, reason }
 
     private struct Held: Encodable {
-        let resource: String?
+        let resource: String
         let target: String
         let reason: String
 
         func encode(to encoder: Encoder) throws {
             var container = encoder.container(keyedBy: HeldKeys.self)
-            try container.encodeIfPresent(resource, forKey: .resource)
+            try container.encode(resource, forKey: .resource)
             try container.encode(target, forKey: .target)
             try container.encode(reason, forKey: .reason)
         }
@@ -67,24 +106,15 @@ struct CacheStatus: Encodable {
         }
     }
 
-    private enum ResultKeys: CodingKey { case resource, target, status, detail, tags, digests }
+    private enum ResultKeys: CodingKey { case status, detail }
 
     private struct Result: Encodable {
-        let resource: String?
-        let target: String
+        let target: Target
         let status: String
         let detail: String?
-        let references: CleanupItem.ImageReferences?
 
         init(_ result: CleanupOutcome) throws {
-            resource = CacheStatus.resource(for: result.item)
-            references = result.item.imageReferences
-            guard resource != "image" || (result.item.imageID != nil && references != nil)
-            else { throw CocoaError(.fileReadCorruptFile) }
-            let prefix = (resource ?? "generated-output") + ":remove:"
-            guard result.id.hasPrefix(prefix), resource != "container" || result.item.containerID != nil
-            else { throw CocoaError(.fileReadCorruptFile) }
-            target = String(result.id.dropFirst(prefix.count))
+            target = try Target(result.item)
             detail = result.status.detail
             status =
                 switch result.status {
@@ -98,11 +128,8 @@ struct CacheStatus: Encodable {
         }
 
         func encode(to encoder: Encoder) throws {
+            try target.encode(to: encoder)
             var container = encoder.container(keyedBy: ResultKeys.self)
-            try container.encodeIfPresent(resource, forKey: .resource)
-            try container.encode(target, forKey: .target)
-            try container.encodeIfPresent(references?.tags, forKey: .tags)
-            try container.encodeIfPresent(references?.digests, forKey: .digests)
             try container.encode(status, forKey: .status)
             try container.encode(detail, forKey: .detail)
         }
@@ -110,7 +137,8 @@ struct CacheStatus: Encodable {
 
     private let observedAt: String?
     private let freeBytes: Int64?
-    private let ready: [Ready]
+    private let review: Review?
+    private let candidates: [Candidate]
     private let held: [Held]
     private let receipts: [Receipt]
 
@@ -119,44 +147,48 @@ struct CacheStatus: Encodable {
         guard let plan, let space, plan.report.complete, plan.report.isFresh(at: ReviewClock.now) else {
             observedAt = nil
             freeBytes = nil
-            ready = []
+            review = nil
+            candidates = []
             held = []
             return
         }
         observedAt = plan.report.observedAt.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
         freeBytes = space.bytes
         let entries = Dictionary(grouping: plan.report.entries, by: \.id)
-        let covered = plan.candidates.reduce(into: Set<String>()) { $0.formUnion($1.item.includes) }
-        ready = try plan.candidates.filter { !covered.contains($0.item.id) }.map { candidate in
+        review = Review(
+            observationID: plan.report.observationID, policyFingerprint: plan.fingerprint, engine: plan.engine)
+        // Include Caches Only alternatives in the same order as SampleApproval.
+        candidates = try plan.candidates.map { candidate in
+            let target = try Target(candidate.item)
             guard let entry = entries[candidate.item.id]?.first,
+                candidate.action == "remove", candidate.target.utf8.elementsEqual(target.target.utf8),
                 entry.estimatedBytes != nil || candidate.item.kind == .container
                     || candidate.item.imageReferences != nil
             else { throw CocoaError(.fileReadCorruptFile) }
-            return Ready(
-                resource: Self.resource(for: candidate.item),
-                target: candidate.target, estimatedBytes: entry.estimatedBytes, idleDays: candidate.idleDays,
-                references: candidate.item.imageReferences)
+            return Candidate(target: target, estimatedBytes: entry.estimatedBytes, idleDays: candidate.idleDays)
         }
         held = try plan.held.map { item in
-            guard let path = entries[item.id]?.first?.target, let reason = item.status.detail else {
+            guard let entry = entries[item.id]?.first, let reason = item.status.detail else {
                 throw CocoaError(.fileReadCorruptFile)
             }
-            return Held(resource: Self.resource(for: item.item), target: path, reason: reason)
+            return Held(resource: entry.resource, target: entry.target, reason: reason)
         }
     }
 
-    private enum CodingKeys: CodingKey { case schemaVersion, observedAt, freeBytes, ready, held, receipts }
+    private enum CodingKeys: CodingKey {
+        case schemaVersion, observedAt, freeBytes, review, candidates, held, receipts, fixtureOffsetMilliseconds
+    }
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        let resources =
-            ready.compactMap(\.resource) + held.compactMap(\.resource)
-            + receipts.flatMap { $0.results.compactMap(\.resource) }
-        let version = resources.contains("image") ? 4 : resources.contains("container") ? 3 : resources.isEmpty ? 1 : 2
-        try container.encode(version, forKey: .schemaVersion)
+        try container.encode(5, forKey: .schemaVersion)
+        try container.encode(review, forKey: .review)
+        #if STORAGEBAR_ENGINE_TEST
+            try container.encode(ReviewClock.fixtureOffsetMilliseconds, forKey: .fixtureOffsetMilliseconds)
+        #endif
         try container.encode(observedAt, forKey: .observedAt)
         try container.encode(freeBytes, forKey: .freeBytes)
-        try container.encode(ready, forKey: .ready)
+        try container.encode(candidates, forKey: .candidates)
         try container.encode(held, forKey: .held)
         try container.encode(receipts, forKey: .receipts)
     }
