@@ -34,6 +34,7 @@ export function imageSelections(
   const selected: Selection[] = [];
   const held = {
     referenced: 0,
+    "Image evidence changed since scan": 0,
     [shortHistory]: 0,
   };
   for (const row of current.objects) {
@@ -59,6 +60,8 @@ export function imageSelections(
       });
     } else if (row.state === "referenced") {
       held.referenced++;
+    } else if (row.review) {
+      held["Image evidence changed since scan"]++;
     } else {
       held[shortHistory]++;
     }

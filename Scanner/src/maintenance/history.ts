@@ -144,8 +144,18 @@ export function replay(current: DockerHistory, previous: HistorySource = []) {
       row.firstSeen = stamp;
       if (row.state === prior.state && Date.parse(row.since) === next)
         row.since = stamp;
-      if (row.kind === "image" && prior.state === "referenced")
+      if (
+        (row.kind === "image" && prior.state === "referenced") ||
+        (row.kind === "container" && prior.state === "running")
+      )
         row.lastUsed ??= stamp;
+      if (
+        row.kind === "container" &&
+        prior.lastUsed &&
+        validObservationTime(prior.lastUsed) &&
+        Date.parse(prior.lastUsed) <= when
+      )
+        row.lastUsed ??= prior.lastUsed;
     }
     if (!live.size) break;
     next = when;

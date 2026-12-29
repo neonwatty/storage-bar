@@ -69,6 +69,13 @@ export function scanFixture(t, { includeContainer = false } = {}) {
   };
   return {
     base,
+    inventoryEnv: {
+      HOME: base,
+      PATH: base,
+      FIXTURE_TAG: "direct",
+      FIXTURE_TIMELINE: timeline,
+      STORAGEBAR_SCAN_LOCK_DIRECTORY: join(base, "locks"),
+    },
     reports,
     start,
     advanceClock: () => appendFileSync(clockChanged, ""),

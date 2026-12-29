@@ -210,7 +210,7 @@ test("the CLI declines image rechecks before loading a config or calling Docker"
       files[0],
     ],
     {
-      env: { HOME: f.base, PATH: f.base },
+      env: f.inventoryEnv,
       encoding: "utf8",
     },
   );
@@ -218,19 +218,43 @@ test("the CLI declines image rechecks before loading a config or calling Docker"
   assert.equal(run.stdout, "");
   assert.match(run.stderr, /review-only/);
   assert.deepEqual(f.events(), []);
+  const probe = spawnSync(
+    "docker",
+    ["--context", "orbstack", "context", "inspect"],
+    { env: f.inventoryEnv },
+  );
+  assert.equal(probe.status, 0);
+  assert.deepEqual(f.events(), ["direct enter"]);
 });
 
 test("a legacy container with an unknown image breaks only image proof", (t) => {
   const { files, scan } = fixture(t);
   const yesterday = read(files[0]);
+  const id = "b".repeat(64);
+  yesterday.entries.push({
+    resource: "container",
+    action: "remove",
+    decision: "hold",
+    reasons: ["Reference"],
+    target: "/job (" + id + ")",
+  });
   yesterday.dockerHistory.objects.push({
-    id: "b".repeat(64),
+    id,
     kind: "container",
     state: "exited",
   });
   writeFileSync(files[0], JSON.stringify(yesterday));
   assert.equal(historyFromPlan(yesterday).engineId, engine);
   assert.equal(scan().since, stamp(0));
+  const other = "sha256:" + "c".repeat(64);
+  yesterday.dockerHistory.objects.at(-1).image = other;
+  yesterday.dockerHistory.objects.push({
+    kind: "image",
+    id: other,
+    state: "referenced",
+  });
+  writeFileSync(files[0], JSON.stringify(yesterday));
+  assert.equal(scan().review, true);
 });
 
 test("a manual scan cannot bypass an intervening dated report or a missing day", (t) => {

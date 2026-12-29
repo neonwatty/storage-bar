@@ -82,7 +82,7 @@ test("a missing container observation breaks an otherwise complete interval", (t
 });
 
 test("missing explicit previous input fails the manual CLI before inventory", (t) => {
-  const { base, events } = scanFixture(t);
+  const { base, events, inventoryEnv } = scanFixture(t);
   const cli = fileURLToPath(
     new URL("../dist/maintenance/cli.js", import.meta.url),
   );
@@ -99,11 +99,7 @@ test("missing explicit previous input fails the manual CLI before inventory", (t
         join(base, name),
       ],
       {
-        env: {
-          HOME: base,
-          PATH: base,
-          STORAGEBAR_SCAN_LOCK_DIRECTORY: join(base, "locks"),
-        },
+        env: inventoryEnv,
         encoding: "utf8",
       },
     );
@@ -205,4 +201,55 @@ test("manual review uses the same Phoenix date as the archive lookup at midnight
   const manual = join(reports, "manual.json");
   writeFileSync(manual, result.stdout);
   assert.equal(review(manual, "image", before + 2).targets.length, 1);
+});
+
+test("replay distinguishes a changed start from a short interval", (t) => {
+  const { root, daily, prior } = sample(t);
+  const current = read(daily);
+  const oldest = writeArchive(
+    root,
+    history(now - 30 * dayMs, [], [image], "same-engine"),
+    1,
+  )[0];
+  current.dockerHistory.objects[0].since = read(oldest).observedAt;
+  writeFileSync(daily, JSON.stringify(current));
+  assert.equal(review(daily, "image", now).targets.length, 1);
+  rmSync(oldest);
+  const changed = review(daily, "image", now);
+  assert.equal(changed.targets.length, 0);
+  assert.equal(changed.holds["Image evidence changed since scan"], 1);
+  assert.equal(changed.holds["Less than 30 days continuously unreferenced"], 0);
+  rmSync(prior.at(-1));
+  assert.equal(
+    review(daily, "image", now).holds[
+      "Less than 30 days continuously unreferenced"
+    ],
+    1,
+  );
+});
+
+test("paused containers retain the last running observation only through a complete chain", () => {
+  const engine = "same-engine";
+  const id = "a".repeat(64);
+  const scan = (time, status, prior) =>
+    history(
+      time,
+      [{ id, image, status, stoppedAt: null }],
+      [image],
+      engine,
+      prior,
+    );
+  const active = scan(now, "running");
+  const paused = scan(now + dayMs, "paused", active);
+  assert.equal(paused.objects[0].lastUsed, active.observedAt);
+  assert.equal(paused.objects[1].state, "referenced");
+  assert.equal(
+    scan(now + 2 * dayMs, "paused", active).objects[0].lastUsed,
+    null,
+  );
+  assert.equal(
+    scan(now + dayMs, "paused", { ...active, engineId: "different-engine" })
+      .objects[0].lastUsed,
+    null,
+  );
 });
