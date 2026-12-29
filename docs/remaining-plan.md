@@ -597,6 +597,10 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Timing evidence** At `db73f20`, 26 focused checks passed. The checkout scanner held a stop one nanosecond too young and accepted the exact boundary and one nanosecond beyond it. Future, missing and invalid times held. A second exit within the displayed millisecond invalidated recheck. On a verified empty Air engine, the fixture tool pulled one pinned image and ran two disposable containers. Each scanned full ID and raw timestamp matched direct inspection, both before and after restarting one container. Only that stop changed. Both fresh stops stayed held. Tool teardown returned the engine to zero images, containers and volumes. No host setting changed. This proves timing and fresh holds only. Actual elapsed days, removal and app verification remain open.
 
+**Independent boundary check** At `e48e989`, 28 focused scanner tests passed. A separate in-memory check compared the scanner with integer nanosecond arithmetic for 7, 14 and 30 days. All 180,108 comparisons agreed, including one nanosecond early, the exact deadline and one nanosecond beyond it. All 96 invalid inputs and 12 future stops stayed held. This check read no Docker data.
+
+- [ ] **Timing receipt** Record timing PR and CI separately from execution.
+
 #### 7b — Connect container Review and History
 
 - [ ] **Work** After 7a and [test app integration](#7-integration--connect-the-test-app-to-orbstack), display stop age, hold reasons and exact selection. Document opt-in at creation. Exclude running-job stop proposals from removal.
@@ -617,7 +621,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 - [ ] Run the app and scanner checks. Test a Docker timestamp just inside the threshold with nanosecond precision, the exact threshold, a future timestamp, and a missing timestamp. Only the exact threshold qualifies among these cases. On an isolated engine restart one of two approved stopped fixtures and confirm the other is the only removal. Check a wrong engine and a mounted fixture.
 
-**Receipt.** Existing fixture checks passed at millisecond precision. The installed sub-millisecond boundary failure is reproduced. The precision fix, isolated engine verification, and owner-approved pilot are pending.
+**Receipt.** The checkout scanner passed the [timing checks](#7a--prove-stopped-container-removal). The installed scanner still truncates times. Execution, app verification and the owner-approved trial remain open.
 
 ## Phase 8 — Prove Docker image eligibility
 
