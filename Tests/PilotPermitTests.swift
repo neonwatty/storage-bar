@@ -110,6 +110,26 @@ struct PilotPermitTests {
         #expect(try Data(contentsOf: used) == Data(digest.utf8))
     }
 
+    @Test func onlyRoutineGrantsAcceptCanonicalDependencies() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try createDirectory()
+        try writePin()
+        let registration = "storagebar-cache-batches-v1 fixture\n"
+        let batch = PilotPermit(directory: directory, registration: registration)
+        let file = directory.appending(component: "cache-batches.pin")
+        try Data(registration.utf8).write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        for invalid in ["/project/../node_modules", "/project/node_modules.old", "/project/.cache"] {
+            let request = try perform(targets: [invalid])
+            #expect(throws: WorkerWire.Failure.incompatible) { try batch.prepare(request) }
+        }
+        let request = try perform(targets: ["/project/node_modules"])
+        #expect(throws: WorkerWire.Failure.incompatible) { try permit.prepare(request) }
+        #expect(!FileManager.default.fileExists(atPath: used.path))
+        _ = try batch.prepare(request)
+        #expect(throws: WorkerWire.Failure.unavailable) { try batch.prepare(request) }
+    }
+
     @Test func routineClaimsAreExclusiveAndSeparateFromThePilot() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         try createDirectory()

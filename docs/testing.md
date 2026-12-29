@@ -110,6 +110,13 @@ open -n "$app"
 3. Review the remaining path again. Approve it and check both original paths, tracked files, claims and receipts. Expect **Nothing to clean**. Quit this copy, reopen the same app and confirm History still contains both entries. The worker creates new test projects on launch. Neither prior approval should run again.
 4. In a new rehearsal edit only the generated test file in the second folder after review. Approve just that folder. Expect a hold, the edited bytes intact and the other cache untouched. Use the automated cancellation, disconnected worker and daily refresh tests for deterministic timing. A passive refresh must never replace a skipped or changed path with a selected one.
 
+## Dependency rehearsal
+
+Use `scripts/stage-cache-pilot --dependency-test` in place of `--batch-test` above. Only this rehearsal prepares local npm inputs at staging time. The worker consumes the embedded files without npm access. Confirm **Test Projects**. Check both paths against the temporary plan. Before clicking, copy the disposable dependency folder, Next.js output, source, manifest, archive and lockfile to a private directory outside the checkout. Compare the copies byte for byte.
+
+1. In **Edit Selection** skip the sibling Next.js folder. Review the reinstall notice, exact dependency path and single-item count. Clean only the test dependencies. Confirm one receipt and an absent `node_modules`. Check the surviving source, archive, manifest, lock and skipped Next.js files against their original bytes.
+2. While the app remains open, restore only the disposable project using a private npm cache and `npm ci --offline --ignore-scripts --no-audit --no-fund`. Compare the restored files. Verify that `require('./node_modules/example/cache/build.js')` returns 42 in this fixture. **Scan Now** should hold both folders after recent worktree activity.
+
 ## Second-Mac acceptance
 
 Use an authorized Mac and record its macOS and Xcode versions and the exact app revision in a private receipt. Run `make check`, launch the built app, and exercise the menu bar affordance, quit and relaunch. Use the Release app to select a folder of synthetic dated reports, then quit and relaunch to confirm the bookmark works. Verify an empty report, a candidate report, and stale, incomplete, or unavailable input. Add manual scan concurrency testing when the scan service is connected. Check light and dark appearance.

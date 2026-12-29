@@ -1,3 +1,5 @@
+import { Buffer } from "node:buffer";
+import { createRequire } from "node:module";
 import process from "node:process";
 import { URL } from "node:url";
 import assert from "node:assert/strict";
@@ -73,60 +75,47 @@ esac
   );
 }
 
-// Generate one real offline npm package per test process. All source,
-// generated archives, npm state and installs live in a disposable HOME.
+// Only tests and staging ship the generator. Rehearsals have a signed,
+// fixed file list and embedded contents, never a package manager.
 let sample;
-function packageFiles(root) {
-  const home = mkdtempSync(join(dirname(root), "offline-fixture-"));
-  const source = join(home, "source");
-  const options = {
-    cwd: home,
-    timeout: 30_000,
-    stdio: ["ignore", "pipe", "pipe"],
-    env: {
-      HOME: home,
-      PATH: dirname(process.execPath) + ":/usr/bin:/bin",
-      npm_config_cache: join(home, "npm-cache"),
-    },
-  };
-  const npm = (...args) =>
-    execFileSync(
-      "npm",
-      [...args, "--offline", "--ignore-scripts", "--no-audit", "--no-fund"],
-      options,
-    );
-  try {
-    mkdirSync(join(source, "cache"), { recursive: true });
-    writeFileSync(
-      join(source, "package.json"),
-      JSON.stringify({ name: "example", version: "1.0.0" }),
-    );
-    writeFileSync(join(source, "generated"), "disposable");
-    writeFileSync(join(source, "cache/build.js"), "module.exports = 42");
-    npm("pack", "./source");
-    const dependencies = { example: "file:example-1.0.0.tgz" };
-    writeFileSync(
-      join(home, "package.json"),
-      JSON.stringify({ name: "fixture", version: "1.0.0", dependencies }),
-    );
-    npm("install");
-    const files = [
-      "package.json",
-      "package-lock.json",
-      "example-1.0.0.tgz",
-      "node_modules/.package-lock.json",
-      "node_modules/example/package.json",
-      "node_modules/example/generated",
-      "node_modules/example/cache/build.js",
-    ];
-    return files.map((name) => [name, readFileSync(join(home, name))]);
-  } finally {
-    rmSync(home, { recursive: true, force: true });
-  }
+const files = [
+  "package.json",
+  "package-lock.json",
+  "example-1.0.0.tgz",
+  "node_modules/.package-lock.json",
+  "node_modules/example/package.json",
+  "node_modules/example/generated",
+  "node_modules/example/cache/build.js",
+];
+
+function generate(parent) {
+  const { packageFiles } = createRequire(import.meta.url)("./offline-npm.mjs");
+  return packageFiles(parent, files);
+}
+
+export function dependencySample() {
+  return JSON.stringify(
+    generate(tmpdir()).map(([, data]) => data.toString("base64")),
+  );
+}
+
+export function useDependencySample() {
+  const url = new URL("./dependency-sample.json", import.meta.url);
+  if (!existsSync(url)) return false;
+  const encoded = JSON.parse(readFileSync(url, "utf8"));
+  assert.ok(Array.isArray(encoded) && encoded.length === files.length);
+  sample = files.map((file, index) => {
+    const data = encoded[index];
+    assert.ok(typeof data === "string" && data.length > 0);
+    const bytes = Buffer.from(data, "base64");
+    assert.equal(bytes.toString("base64"), data);
+    return [file, bytes];
+  });
+  return true;
 }
 
 export function npmInputs(root, installed = false) {
-  sample ??= packageFiles(root);
+  sample ??= generate(dirname(root));
   for (const [name, bytes] of sample) {
     if (installed !== name.startsWith("node_modules/")) continue;
     const path = join(root, name);

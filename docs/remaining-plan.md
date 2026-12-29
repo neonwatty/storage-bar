@@ -434,13 +434,15 @@ Prove one real cache removal, then turn the rehearsal into an everyday workflow.
 
 **Scope and dependencies** After 5D, prove the scanner policy for `node_modules` in one PR. Connect it to 5E in a second PR only after the scanner proof.
 
-- [ ] **Work** Verify the exact ignored dependency directory, checkout identity, rebuild inputs and use. Hold tracked, active, ambiguous or protected data. Explain the reinstall cost in details. Keep other cache names outside this allowlist.
-- [ ] **Done** A selected dependency directory can be removed and rebuilt in a disposable checkout. Source, manifest, lockfile and skipped cache survive. Neither an approved Next.js cache nor a prior batch grants approval for dependencies.
-- [ ] **Verify** Run `make scanner-check` and `make check`. Test both activity classes and the time boundaries. Change the lockfile or introduce a tracked file after review. Confirm the hold. Rebuild the unchanged fixture and verify its tests pass.
+- [x] **Work** Verify the exact ignored dependency directory, checkout identity, rebuild inputs and use. Hold tracked, active, ambiguous or protected data. Explain the reinstall cost in details. Keep other cache names outside this allowlist.
+- [x] **Done** A selected dependency directory can be removed and rebuilt in a disposable checkout. Source, manifest, lockfile and skipped cache survive. Neither an approved Next.js cache nor a prior batch grants approval for dependencies.
+- [x] **Verify** Run `make scanner-check` and `make check`. Test both activity classes and the time boundaries. Change the lockfile or introduce a tracked file after review. Confirm the hold. Rebuild the unchanged fixture and verify its tests pass.
 - [x] **Scanner** Require an ignored standalone npm installation with a complete byte-for-byte rebuild proof. Recheck before staging. Hold ambiguous contents and the enclosing worktree.
 - [x] **Scanner verification** Remove and rebuild the disposable installation offline. Verify the package result, skipped Next.js output and tracked files. Change an input or add an unexpected file and expect a hold.
-- [ ] **App** Connect only proven dependencies to batch selection and show the reinstall cost. Obtain separate approval before any real trial.
+- [x] **App** Connect only proven dependencies to batch selection and show the reinstall cost. Live trials require separate approval.
 - **Scanner receipt** Implementation `308d811` passed isolated `make check` with 119 scanner and 89 Swift tests, Release and Periphery. The first review found a matching install marker could hide unrelated files. The revised scanner compares every installed file and directory with verified local archives. Edited contents, missing or extra files, mismatched declarations and a late lockfile edit all held. The disposable package ran again after offline reinstall. See [supported installs](scanner.md#dependency-proof). Ordinary registry installs and workspaces remain held.
+
+- **App receipt** [Dependency rehearsal](testing.md#dependency-rehearsal) at `4820c38` passed isolated `make check` with 129 scanner and 100 Swift tests, Release and Periphery. In the signed app the reinstall notice appeared in selection and at approval. Skipping the Next.js folder removed only the test dependencies. The receipt, claim and disk state agreed. Source, manifest, lock, local archive and skipped output were unchanged. Offline reinstall restored identical files and the package returned 42. **Scan Now** then held both folders because the checkout had recent activity. Pilot denial and stale selection tests passed. No real dependencies were touched.
 
 ### 5G — Let agents read storage status
 

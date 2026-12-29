@@ -99,7 +99,7 @@ actor CacheRunner: CleanupRunner {
             let reason: String
             if uncertain.contains(target.item.id) {
                 reason = "Check previous attempt"
-            } else if !PilotPermit.accepts(path: target.target) || target.item.gigabytes == nil {
+            } else if !PilotPermit.accepts(path: target.target, batches: routine) || target.item.gigabytes == nil {
                 reason = "Unavailable for cleanup"
             } else {
                 return true

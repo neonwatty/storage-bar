@@ -55,7 +55,7 @@ struct RoutineReviewTests {
         json["entries"] = rows.compactMap { row -> [String: Any]? in
             guard let name = row["sampleID"] as? String else { return nil }
             var entry = row
-            if name == "dependencies" {
+            if name == "dependencies", !ready.contains(name) {
                 entry["decision"] = "hold"
                 entry["reasons"] = ["Build running"]
                 entry.removeValue(forKey: "approval")
