@@ -2,9 +2,11 @@
 
 **Outcome.** Quick Review shows what can be cleaned, lets the owner approve a specific batch, and keeps a durable receipt. The daily scan and Scan Now feed the same planner. App and CLI callers use the same policy and verification.
 
-**Current checkpoint** Phases 1–4 and [PRs #6–8](#phase-5--enable-real-cache-cleanup) merged. [PR #9](https://github.com/neonwatty/storage-bar/pull/9) passed independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52401072100) at `a585832` and merged at `39d96c0`. [PR #10](https://github.com/neonwatty/storage-bar/pull/10) merged the longer plan at `3c32f6f`. The pilot rehearsal used disposable projects. The ordinary app and morning job remain report-only. [5C.3](#5c3--pilot-one-real-cache) records the remaining live work.
+**Current checkpoint** [Engineering through 12d](#storage-release-acceptance) has reached isolated verification. Live trials and release remain open.
 
-[Active run](#authorized-engineering-run) · [Mac-first roadmap](roadmap.md) · [Approval gates](#when-the-run-can-continue) · [PR receipts](#checklist-for-every-pr) · [Approved UX](fixture-ux-plan.md)
+**Earlier baseline** Phases 1–4 and [PRs #6–8](#phase-5--enable-real-cache-cleanup) merged. [PR #9](https://github.com/neonwatty/storage-bar/pull/9) passed independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52401072100) at `a585832` and merged at `39d96c0`. [PR #10](https://github.com/neonwatty/storage-bar/pull/10) merged the longer plan at `3c32f6f`. The pilot rehearsal used disposable projects. The ordinary app and morning job remain report-only. [5C.3](#5c3--pilot-one-real-cache) records the remaining live work.
+
+[Engineering run](#authorized-engineering-run) · [Mac-first roadmap](roadmap.md) · [Approval gates](#when-the-run-can-continue) · [PR receipts](#checklist-for-every-pr) · [Approved UX](fixture-ux-plan.md)
 
 ## Longer autonomous runs
 
@@ -72,7 +74,7 @@ For each adapter, test immediately below, exactly at, and immediately above the 
 
 ### Authorized engineering run
 
-**Engineering in progress.** Baseline [#17](https://github.com/neonwatty/storage-bar/pull/17) at `5f4332b`. The previous run closed 5D–5G on fixtures. Scope recorded in the private [handoff checklist](../.agents/skills/autonomous-work/handoff-checklist.md). Live trials and rollout remain pending.
+**Engineering closeout.** See the [isolated verification results and open decisions](#storage-release-acceptance). Baseline [#17](https://github.com/neonwatty/storage-bar/pull/17) at `5f4332b`. The previous run closed 5D–5G on fixtures. Scope recorded in the private [handoff checklist](../.agents/skills/autonomous-work/handoff-checklist.md). Live trials and rollout remain pending.
 
 **One approval covers the full PR lifecycle** in `neonwatty/storage-bar` targeting `main`. It covers the opening plan PR, engineering and isolated verification for 5C.3a, 6–12 and release acceptance, necessary in-scope fixes, and a closing evidence PR. Create branches, commit, push, open and update PRs, run PR Review Toolkit, address findings, monitor and repair CI, refresh branches, merge verified green PRs and verify the result. Continue across the whole list without asking again per PR. Split a large change into smaller reviewed PRs with the same limits.
 
@@ -87,8 +89,8 @@ For each adapter, test immediately below, exactly at, and immediately above the 
 - [x] **Opening plan PR** Publish this checklist under the approved scope. Validate links, scope, dependencies and recovery points. Complete the full PR cycle below before feature merges.
 - [x] **Start together** Prepare [5C.3a](#5c3--pilot-one-real-cache), develop [6a](#phase-6--add-linked-worktree-cleanup), prepare [Docker fixtures](#7-preparation--create-docker-test-resources) and replay [8a](#phase-8--prove-docker-image-eligibility). Use independent branches. A pending real cache cannot block fixture work.
 - [x] **Run 3** Land each scanner proof before its app integration. Verify the [Docker test build](#7-integration--connect-the-test-app-to-orbstack) before 7b and require 8a evidence before 9a. Finish with the [9c app walkthrough](#9c--clean-up-a-pulled-image-and-its-containers-in-the-app). Keep live controls disabled while the relevant trial is pending.
-- [ ] **Run 4** Begin policy, scheduler and CLI fixture work as their contracts settle. Refresh shared approval tests as adapters land. Test Settings while image history accumulates. Use replayed evidence only for fixture tests. Verify the [routine Release package](#12d--package-the-routine-worker-for-release) before release acceptance.
-- [ ] **Closeout** Verify one integrated candidate on both Macs where authorized. Publish [release evidence](#storage-release-acceptance) and remaining decisions even if a live gate is open. Stop before rollout and Bonsai migration.
+- [x] **Run 4** Begin policy, scheduler and CLI fixture work as their contracts settle. Refresh shared approval tests as adapters land. Test Settings while image history accumulates. Use replayed evidence only for fixture tests. Verify the [routine Release package](#12d--package-the-routine-worker-for-release) before release acceptance.
+- [x] **Closeout** Verify one integrated candidate on both Macs where authorized. Publish [release evidence](#storage-release-acceptance) and remaining decisions even if a live gate is open. Stop before rollout and Bonsai migration.
 
 Use the numbered PRs below as the initial split. For an optional change, record the existing implementation, the passing proof and why a separate PR is unnecessary. Track each additional fix or split under its parent phase. Serialize merges against current `main`.
 
@@ -96,11 +98,11 @@ Use the numbered PRs below as the initial split. For an optional change, record 
 
 ### Start or resume
 
-The [previous run](#current-run-and-next-decisions) completed its preflight and PR checks through [#17](https://github.com/neonwatty/storage-bar/pull/17). Start a fresh record for this scope.
+The [previous run](#current-run-and-next-decisions) completed its preflight and PR checks through [#17](https://github.com/neonwatty/storage-bar/pull/17). The private record for this scope includes the following checks.
 
-- [ ] Record decision reference, date, permitted actions, machines, limits, stopping point and previous working build privately. Check for partially completed operations and spent approvals before any retry.
-- [ ] Confirm repo root, clean isolated branch, remote, current base, available tools, review access, branch protection and CI triggers. Do not build over the running app. Preserve unrelated work.
-- [ ] Confirm the designated MacBook Air, authenticated transfer and pinned runtime. Serialize tests that share the Air's desktop, installation paths or engine. Before GUI tests verify control by opening and dismissing a harmless remote menu. Confirm the foreground window before each approval. Stop input on a focus change. Check the last receipt against Git, CI, build identity and relevant external state. Refresh invalidated proof. Record any missing dependency with its owner and continue only independent work.
+- [x] Record decision reference, date, permitted actions, machines, limits, stopping point and previous working build privately. Check for partially completed operations and spent approvals before any retry.
+- [x] Confirm repo root, clean isolated branch, remote, current base, available tools, review access, branch protection and CI triggers. Do not build over the running app. Preserve unrelated work.
+- [x] Confirm the designated MacBook Air, authenticated transfer and pinned runtime. Serialize tests that share the Air's desktop, installation paths or engine. Before GUI tests verify control by opening and dismissing a harmless remote menu. Confirm the foreground window before each approval. Stop input on a focus change. Check the last receipt against Git, CI, build identity and relevant external state. Refresh invalidated proof. Record any missing dependency with its owner and continue only independent work.
 
 ### Checklist for every PR
 
@@ -574,7 +576,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 - [x] **Create containers** From that exact local image, create and start two uniquely named containers with a run label, `maintenance.disposable=true`, no mounts, no published ports, no network and no restart policy. Run a trivial command that exits successfully. Leave both stopped for review. Record full IDs, image references, labels, status and exact `FinishedAt` in the private manifest.
 - [x] **Add controls** In separate cases, include a container without the disposable label, a multi-tag image and a sibling sharing a layer. Use run-owned archives for additional image variants without leaving build cache. Record the full IDs, tags and layer relationships. Keep these cases separate from the [pull walkthrough](#9c--clean-up-a-pulled-image-and-its-containers-in-the-app).
 - [x] **Verify** Inspect directly and compare with the scanner. Newly exited containers and newly unreferenced images must be held. Restart one test container and let it exit again. Add a stopped reference to the unreferenced image in a separate case. Verify the changed stop time and broken image history. Recreate clean cases for 7a–9c.
-- [ ] **Timing** In test builds only, share a controlled clock across scan, review, recheck and verification. Replay independent dated observations for image history. Prove seven-day and 30-day boundaries separately from elapsed-time trials. New fixtures start fresh. Keep real-time proof pending until the interval is observed. Never alter the system clock, backdate engine data, shorten live thresholds or count replay as live proof.
+- [x] **Timing** In test builds only, share a controlled clock across scan, review, recheck and verification. Replay independent dated observations for image history. Prove seven-day and 30-day boundaries separately from elapsed-time trials. New fixtures start fresh. Keep real-time proof pending until the interval is observed. Never alter the system clock, backdate engine data, shorten live thresholds or count replay as live proof.
 - [x] **Recover** Interrupt setup after Docker succeeds but before recording the returned ID. Reconcile the journal against direct inspection before retrying. Before teardown recheck engine, ownership, full IDs, tags, references and stopped state. Retire only unchanged test objects, containers before images, using exact non-forced operations. Hold anything ambiguous or running. Never remove a volume or use a label as sole authority.
 - [x] **Done** Two independent setup and teardown cycles reproduce the expected inventory. Lost ownership or endpoint changes prevent mutation. Fresh inspection matches the original baseline and Docker Desktop routing is unchanged. A leftover or failed inspection keeps teardown open.
 - [x] **Receipt** Link the [PR evidence](#pr-receipt-template), sanitized before/after counts, timing method, interruption result and any outstanding resources. Keep the manifest and actual identities private.
@@ -973,9 +975,9 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 **Verification procedure** Run `make scanner-check`, `make lint`, `make test`, `make routine-release` and `scripts/stage-routine-release`. Verify deep signatures and the packaged allowlist. Expect a fresh, empty report through both **Scan Now** and `--check-routine-scan`. A changed pin, worker, clock input, test manifest, linked inventory or execution request must fail with no effects. Run `make check` on the integrated revision.
 
 - [x] **Work** Add a distinct packaging path for the routine app, paired worker, pinned runtime and scanner. Record the adapter enablement list, component hashes, registration format and rollback build. Exclude test payloads and clock controls. Stage locally with ad hoc signing. No live registration, deployment or production signing.
-- [ ] **Verify** Inspect nested signatures, identities, packaged files and effective rules. Exercise a valid pair and read-only reporting at test destinations. Present a pilot registration, test manifest, injected time, mismatched worker and disabled adapter through app and CLI tests. Each must fail to authorize changes. Verify pending adapters stay unavailable for cleanup.
-- [ ] **Done** The integrated package uses the real clock and one approval contract. Only a matching routine registration can enable the worker. Rehearse rollback without losing claims or History. If a test destination is unavailable, keep its acceptance check open.
-- [ ] **Receipt** Link the [PR evidence](#pr-receipt-template). Distinguish fixture behavior, integrated package checks and pending live decisions. Rebuild from the merged revision and reverify any changed artifact before acceptance.
+- [x] **Verify** Inspect nested signatures, identities, packaged files and effective rules. Exercise a valid pair and read-only reporting at test destinations. Present a pilot registration, test manifest, injected time, mismatched worker and disabled adapter through app and CLI tests. Each must fail to authorize changes. Verify pending adapters stay unavailable for cleanup.
+- [x] **Done** The integrated package uses the real clock and one approval contract. Only a matching routine registration can enable the worker. Rehearse rollback without losing claims or History. If a test destination is unavailable, keep its acceptance check open.
+- [x] **Receipt** Link the [PR evidence](#pr-receipt-template). Distinguish fixture behavior, integrated package checks and pending live decisions. Rebuild from the merged revision and reverify any changed artifact before acceptance.
 
 **Local proof before integration** The [read-only package](testing.md#read-only-routine-release-package) passed 323 scanner tests, 146 Swift tests, strict lint and a Release index audit across both schemes. Two ad hoc builds returned fresh empty reports through the signed CLI. A missing, pilot or other build’s pin, an unexpected inventory file and a swapped worker all stopped the scan. Time and execution arguments were refused. Reopening the prior pair preserved synthetic History and claim bytes, file identities and modification times. The check covers preservation only. This package creates no claims or History. All live adapters and rollout remain gated.
 
@@ -984,6 +986,8 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 **Integration correction** The first combined Swift run found a test reading the old `ready` field. A focused test reproduced a schema change from 6 to 5 and an open request pipe after saving rules. The [12b correction](#12b--share-approval-and-execution) retained the caller’s schema and receipt links and closed the previous inbox. A fresh scan was required. Both schemas have regression tests.
 
 **Preliminary package** On the combined development branch at `bdd49dc`, 352 scanner and 174 Swift tests passed. Two signed pairs each passed the read-only check. The second refused a pilot pin, the other pair’s pin and a missing pin. With an unexpected file the CLI refused to scan and the app showed an unavailable scan even after a manual retry. The file survived. Restoring the original pin and empty inventory recovered both checks. Repeat staging on the reviewed revision and use a fresh build of the merge for two-Mac acceptance.
+
+**12d delivery** [#38](https://github.com/neonwatty/storage-bar/pull/38) landed as `1d07b95` with the reviewed tree. [PR checks](https://github.com/neonwatty/storage-bar/actions/runs/52609524061) passed. The [main check](https://github.com/neonwatty/storage-bar/actions/runs/52611052676) passed. Local checks passed 355 scanner and 192 Swift tests with zero failures or skips, strict lint, Release and Periphery. At `05c94a7` two independently staged Release pairs verified their signatures, registrations, 27 manifest entries, 17 scanner files and real-clock scans. Four unsupported commands per pair exited 2. The second pair refused pilot, mismatched and absent pins, then refused an unexpected file without changing it. All four refused scans exited 1. Restoring the original state recovered both scans. Review showed that staging continued after a runtime identifier mismatch. The script now requires successful identity inspection and exact agreement between the original and copied runtime. All six focused scanner checks passed after a failing regression. At `5bf1c98` two fresh signed packages passed the same manifest, signature and scan checks. All four registration and inventory refusals repeated and both scans recovered. The PR records independent review and the native model limitation.
 
 ### Phase 12 acceptance
 
@@ -1007,10 +1011,10 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 
 **Acceptance checklist**
 
-- [ ] **Candidate** Freeze the [12d Release package](#12d--package-the-routine-worker-for-release), integrated revision, component hashes, current baseline, migration inputs and rollback instructions. Run `make check` and capture the tested build identity. Rebuild and repeat affected proof after any candidate change.
+- [x] **Candidate** Freeze the [12d Release package](#12d--package-the-routine-worker-for-release), integrated revision, component hashes, current baseline, migration inputs and rollback instructions. Run `make check` and capture the tested build identity. Rebuild and repeat affected proof after any candidate change.
 - [ ] **Two Macs** Use the [second-Mac walkthrough](testing.md#second-mac-acceptance) on the development Mac and the MacBook Air with the same Release artifact. Rehearse clean install, upgrade, quit, reopen and rollback in isolation. Verify bookmarks, receipts, policy, scanner paths and the original test schedule survive.
-- [ ] **Workflow evidence** Use the paired test build for a mixed approval, covered caches, skipped items, a changed checkout, a restarted test container, a newly referenced image, simulated engine loss and interruption. Compare Ready, Held, estimates and History to CLI, disk, Git and engine evidence. Require at most one effect per target. Verify every reported removal directly. Held, skipped and unstarted items have no effect. Reconcile unverified attempts without replay. Relaunch must preserve completed outcomes and require a fresh approval for remaining work.
-- [ ] **Release evidence** Repeat applicable checks on the frozen package with real time and its own registration. Record disabled actions, missing permissions and unobserved intervals separately. Never substitute a test build result for Release verification or a live trial.
+- [x] **Workflow evidence** Use the paired test build for a mixed approval, covered caches, skipped items, a changed checkout, a restarted test container, a newly referenced image, simulated engine loss and interruption. Compare Ready, Held, estimates and History to CLI, disk, Git and engine evidence. Require at most one effect per target. Verify every reported removal directly. Held, skipped and unstarted items have no effect. Reconcile unverified attempts without replay. Relaunch must preserve completed outcomes and require a fresh approval for remaining work.
+- [x] **Release evidence** Repeat applicable checks on the frozen package with real time and its own registration. Record disabled actions, missing permissions and unobserved intervals separately. Never substitute a test build result for Release verification or a live trial.
 - [ ] **Recovery** Verify a failed upgrade returns to the prior working build and preserves the journal. Reconfirm manual scans, one enabled morning trigger, read-only scheduled scans and accurate missed-run status.
 - [ ] **Trial register** Record each enabled type below independently. For each, capture private preview, exact approval, before and after state, recheck, observed verification, remaining holds and rollback limits. A test-only result cannot close a real trial.
   - [ ] Next.js cache under [5C.3](#5c3--pilot-one-real-cache).
@@ -1018,12 +1022,72 @@ At `57be155` a replay of the final Air status at its recorded observation time m
   - [ ] Linked checkout removed, registration gone and branch intact.
   - [ ] Stopped container absent on the approved engine.
   - [ ] Image absent with every approved tag and digest reference gone and a verified observation chain.
-- [ ] **Closing evidence PR** Reconcile the PR list, revisions, CI runs, measured results, exceptions, live gates and owners. Publish the sanitized record even if release is blocked. Route each required code fix through its own full PR cycle. Record the final merge and main check in the closing PR.
+- [x] **Closing evidence PR** Reconcile the PR list, revisions, CI runs, measured results, exceptions, live gates and owners. Publish the sanitized record even if release is blocked. Route each required code fix through its own full PR cycle. Record the final merge and main check in the closing PR.
 - [ ] **Release decision** Obtain explicit approval for the named rollout or an explicitly limited release. Keep deferred adapters disabled in every interface. Validate installed identity, first manual report and the next observed scheduled report after rollout. Leave an unobserved scheduled run pending.
 
 **Definition of done** Engineering closeout accounts for every slice and records outstanding gates. Full release requires all enabled types to pass live trials, matching results on both Macs, successful recovery and verified rollout. A limited release records any deferred trial separately.
 
-**Receipt** Pending. Record one receipt per test installation, recovery exercise, live trial, release decision and observed deployment check. The owner chooses rollout scope. The delivery agent verifies each authorized effect.
+**Receipt** Engineering through 12d is complete. Isolated verification passed for the scope below. **Live acceptance is pending.** No adapter is enabled in the routine candidate. The owner has yet to choose a full or limited release.
+
+### Frozen candidate and recovery
+
+The development Mac built [`1d07b95`](https://github.com/neonwatty/storage-bar/commit/1d07b95adbaf75e03158133a03ba6102bd33c640) from a clean checkout of the [12d merge](https://github.com/neonwatty/storage-bar/pull/38). `make check` passed 355 scanner and 192 Swift tests with no failures or skips, strict lint, Release and Periphery. We staged one [read-only Release package](testing.md#read-only-routine-release-package) and copied the entire directory to a fresh private destination on the Air. The prior pair remained in place. Component hashes and machine receipts stay in the private run record.
+
+| Check | Development Mac and MacBook Air |
+| --- | --- |
+| Identity | Both verified the same manifest digest, 27 file checksums, 17 scanner files, registration, nested signatures and pinned runtime before and after testing. |
+| Scope | Both returned fresh system-clock reports from an empty private inventory. Each rejected `--now`, `--sample`, `apply` and `--check-test-scan` with exit 2. The free space reading describes the volume. The empty report says nothing about everyday cleanup eligibility. |
+| Interface | Both showed **Private inventory · Read-only** and **Nothing to clean** in dark appearance. **Scan Now** refreshed Review on each. Both quit and reopened. On the Air the menu also disabled Scan Now during a scan and allowed a new scan after completion. The development Mac's status item was inaccessible to the test driver. |
+| Recovery | After quitting the candidate, both reopened the intact `1cef20e` test pair. Its signed CLI and app again showed an empty inventory. The prior manifests verified. Checksums for the sampled synthetic receipts, spent claims, policies, schedule files and reports matched the baseline on each Mac. Both private schedules remained unregistered. |
+
+This was a side-by-side rehearsal. The routine pair has no folder picker, journal migration, policy editor or scheduler. Recovery used separate registrations and required no data conversion. The [schedule tests](#phase-11-acceptance) exercised private jobs and restored their disabled baselines. Sleep and wake were simulated. Light appearance, bookmark persistence in an installed upgrade, the development status menu and an observed live morning run remain open. No account, permission or system setting changes were needed.
+
+**Next decisions** The owner chooses whether to start the [live cache pilot](#5c3--pilot-one-real-cache) and approves each exact batch separately. The delivery agent must verify each approved effect directly and update the trial register. Keep live preview, installation, registration, policy, scheduling, production signing and deployment gated. Repeat affected checks on any changed candidate. Rollout and Bonsai migration each require separate authorization.
+
+### What the isolated builds proved
+
+Workflow evidence spans the paired builds below and automated fault simulations. No single build exercised every case.
+
+| Build | Result | Limit |
+| --- | --- | --- |
+| Pilot `39d96c0` | One synthetic cache removed. Relaunch preserved the spent claim and History. The previous Debug build passed six report checks. | macOS rejected a supplementary instrumented Release test bundle because signing teams differed. No signing rules changed. The signed read-only rollback pair was checked separately. |
+| Checkout review `a851d4e`, `c21a3eb` | An edit after review held the checkout and preserved its cache. A whole checkout counted once with its covered cache. One decision removed a checkout and the sibling’s cache. Inspection confirmed the checkout registration was gone, branch tips and the sibling survived, and History matched the CLI. | The 29 kB estimate produced no measurable free-space change. |
+| Container review `37aa3b3` | Restarting a test container after review changed its stop time. The app held it and removed only its unchanged sibling. Relaunch preserved both outcomes in one receipt. | Time advanced only in the test build. |
+| Image review `fe4f6cb` | A new stopped reference prevented removal. In a separate case the selected image, both tags and both digests disappeared. The shared layer survived. | Reclaimed space remained unknown. |
+| Air walkthrough `1213bf9` | Three decisions removed two containers separately and then the image. The skipped container held the image. Cancellation had no effect. Direct inspection, three receipts and three spent claims agreed after relaunch. The engine returned to its original empty inventory with routing unchanged. | The 42 observations used a controlled clock. Neither seven nor 30 real days elapsed. |
+| Shared decisions `bba3e85`, `0d4a771`, `f31632b` | Competing callers needed one in-app decision per selection. One request won while interactive `apply` returned `selectionChanged`. History and CLI agreed. Expiry, replacement and replay caused no removal. Skipped outputs matched the backups. | Interrupted dispatch and recovery were tested with fixtures. The installed CLI did not change. |
+
+The [engine fixtures](../Scanner/test/docker-fixtures.test.mjs) simulated a lost connection during verification. The attempt stayed pending. [Image tests](../Scanner/test/docker-image-removal.test.mjs) kept removal unverified when the engine became unavailable after dispatch. The [recovery checks](#9b--review-image-effects-and-receipts) kept interrupted attempts unverified. No test required turning off the engine.
+
+The run used independent PR Review Toolkit reviewers against verified diffs when the configured native model was unavailable. The PRs record findings, repairs and superseded checks. On [#25](https://github.com/neonwatty/storage-bar/pull/25) the original Periphery check failed. The corrected integration included the regression test that was pending at handoff. The table below records the final checks for each landed tree.
+
+### Delivery checks
+
+Every merge below matched its reviewed tree. Counts are local passing tests on the reviewed head. The [closing evidence PR](https://github.com/neonwatty/storage-bar/pull/39) tracks its own independent review, merge and final checks.
+
+| Slice | PR | Reviewed | Landed | Scanner / Swift | Checks |
+| --- | --- | --- | --- | --- | --- |
+| Plan | [#18](https://github.com/neonwatty/storage-bar/pull/18) | `23e89ed` | `f63df30` | 142 / 112 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52511803959) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52512595085) |
+| 6a | [#19](https://github.com/neonwatty/storage-bar/pull/19) | `b55543c` | `91cd699` | 266 / 112 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52531422857) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52533229830) |
+| 8a | [#20](https://github.com/neonwatty/storage-bar/pull/20) | `22df66f` | `be2f7d5` | 181 / 112 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52521847922) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52522695726) |
+| 7 preparation | [#21](https://github.com/neonwatty/storage-bar/pull/21) | `0deedfb` | `8eb03a7` | 160 / 112 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52518014344) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52519470887) |
+| 6b | [#22](https://github.com/neonwatty/storage-bar/pull/22) | `75c460d` | `b701fa4` | 269 / 119 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52536522945) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52538293308) |
+| 7 timing | [#23](https://github.com/neonwatty/storage-bar/pull/23) | `914e4df` | `49fe86c` | 272 / 119 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52540790341) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52542323735) |
+| 8b | [#24](https://github.com/neonwatty/storage-bar/pull/24) | `74d8b69` | `ce0ab27` | 272 / 122 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52544943551) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52546496686) |
+| 7 integration | [#25](https://github.com/neonwatty/storage-bar/pull/25) | `8093ce9` | `4c71404` | 276 / 124 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52560764312) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52562482519) |
+| 7a | [#26](https://github.com/neonwatty/storage-bar/pull/26) | `c6698e7` | `4ee32a1` | 290 / 124 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52564009050) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52565876955) |
+| 7b | [#27](https://github.com/neonwatty/storage-bar/pull/27) | `e96149d` | `16e658d` | 294 / 132 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52567473204) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52568994614) |
+| 9a | [#28](https://github.com/neonwatty/storage-bar/pull/28) | `e8a73c7` | `6a912de` | 318 / 132 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52570804984) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52572463797) |
+| 9b | [#29](https://github.com/neonwatty/storage-bar/pull/29) | `57be155` | `026c4f6` | 323 / 142 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52574216286) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52576429348) |
+| 5C.3a and 9c | [#30](https://github.com/neonwatty/storage-bar/pull/30) | `14bc13f` | `a02b073` | 323 / 142 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52576927884) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52578595931) |
+| 10a | [#31](https://github.com/neonwatty/storage-bar/pull/31) | `223af0c` | `37448cd` | 328 / 142 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52579099918) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52580259551) |
+| 10b | [#32](https://github.com/neonwatty/storage-bar/pull/32) | `637fbf1` | `e7b06d8` | 330 / 147 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52581513630) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52583154567) |
+| 11a | [#33](https://github.com/neonwatty/storage-bar/pull/33) | `eeaa381` | `b847357` | 331 / 157 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52587392367) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52589040468) |
+| 11b | [#34](https://github.com/neonwatty/storage-bar/pull/34) | `e7c849e` | `98325c0` | 331 / 174 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52594787179) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52596287593) |
+| 12a | [#35](https://github.com/neonwatty/storage-bar/pull/35) | `122bd5a` | `9ae33f0` | 338 / 175 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52597395688) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52598434108) |
+| 12b | [#36](https://github.com/neonwatty/storage-bar/pull/36) | `3856bf1` | `9d2279f` | 345 / 185 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52601606680) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52603397890) |
+| 12c | [#37](https://github.com/neonwatty/storage-bar/pull/37) | `9c80a42` | `96d913e` | 349 / 186 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52606440915) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52608224635) |
+| 12d | [#38](https://github.com/neonwatty/storage-bar/pull/38) | `5bf1c98` | `1d07b95` | 355 / 192 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52609524061) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52611052676) |
 
 ## Milestone B — Bring Bonsai to the Mac
 
