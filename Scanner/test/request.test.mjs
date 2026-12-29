@@ -177,11 +177,13 @@ test("a changed projection or a receipt for another effect refuses the request",
     const read = receiver(t, env.pipe);
     const pending = start(t, env);
     const [[, requestID]] = await read();
+    // Keep both history rows valid on their own. Only the link is duplicated.
+    const target = failure === "effect" ? env.another : env.row;
     const receipt = {
       id: randomUUID(),
       requestID,
       date: new Date().toISOString(),
-      results: [{ ...env.another, status: "removed", detail: null }],
+      results: [{ ...target, status: "removed", detail: null }],
     };
     const changed = {
       policy: { review: { ...review, policyFingerprint: "b".repeat(64) } },
