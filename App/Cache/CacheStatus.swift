@@ -4,16 +4,35 @@ import Foundation
 /// The CLI reads this projection. It contains no worker proofs or authority.
 /// Only CacheRunner publishes, while holding the receipt journal lock.
 struct CacheStatus: Encodable {
+    private enum ReadyKeys: CodingKey { case target, estimatedBytes, idleDays }
+
     private struct Ready: Encodable {
         let target: String
         let estimatedBytes: Int64
         let idleDays: Int
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: ReadyKeys.self)
+            try container.encode(target, forKey: .target)
+            try container.encode(estimatedBytes, forKey: .estimatedBytes)
+            try container.encode(idleDays, forKey: .idleDays)
+        }
     }
+
+    private enum HeldKeys: CodingKey { case target, reason }
 
     private struct Held: Encodable {
         let target: String
         let reason: String
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: HeldKeys.self)
+            try container.encode(target, forKey: .target)
+            try container.encode(reason, forKey: .reason)
+        }
     }
+
+    private enum ReceiptKeys: CodingKey { case id, date, results }
 
     private struct Receipt: Encodable {
         let id: UUID
@@ -24,6 +43,13 @@ struct CacheStatus: Encodable {
             id = receipt.id
             date = receipt.date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
             results = try receipt.results.map(Result.init)
+        }
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: ReceiptKeys.self)
+            try container.encode(id, forKey: .id)
+            try container.encode(date, forKey: .date)
+            try container.encode(results, forKey: .results)
         }
     }
 
