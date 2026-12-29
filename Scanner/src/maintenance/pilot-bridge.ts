@@ -99,6 +99,13 @@ function firstClaim(id: unknown, line: string, routine: boolean): Claim {
   };
 }
 
+function checkedTargets(targets: unknown) {
+  requirePilot(
+    Array.isArray(targets) && targets.every((t) => typeof t === "string"),
+  );
+  return [...targets] as string[];
+}
+
 // The worker owns the registration and writes the claim. Never create or
 // refresh either file here. A failed check permanently retires this connection.
 export function pilotBridge(
@@ -115,6 +122,7 @@ export function pilotBridge(
   requirePilot(
     !worktreeFixtures || (routine && checkInventory && checkFixture),
   );
+  requirePilot(!provider || (routine && !worktreeFixtures));
   let claim: Claim | undefined;
   const authorized = () => {
     if (retired || !claim) return false;
@@ -144,11 +152,8 @@ export function pilotBridge(
           claim = firstClaim(request.id, line, routine);
         }
         requirePilot(authorized());
-        const targets = request.targets;
-        requirePilot(
-          Array.isArray(targets) && targets.every((t) => typeof t === "string"),
-        );
-        checkFixture?.([...targets]);
+        const targets = checkedTargets(request.targets);
+        checkFixture?.(targets);
       } else {
         requirePilot(request.operation === "scan");
         if (routine) claim = undefined;
