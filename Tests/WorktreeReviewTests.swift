@@ -7,7 +7,8 @@ extension RoutineReviewTests {
     private var checkoutPath: String { "/private/tmp/storage-apply-abc123/fixture" }
 
     private func linkedInventory(
-        mismatch: Bool = false, marked: Bool = true, enabled: Bool = true, held: Bool = false, unknown: Bool = false
+        mismatch: Bool = false, marked: Bool = true, enabled: Bool = true, held: Bool = false, unknown: Bool = false,
+        sibling: Bool = false
     ) throws -> SamplePlan {
         let fixture = try #require(Bundle.main.url(forResource: "SamplePlan", withExtension: "json"))
         let data = try Data(contentsOf: fixture)
@@ -39,7 +40,22 @@ extension RoutineReviewTests {
             checkout["decision"] = "hold"
             checkout["reasons"] = ["Branch not published"]
         }
-        json["entries"] = [checkout, cache]
+        var inventory = [checkout, cache]
+        if sibling {
+            let other = "/private/tmp/storage-apply-abc123/second project"
+            identity["rootId"] = "sibling"
+            identity["registrationId"] = "sibling-registration"
+            identity["branch"] = "refs/heads/other"
+            checkout["target"] = other
+            checkout["worktreeIdentity"] = identity
+            approval["root"] = other
+            approval["rootId"] = "sibling"
+            approval["targetId"] = "sibling-cache"
+            cache["approval"] = approval
+            cache["target"] = other + "/.next-local"
+            inventory += [checkout, cache]
+        }
+        json["entries"] = inventory
         return try SamplePlan(cacheReport: JSONSerialization.data(withJSONObject: json), now: .now, worktrees: enabled)
     }
 
@@ -95,9 +111,38 @@ extension RoutineReviewTests {
         let caches = try #require(preview.review)
         preview.refreshForReport(at: .now.addingTimeInterval(-20))
         try await awaitScan(preview)
-        #expect(!preview.included.contains { $0.kind == .worktree })
+        #expect(preview.included == caches.items)
+        #expect(preview.review?.id != caches.id)
+        preview.includeAll()
+        #expect(preview.included == caches.items)
         await preview.clean(reviewed: caches, delay: .zero)
         #expect(await scanner.paths.isEmpty)
+    }
+
+    @Test func mixedCheckoutAndCacheSectionsFollowApprovalOrder() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let scanner = try Scanner([linkedInventory(sibling: true), inventory([])])
+        let preview = worktreePreview(scanner)
+        await preview.loadSample()
+        let sibling = try #require(preview.ready.last)
+        preview.useCaches(for: sibling)
+        let approval = try #require(preview.review)
+        let sections = CleanupDetailRows.sections(preview.rows)
+        #expect(sections.map(\.kind) == [.worktree, .cache])
+        #expect(sections.flatMap(\.items).filter { $0.id != sibling.id } == approval.items)
+        await preview.clean(reviewed: approval, delay: .zero)
+        #expect(await scanner.paths == approval.targets.map(\.target))
+    }
+
+    @Test func heldRegistrationDoesNotProveFolderPresence() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let scanner = try Scanner([linkedInventory(), linkedInventory(held: true)])
+        let preview = worktreePreview(scanner)
+        await preview.loadSample()
+        let approval = try #require(preview.review)
+        await preview.clean(reviewed: approval, delay: .zero)
+        let receipt = try #require(preview.selectedReceipt)
+        #expect(preview.latestScanWarning(for: receipt) == "The latest scan lists a removed path again.")
     }
 
     @Test func unavailableChildCannotBeRemovedViaItsParent() async throws {

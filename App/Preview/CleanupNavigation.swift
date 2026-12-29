@@ -46,7 +46,7 @@ extension CleanupPreview {
             else { return false }
             return paths.contains(path)
         }
-        return present ? "A folder is present again in the latest scan." : nil
+        return present ? "The latest scan lists a removed path again." : nil
     }
 
     func expireAfterReviewWindow() -> Task<Void, Never> {

@@ -38,3 +38,46 @@ test("checkout status preserves scope and refuses untyped or conflicting paths",
   result.status = "unverified";
   assert.throws(() => snapshotResult(snapshot, now));
 });
+
+test("checkout status rejects conflicting ready and unverified scopes in both directions", () => {
+  const now = Date.now();
+  const date = new Date(now).toISOString();
+  const checkout = { resource: "worktree", target: "/fixture/topic" };
+  const cache = { target: "/fixture/topic/.next" };
+  const sibling = { target: "/fixture/topic-other/.next" };
+  const make = (items, failed) => ({
+    schemaVersion: 2,
+    observedAt: date,
+    freeBytes: 20000,
+    ready: items.map((item) => ({
+      ...item,
+      estimatedBytes: 4096,
+      idleDays: 7,
+    })),
+    held: [],
+    receipts: failed
+      ? [
+          {
+            id: "87046601-4635-415A-A69E-C39FD5032C70",
+            date,
+            results: [{ ...failed, status: "unverified", detail: "Changed" }],
+          },
+        ]
+      : [],
+  });
+  for (const [first, second] of [
+    [checkout, cache],
+    [cache, checkout],
+  ]) {
+    assert.throws(() => snapshotResult(make([first], second), now));
+    assert.throws(() => snapshotResult(make([first, second]), now));
+  }
+  const parent = make([checkout]);
+  parent.held = [{ ...cache, reason: "Changed" }];
+  assert.throws(() => snapshotResult(parent, now));
+  const child = make([cache]);
+  child.held = [{ ...checkout, reason: "Branch not published" }];
+  assert.equal(snapshotResult(child, now).ready.length, 1);
+  assert.equal(snapshotResult(make([checkout], sibling), now).ready.length, 1);
+  assert.equal(snapshotResult(make([sibling, checkout]), now).ready.length, 2);
+});

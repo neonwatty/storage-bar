@@ -267,7 +267,7 @@ extension CleanupPreview {
                     expiry = expireAfterReviewWindow()
                 }
             }
-            clearSelection(skipping: dailyRefresh.exclusions(in: plan, passive: passive))
+            (skipped, cachesOnly) = dailyRefresh.restore(in: plan, passive: passive)
         } catch {
             plan = nil
             sampleUnavailable = true
@@ -283,8 +283,7 @@ extension CleanupPreview {
         guard isRoutine, let runner,
             dailyRefresh.needsScan(report: date, worker: plan?.report.observedAt, busy: isBusy)
         else { return }
-        let excluded = Set(plan?.candidates.map(\.item.id) ?? []).subtracting(included.map(\.id))
-        dailyRefresh.rememberSelection(in: plan, skipping: excluded)
+        dailyRefresh.rememberSelection(in: plan, including: included, cachesOnly: cachesOnly)
         leaveSample()
         activity = .scanning
         Task {
@@ -293,8 +292,8 @@ extension CleanupPreview {
         }
     }
 
-    private func clearSelection(skipping exclusions: Set<CleanupItem.ID> = []) {
-        skipped = exclusions
+    private func clearSelection() {
+        skipped = []
         cachesOnly = []
     }
 }

@@ -12,6 +12,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { object } from "./config.js";
+import { checkStatusScope } from "./status-scope.js";
 import { parseJSON } from "./status-json.js";
 import { dayMs } from "./model.js";
 
@@ -157,12 +158,6 @@ function decode(value: unknown, now: number) {
   for (const { target } of ready) {
     check(!/[\p{Cf}\p{Zl}\p{Zp}]/u.test(target));
   }
-  // Only Held paths may overlap an unverified attempt.
-  for (const { results } of receipts) {
-    for (const { target, status } of results) {
-      if (status === "unverified") check(!seen.has(target));
-    }
-  }
   const held = targets(
     version,
     row.held,
@@ -173,6 +168,7 @@ function decode(value: unknown, now: number) {
     }),
     true,
   );
+  checkStatusScope(ready, held, receipts);
   const hasCheckout = [
     ...ready,
     ...held,
