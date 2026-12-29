@@ -49,7 +49,7 @@ actor WorkerLink {
             }
             guard let connection = channel?.connection else { throw WorkerWire.Failure.disconnected }
             let data = try JSONEncoder().encode(request)
-            let result = try await send(data, over: connection)
+            let result = try await WorkerClient.send(data, over: connection, timeout: timeout)
             let response = try JSONDecoder().decode(ProjectScanner.Reply.self, from: result)
             guard response.requestID == request.requestID, response.error != true else {
                 throw WorkerWire.Failure.incompatible
@@ -64,38 +64,6 @@ actor WorkerLink {
     private static func embedded() throws -> NSXPCConnection {
         let pair = try WorkerPair.resolve(host: Bundle.main.bundleURL)
         let connection = NSXPCConnection(serviceName: pair.service)
-        return configure(connection, requirement: pair.workerRequirement)
-    }
-
-    static func configure(_ connection: NSXPCConnection, requirement: String) -> NSXPCConnection {
-        connection.remoteObjectInterface = NSXPCInterface(with: WorkerContract.self)
-        connection.setCodeSigningRequirement(requirement)
-        return connection
-    }
-
-    private func send(_ message: Data, over connection: NSXPCConnection) async throws -> Data {
-        guard WorkerWire.accepts(message, version: WorkerWire.version) else { throw WorkerWire.Failure.incompatible }
-        let (replies, result) = AsyncThrowingStream<Data, Error>.makeStream()
-        let timer = Task { [timeout] in
-            try await Task.sleep(for: timeout)
-            result.finish(throwing: WorkerWire.Failure.disconnected)
-        }
-        defer { timer.cancel() }
-        let remote = connection.remoteObjectProxyWithErrorHandler { _ in
-            result.finish(throwing: WorkerWire.Failure.disconnected)
-        }
-        guard let proxy = remote as? WorkerContract else { throw WorkerWire.Failure.unavailable }
-        proxy.exchange(message, version: WorkerWire.version) { data, replyVersion in
-            guard replyVersion == WorkerWire.version, let data, !data.isEmpty,
-                data.count <= WorkerWire.responseLimit
-            else {
-                result.finish(throwing: WorkerWire.Failure.incompatible)
-                return
-            }
-            result.yield(data)
-            result.finish()
-        }
-        for try await response in replies { return response }
-        throw WorkerWire.Failure.disconnected
+        return WorkerClient.configure(connection, requirement: pair.workerRequirement)
     }
 }

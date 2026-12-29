@@ -5,6 +5,7 @@
 | Formatting and strict lint | `make lint` |
 | Debug tests | `make test` |
 | Clean Release build | `make release` |
+| Isolated routine Release build | `make routine-release` |
 | Release index dead-code audit | `make dead-code` |
 | Full local and CI gate | `make check` |
 
@@ -148,6 +149,36 @@ Stage a fresh [everyday cache rehearsal](#everyday-cache-rehearsal) with `script
 3. Reissue the request with the old observation. Expect refusal. Relaunch the same copy and confirm the receipt is still readable and the new projects stay untouched.
 4. On fresh fixtures, leave a request unanswered until expiry, then try **Scan Now** while another request waits. Both must refuse without a claim or effect. For a competing caller, submit two requests and approve one selection once. Expect at most one linked result and one removal. Check the journal and independent file evidence.
 5. `make scanner-check` exercises the CLI and pipe against synthetic snapshots. `make test` checks native request validation, competing decisions, changed rules, replay, and recovery after the first recorded effect. In this test the second item never started. It remains **Not run** and needs a fresh scan and approval. If an attempt started without a recorded result, expect **Unverified** instead. Reconcile its effects before considering another batch.
+
+## Read-only routine Release package
+
+The [Phase 12d candidate](remaining-plan.md#12d--package-the-routine-worker-for-release) uses the production report menu, review content, decoder, signed XPC transport and scanner. It accepts one operation, a fresh scan of an empty private directory. The available-space reading comes from the containing volume. This cannot establish the health of everyday storage. Git, Codex, process and engine inventory are disabled. All cleanup adapters, the live manual launcher, settings writes and schedules are absent.
+
+Start from a clean checkout on an authorized development Mac with the Node version in `Scanner/.nvmrc`. The staging script rebuilds the app and scanner, checks the runtime signature and its `node` identifier before building, and stages a new ad hoc pair under `.build`. It takes no arguments and never launches or installs anything. It checks the same clean revision before building, after both builds and before writing the pin. The copied runtime must match the original signature hash before registration. A changed revision, local changes (including untracked files outside ignored paths) or a failed Git check stops staging. Use only the path printed on success.
+
+The [scanner tests](../Scanner/test/routine-scan.test.mjs) exercise these checks in temporary repositories with stubbed builds and signing. They also verify the exact set of packaged scanner files and confirm that a second packaging attempt leaves the original scanner intact and usable.
+
+```sh
+npm --prefix Scanner ci
+make check
+app=$(scripts/stage-routine-release)
+root=$(dirname "$app")
+worker="$app/Contents/XPCServices/StorageBarRoutineWorker.xpc"
+check="$app/Contents/MacOS/StorageBarRoutine"
+codesign --verify --deep --strict "$app"
+codesign --verify --strict "$worker/Contents/Helpers/node"
+(cd "$root" && cat release.txt && shasum -a 256 --check files.sha256)
+"$check" --check-routine-scan
+```
+
+1. Require `tree=clean` and the expected revision. Record the SHA-256 of `files.sha256` privately before transfer. Inspect the app, worker and runtime with `codesign --display --verbose=4`. The app’s identifier ends in `.routine` followed by 32 lowercase hexadecimal characters. The worker adds `.routineworker`. The [scanner allowlist](../Scanner/scripts/package-routine.mjs) contains the reporting modules and a scan-only bridge. No test data, offsets, pilot bridge, cleanup session or interactive CLI is packaged.
+2. Check `StorageBarRoutine.<suffix>`, `RoutineState` and the empty `Inventory` are owned by the current user with mode 0700. The sibling `RoutineState/routine.pin` is one regular file with mode 0600. It contains `storagebar-routine-read-only-v1` and the app, worker and runtime CDHashes in that order, separated by single spaces and terminated by one newline. Never repoint an existing registration. The worker verifies these values at startup of each scanner and before forwarding a request.
+3. The command above should print a recent timestamp, empty inventory and disabled cleanup. Expect exit 2 and no scan for extra arguments, including `--now`, `--sample` or `apply`. With GUI testing authorized, use `open -n "$app"`. Check **Private inventory · Read-only**, **Nothing to clean**, and **Scan Now** from Review and the menu. The app should offer no approval or folder selection. Quit and relaunch.
+4. For failure testing, use another freshly staged pair. Preserve its pin outside `RoutineState` and try a pilot pin, a different pair’s pin and a missing pin in turn. Expect exit 1 and **Scan unavailable**. Restore the original pin with its original mode. Repeat with an unexpected file in the disposable inventory. Verify the file remains. Swift and scanner tests cover wrong peer requirements, test flags, redirected paths, extra request fields and forged execution requests.
+5. For recovery, keep the prior verified directory intact, including any synthetic History and claims used for comparison. Quit the failed copy and repeat the checks against the prior app. Compare the prior files and journal byte for byte. No journal is created or migrated by this package. The manifest records that no routine package has rolled out. For each test upgrade, record the exact prior signed build and its manifest digest in the private receipt. Keep that pair available for recovery.
+6. For a second authorized Mac, copy the **whole** staged directory to an unused private destination, retaining its basename, modes and contents. Check the external digest of `files.sha256` before checking its entries. Verify the signatures, ownership, architecture and registration again. Run the same command and GUI checks. If a destination conflicts or acceptance cannot run, retain the prior installation and record the gap.
+
+Keep the everyday app and morning job untouched. Live registration, a production signature, adapter trials and rollout require separate decisions.
 
 ## Second-Mac acceptance
 

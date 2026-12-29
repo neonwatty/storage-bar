@@ -1,0 +1,94 @@
+#!/bin/bash
+# Build and stage an isolated ad hoc pair. No launch, installation or live registration.
+set -euo pipefail
+[[ $# == 0 ]] || { echo 'Usage: scripts/stage-routine-release' >&2; exit 2; }
+cd -P "$(git rev-parse --show-toplevel)"
+[[ ! -L .build && ! -L .build/routine && ! -L Scanner/dist && "$PWD" != *'*'* ]]
+
+require_clean_revision() {
+    local changes current
+    changes=$(git status --porcelain --untracked-files=normal) || return 1
+    current=$(git rev-parse --verify HEAD) || return 1
+    if [[ -n "$changes" || "$current" != "$revision" ]]; then
+        echo 'Routine staging requires the same clean revision throughout the build.' >&2
+        return 1
+    fi
+}
+
+# Bash can clear errexit in command substitutions. Propagate each failure.
+code_hash() {
+    local details digest
+    details=$(codesign --display --verbose=4 "$1" 2>&1) || return 1
+    grep -Fxq "Identifier=$2" <<<"$details" || return 1
+    digest=$(awk -F= '/^CDHash=/{print $2}' <<<"$details") || return 1
+    [[ "$digest" =~ ^[a-f0-9]{40}$ ]] || return 1
+    printf '%s' "$digest"
+}
+
+revision=$(git rev-parse --verify HEAD)
+require_clean_revision
+unset NODE_OPTIONS NODE_PATH
+version="v$(sed 's/^v//' Scanner/.nvmrc)"
+[[ "$(node --version)" == "$version" ]]
+runtime=$(node -p 'process.execPath')
+codesign --verify --strict "$runtime"
+runtime_hash=$(code_hash "$runtime" node)
+make routine-release >&2
+npm --prefix Scanner run build >&2
+require_clean_revision
+product=.build/routine/Build/Products/Release/StorageBarRoutine.app
+codesign --verify --deep --strict "$product"
+
+umask 077
+suffix=$(uuidgen | tr -d '-' | tr 'A-F' 'a-f')
+[[ "$suffix" =~ ^[a-f0-9]{32}$ ]]
+id="me.neonwatty.storagebar.routine$suffix"
+root="$PWD/.build/StorageBarRoutine.$suffix"
+mkdir "$root"
+app="$root/StorageBar.app"
+worker="$app/Contents/XPCServices/StorageBarRoutineWorker.xpc"
+runtime_copy="$worker/Contents/Helpers/node"
+ditto "$product" "$app"
+[[ ! -e "$app/Contents/Resources" && ! -e "$app/Contents/Helpers" ]]
+[[ ! -e "$worker/Contents/Resources" && ! -e "$worker/Contents/Helpers" ]]
+mkdir "$worker/Contents/Helpers" "$root/RoutineState" "$root/Inventory"
+cp "$runtime" "$runtime_copy"
+node --input-type=module --eval '
+    import { packageRoutine } from "./Scanner/scripts/package-routine.mjs";
+    packageRoutine(process.argv[1]);
+' "$root"
+plutil -replace CFBundleIdentifier -string "$id" "$app/Contents/Info.plist"
+plutil -replace CFBundleIdentifier -string "$id.routineworker" "$worker/Contents/Info.plist"
+codesign --force --sign - --options runtime "$worker"
+codesign --force --sign - --options runtime --entitlements RoutineRelease/Routine.entitlements "$app"
+codesign --verify --deep --strict "$app"
+
+app_hash=$(code_hash "$app" "$id")
+worker_hash=$(code_hash "$worker" "$id.routineworker")
+node_hash=$(code_hash "$runtime_copy" node)
+[[ "$node_hash" == "$runtime_hash" ]]
+require_clean_revision
+cd "$root"
+printf 'storagebar-routine-read-only-v1 %s %s %s\n' "$app_hash" "$worker_hash" "$node_hash" \
+    > RoutineState/routine.pin
+cat > release.txt <<RECEIPT
+revision=$revision
+tree=clean
+identifier=$id
+service=$id.routineworker
+runtime=$version
+registration=storagebar-routine-read-only-v1
+inventory=empty
+clock=system
+cleanup_enabled=none
+cleanup_disabled=next-cache,dependencies,linked-worktrees,containers,images
+prior_routine_rollout=none
+recovery=preserve-prior-verified-pair
+RECEIPT
+# Include every signed component, the scanner's entire allowlist and the external pin.
+shasum -a 256 release.txt RoutineState/routine.pin \
+    StorageBar.app/Contents/{Info.plist,PkgInfo,MacOS/StorageBarRoutine,_CodeSignature/CodeResources} \
+    StorageBar.app/Contents/XPCServices/StorageBarRoutineWorker.xpc/Contents/{Info.plist,Helpers/node,MacOS/StorageBarRoutineWorker,_CodeSignature/CodeResources,Resources/Scanner/*} \
+    > files.sha256
+shasum -a 256 --check --quiet files.sha256
+printf '%s\n' "$app"

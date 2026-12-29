@@ -5,6 +5,7 @@ included:
   - Scheduling
   - scripts/schedule-fixture
   - Tests
+  - RoutineRelease
 
 file_length:
   warning: 300

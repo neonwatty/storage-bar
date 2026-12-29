@@ -10,7 +10,9 @@ struct StorageMenu: View {
         if let preview = workspace.active {
             reviewActions(preview)
         } else {
-            reportActions
+            ReportMenuActions(
+                reports: reports, title: reportActionTitle, showWindow: showWindow, scanNow: scanNow,
+                reload: reloadAction)
         }
         if workspace.routine != nil, workspace.source != .routine {
             Button("Back to Cleanup", action: returnToCleanup)
@@ -74,31 +76,6 @@ struct StorageMenu: View {
         }
     }
 
-    private var reportActions: some View {
-        Group {
-            if let freeBytes = reports.report?.disk?.freeBytes {
-                Text("\(freeBytes.formatted(.byteCount(style: .file))) available")
-            }
-            if let progress = reports.manualScanMessage {
-                Text(progress)
-            } else if let warning = reports.warning {
-                Text(warning)
-            } else if let observedAt = reports.report?.observedAt {
-                Text("Scanned \(observedAt.formatted(date: .abbreviated, time: .shortened))")
-            }
-            Divider()
-            Button(reportActionTitle, action: showWindow)
-            if reports.supportsManualScan {
-                Button("Scan Now", action: scanNow)
-                    .disabled(reports.isScanning)
-            }
-            if reports.hasFolder {
-                Button("Reload Report", action: reload)
-                    .disabled(reports.isReading)
-            }
-        }
-    }
-
     private var reportActionTitle: String {
         guard reports.hasFolder else { return "Connect Daily Reports…" }
         return workspace.routine == nil ? "Review Cleanup…" : "Show Daily Report"
@@ -125,6 +102,11 @@ struct StorageMenu: View {
     }
 
     private func scanNow() { Task { await reports.scanNow() } }
+
+    private var reloadAction: (() -> Void)? {
+        guard reports.hasFolder else { return nil }
+        return { reload() }
+    }
 
     private func reload() { Task { await reports.reload() } }
 

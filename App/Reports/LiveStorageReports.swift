@@ -3,7 +3,7 @@ import Observation
 
 @MainActor
 @Observable
-final class LiveStorageReports {
+final class LiveStorageReports: ReportPresentation {
     private static let bookmarkKey = "dailyReportFolder"
     private var bookmark = UserDefaults.standard.data(forKey: bookmarkKey)
     private var monitor: Task<Void, Never>?

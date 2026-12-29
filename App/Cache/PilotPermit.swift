@@ -100,7 +100,7 @@ struct PilotPermit: Sendable {
     }
 
     func verify() throws {
-        let folder = try registeredDirectory()
+        let folder = try RegisteredDirectory.verified(directory, pin: pin, registration: registration)
         close(folder)
     }
 
@@ -111,7 +111,7 @@ struct PilotPermit: Sendable {
         // Re-encode once so the checked fields and the scanner's input cannot differ.
         let bytes = try JSONEncoder().encode(request)
         guard WorkerWire.accepts(bytes, version: WorkerWire.version) else { throw WorkerWire.Failure.incompatible }
-        let folder = try registeredDirectory()
+        let folder = try RegisteredDirectory.verified(directory, pin: pin, registration: registration)
         defer { close(folder) }
         // The first request binds the scan token, approval ID and entire ordered
         // selection. The scanner alone advances the cursor on this connection.
@@ -121,34 +121,6 @@ struct PilotPermit: Sendable {
             try claim(folder, name: name, digest: digest)
         }
         return bytes
-    }
-
-    private func registeredDirectory() throws -> Int32 {
-        guard let real = realpath(directory.path, nil) else { throw WorkerWire.Failure.unavailable }
-        defer { free(real) }
-        guard String(cString: real) == directory.path else { throw WorkerWire.Failure.unavailable }
-        let flags = O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK
-        let folder = open(directory.path, flags | O_DIRECTORY)
-        guard folder >= 0 else { throw WorkerWire.Failure.unavailable }
-        do {
-            var info = stat()
-            guard fstat(folder, &info) == 0, info.st_uid == geteuid(), info.st_mode & 0o7777 == 0o700 else {
-                throw WorkerWire.Failure.unavailable
-            }
-            let file = openat(folder, pin, flags)
-            guard file >= 0 else { throw WorkerWire.Failure.unavailable }
-            defer { close(file) }
-            let expected = Data(registration.utf8)
-            guard fstat(file, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_nlink == 1,
-                info.st_uid == geteuid(), info.st_mode & 0o7777 == 0o600, info.st_size == expected.count,
-                try FileHandle(fileDescriptor: file, closeOnDealloc: false).read(upToCount: expected.count + 1)
-                    == expected
-            else { throw WorkerWire.Failure.unavailable }
-            return folder
-        } catch {
-            close(folder)
-            throw error
-        }
     }
 
     private func claim(_ folder: Int32, name: String, digest: String) throws {
