@@ -81,7 +81,8 @@ actor ProjectScanner: CacheScanner {
         if containers {
             switch reply.status {
             case "removed": return .removed
-            case "held": return .held("Container changed or no longer eligible")
+            // A stopped batch also holds siblings the worker never inspected.
+            case "held": return .held("Scan again to review this container")
             default: return .unverified("Check the container on the original engine")
             }
         }

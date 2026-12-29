@@ -153,6 +153,25 @@ struct ContainerReviewTests {
         #expect(await worker.indices == [0, 1])
     }
 
+    @Test func batchHoldWithoutAReasonDoesNotAttributeChangesToTheSkippedSibling() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let data = try report(pair)
+        let worker = Worker([data, data, data], statuses: ["held", "held"])
+        let preview = review(worker)
+        await preview.loadSample()
+        let approval = try #require(preview.review)
+        await preview.clean(reviewed: approval, delay: .zero)
+        let message = "Scan again to review this container"
+        let reopened = review(worker)
+        await reopened.loadSample()
+        let receipt = try #require(reopened.history.first)
+        #expect(receipt.results.map(\.status) == [.held(message), .held(message)])
+        let records = try #require(try status()["receipts"] as? [[String: Any]])
+        let results = try #require(records.first?["results"] as? [[String: Any]])
+        #expect(results.compactMap { $0["target"] as? String } == [first, second])
+        #expect(results.compactMap { $0["detail"] as? String } == [message, message])
+    }
+
     @Test func skippedContainerCannotJoinAnApprovalOrConsumeTheNextOne() async throws {
         defer { try? FileManager.default.removeItem(at: base) }
         let worker = try Worker([report(pair), report([row(first)]), report([])], statuses: ["removed", "removed"])
