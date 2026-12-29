@@ -591,9 +591,11 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 **7a timing PR** First correct the read-only eligibility calculation. Keep the exact Docker stop on the reviewed entry. Verify a one-nanosecond change at the seven-day boundary and after a second exit, including a changed stop within the same millisecond. Missing, invalid and future times must hold. The separate execution PR requires the fixture tool and authorized test engine.
 
 - [ ] **Work** Use the [fixture tool](#7-preparation--create-docker-test-resources). Verify the actual Docker endpoint and engine ID before and after each test. Refuse an unknown or changed engine.
-- [ ] **Verify** Preserve Docker stop-time precision across inventory and recheck. Test seven days minus one nanosecond, exactly seven days, plus one nanosecond, future and missing values. Cover a restart followed by a new stop.
+- [x] **Verify** Preserve Docker stop-time precision across inventory and recheck. Test seven days minus one nanosecond, exactly seven days, plus one nanosecond, future and missing values. Cover a restart followed by a new stop.
 - [ ] **Done** Require `maintenance.disposable=true`, exited state, no mounts and no restart policy. Recheck the exact ID, state, engine and latest stop immediately before removal. Verify exact ID absence on the same engine. A restart, replacement or new mount leaves that target untouched. Never stop a running job or remove a volume.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 7a and link the final checks.
+
+**Timing evidence** At `db73f20`, 26 focused checks passed. The checkout scanner held a stop one nanosecond too young and accepted the exact boundary and one nanosecond beyond it. Future, missing and invalid times held. A second exit within the displayed millisecond invalidated recheck. On a verified empty Air engine, the fixture tool pulled one pinned image and ran two disposable containers. Each scanned full ID and raw timestamp matched direct inspection, both before and after restarting one container. Only that stop changed. Both fresh stops stayed held. Tool teardown returned the engine to zero images, containers and volumes. No host setting changed. This proves timing and fresh holds only. Actual elapsed days, removal and app verification remain open.
 
 #### 7b — Connect container Review and History
 

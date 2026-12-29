@@ -37,9 +37,9 @@ STORAGEBAR_SCAN_LOCK_DIRECTORY="$scratch_dir/locks" \
 
 ## Stopped containers
 
-For an exited container, `finishedAt` preserves Docker’s UTC `State.FinishedAt` through nine fractional digits. `lastActivityAt` remains a millisecond display value. Eligibility requires the full configured number of 24-hour days. A stop just one nanosecond inside the limit stays held until the first eligible clock tick. A new stop invalidates a reviewed candidate even if it displays the same millisecond.
+In the scanner built from this checkout, `finishedAt` for an exited container preserves Docker’s UTC `State.FinishedAt` through nine fractional digits. `lastActivityAt` remains a millisecond display value. Eligibility requires the full configured number of 24-hour days. A stop just one nanosecond inside the limit stays held until the first eligible clock tick. A new stop invalidates a reviewed candidate even if it displays the same millisecond.
 
-Opt in at creation with `--label maintenance.disposable=true`. A missing or malformed stop, a mount or a restart policy prevents removal. The read-only rule does not grant permission to remove a container.
+Opt in at creation with `--label maintenance.disposable=true`. A missing or malformed stop, a mount or a restart policy prevents removal. The read-only rule grants no removal authority. The [installed scanner](#rollout) still truncates the timestamp.
 
 ## Read-only Docker image review
 
