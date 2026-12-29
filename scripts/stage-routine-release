@@ -15,6 +15,16 @@ require_clean_revision() {
     fi
 }
 
+# Bash can clear errexit in command substitutions. Propagate each failure.
+code_hash() {
+    local details digest
+    details=$(codesign --display --verbose=4 "$1" 2>&1) || return 1
+    grep -Fxq "Identifier=$2" <<<"$details" || return 1
+    digest=$(awk -F= '/^CDHash=/{print $2}' <<<"$details") || return 1
+    [[ "$digest" =~ ^[a-f0-9]{40}$ ]] || return 1
+    printf '%s' "$digest"
+}
+
 revision=$(git rev-parse --verify HEAD)
 require_clean_revision
 unset NODE_OPTIONS NODE_PATH
@@ -22,6 +32,7 @@ version="v$(sed 's/^v//' Scanner/.nvmrc)"
 [[ "$(node --version)" == "$version" ]]
 runtime=$(node -p 'process.execPath')
 codesign --verify --strict "$runtime"
+runtime_hash=$(code_hash "$runtime" node)
 make routine-release >&2
 npm --prefix Scanner run build >&2
 require_clean_revision
@@ -52,18 +63,10 @@ codesign --force --sign - --options runtime "$worker"
 codesign --force --sign - --options runtime --entitlements RoutineRelease/Routine.entitlements "$app"
 codesign --verify --deep --strict "$app"
 
-code_hash() {
-    local details digest
-    details=$(codesign --display --verbose=4 "$1" 2>&1)
-    grep -Fxq "Identifier=$2" <<<"$details"
-    digest=$(awk -F= '/^CDHash=/ {print $2}' <<<"$details")
-    [[ "$digest" =~ ^[a-f0-9]{40}$ ]] || return 1
-    printf '%s' "$digest"
-}
-
 app_hash=$(code_hash "$app" "$id")
 worker_hash=$(code_hash "$worker" "$id.routineworker")
 node_hash=$(code_hash "$runtime_copy" node)
+[[ "$node_hash" == "$runtime_hash" ]]
 require_clean_revision
 cd "$root"
 printf 'storagebar-routine-read-only-v1 %s %s %s\n' "$app_hash" "$worker_hash" "$node_hash" \

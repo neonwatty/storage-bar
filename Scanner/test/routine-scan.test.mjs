@@ -77,7 +77,16 @@ function runStageFixture(t, mode) {
       fi
     }
     npm() { :; }
-    codesign() { :; }
+    codesign() {
+      if [[ $1 != --display ]]; then return 0; fi
+      if [[ $mode == mismatch ]]; then
+        echo Identifier=other
+      else
+        echo Identifier=node
+      fi
+      printf 'CDHash=%040d\\n' 1
+      if [[ $mode == displayFailure ]]; then return 73; fi
+    }
     # Stop before the script can create a staged directory.
     uuidgen() { echo fixture-stage >&2; return 72; }
     source "$stage"
@@ -114,6 +123,17 @@ test("staging requires the same clean revision before and after building", (t) =
       mode,
     );
     assert.equal(result.status, mode === "clean" ? 72 : 1, result.stderr);
+  }
+});
+
+test("staging rejects an incompatible or unreadable runtime identity before building", (t) => {
+  for (const mode of ["mismatch", "displayFailure"]) {
+    const result = runStageFixture(t, mode);
+    assert.equal(result.error, undefined);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr.includes("fixture-build"), false, mode);
+    assert.equal(result.stderr.includes("fixture-stage"), false, mode);
+    assert.equal(result.status, 1, result.stderr);
   }
 });
 
