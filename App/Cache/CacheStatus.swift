@@ -159,7 +159,7 @@ struct CacheStatus: Encodable {
             held = []
             return
         }
-        observedAt = plan.report.observedAt.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+        observedAt = Self.observationStamp(plan.report.observedAt)
         freeBytes = space.bytes
         let entries = Dictionary(grouping: plan.report.entries, by: \.id)
         review = Review(
@@ -180,6 +180,14 @@ struct CacheStatus: Encodable {
             }
             return Held(resource: entry.resource, target: entry.target, reason: reason)
         }
+    }
+
+    static func observationStamp(_ date: Date) -> String {
+        // The scanner emits whole milliseconds. ISO8601FormatStyle can truncate
+        // a parsed fraction by one millisecond and break exact plan matching.
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.string(from: date)
     }
 
     private enum CodingKeys: CodingKey {

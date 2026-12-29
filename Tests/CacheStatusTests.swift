@@ -11,6 +11,15 @@ extension CacheRunnerTests {
         return try #require(json as? [String: Any])
     }
 
+    @Test func publishedObservationKeepsEachScannerMillisecond() throws {
+        let parser = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+        let mismatches = try (0..<1000).filter { millisecond in
+            let source = String(format: "2026-12-29T03:46:00.%03dZ", millisecond)
+            return try CacheStatus.observationStamp(parser.parse(source)) != source
+        }
+        #expect(mismatches.isEmpty)
+    }
+
     @Test func projectionMatchesRoutineReviewAndHidesReadyBeforeDispatch() async throws {
         defer { try? FileManager.default.removeItem(at: base) }
         let source = try plan()

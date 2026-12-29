@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { basename, isAbsolute, normalize, resolve } from "node:path";
+import { basename, isAbsolute, normalize } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { object } from "./config.js";
 import { dayMs } from "./model.js";
@@ -211,14 +211,7 @@ export function review(file: string, bucket: Bucket, now: number) {
     bucket,
     targets,
     ...(bucket === "cache" && targets.length
-      ? {
-          batchArgv: [
-            "storage-maintenance",
-            "apply",
-            "--report",
-            resolve(file),
-          ],
-        }
+      ? { requiresAppReview: true }
       : {}),
     holds: input.held,
   };

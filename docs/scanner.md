@@ -75,7 +75,21 @@ The packaged scanner uses macOS advisory locking. Build it with the pinned Node 
 
 Use the [temporary Git projects](../Scanner/test/cache-fixture.mjs) in `make scanner-check` to exercise removal. These tests create private project files, chat activity and process and Docker inventories. They keep the installed command and the daily job out of the test.
 
-The interactive `apply` command accepts a single `--target` path and the same `--config` used to plan. Omitting the target retains whole-report review. The terminal displays the selected paths and requires a new interactive confirmation. Empty, repeated and unknown targets cannot broaden the selection. A mismatch in effective policy or Docker engine holds the attempt. Regenerate plans from older builds before reviewing caches because file evidence now retains nanosecond precision.
+The checkout's interactive `apply` command sends a [request for in-app review](#request-an-in-app-review) to a signed routine rehearsal on the real clock. The installed tool retains its previous behavior until a separate rollout. Keep **Quick Review** open. Use the test app’s private `status.json` and a candidate from the same observation.
+
+```sh
+node Scanner/dist/maintenance/cli.js apply --report "$absolute_file" --target "$second"
+```
+
+Specify one exact generated folder or omit `--target` to request all eligible generated folders in app order. A worktree itself, container or image cannot enter this request. The command requires an interactive terminal. Only **Clean** in the app can approve the selection. It returns the same receipt as `request` for a matching decision. A missing reply requires checking History before another attempt.
+
+An explicit `--config` checks the effective policy, including built-in protections and roots relative to the worker’s home directory. For a signed rehearsal, use the verified disposable home and its policy from the same fixture. A different home can change the policy even when the file is identical. Keep the override local to this invocation. Never derive it from a caller’s request.
+
+```sh
+HOME="$fixture_home" node Scanner/dist/maintenance/cli.js apply --report "$absolute_file" --config "$policy" --target "$second"
+```
+
+To constrain the same request with a scanner plan, replace `--report "$absolute_file"` with `--report "$plan" --snapshot "$absolute_file"`. The scan time, effective policy, engine and ordered selection must match. An independently generated plan generally has a different scan time. Empty, repeated, stale and unknown selections cannot broaden the request. The app still checks its own evidence before executing.
 
 The app integration uses an ordered subset of the original report. Each step consumes one target, takes the inventory lock and checks fresh planner evidence. A removal changes the checkout, so another cache there can require a new scan. Each attempt moves the reviewed directory into a private sibling folder before checking its identity and contents again. It removes only inspected entries and checks for absence at both paths. If a build recreates the original path, that replacement stays intact. An uncertain result stops subsequent actions. Preserve any remaining `.storagebar-*` staging folder for reconciliation before retrying.
 
