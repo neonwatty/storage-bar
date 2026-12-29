@@ -25,11 +25,14 @@ actor CacheRunner: CleanupRunner {
         // replace the scanner's observation while this one is being installed.
         defer { withExtendedLifetime(journal) {} }
         let history = try recover(journal)
+        if routine { try CacheStatus(history: history).publish(at: base) }
         if let plan = try? await scanner.scan(), isReviewable(plan) {
             reviewedHistory = Set(history.map(\.id))
             reviewed = routine ? available(plan, history: history) : plan
         }
-        return FixtureRunner.Snapshot(plan: reviewed, space: FixtureSpace.measure(at: base), history: history)
+        let space = FixtureSpace.measure(at: base)
+        if routine { try CacheStatus(history: history, plan: reviewed, space: space).publish(at: base) }
+        return FixtureRunner.Snapshot(plan: reviewed, space: space, history: history)
     }
 
     func execute(
@@ -41,6 +44,8 @@ actor CacheRunner: CleanupRunner {
         try checkHistory(approval, history: history)
         try validate(approval, current: current)
         var batch = CacheBatch(approval, base: base)
+        defer { withExtendedLifetime(journal) {} }
+        if routine { try CacheStatus(history: history).publish(at: base) }
         try journal.begin(batch)
         reviewed = nil
         await consumed()
@@ -68,6 +73,7 @@ actor CacheRunner: CleanupRunner {
         }
         batch.complete(at: base, pending: pending)
         try journal.update(batch)
+        if routine { try CacheStatus(history: [batch.receipt] + history).publish(at: base) }
         return batch.receipt
     }
 
@@ -136,6 +142,15 @@ actor CacheRunner: CleanupRunner {
     }
 
     private func recover(_ journal: ReceiptJournal<CacheBatch>) throws -> [SampleReceiptRecord] {
+        do {
+            return try restore(journal)
+        } catch {
+            if routine { try CacheStatus(history: []).publish(at: base) }
+            throw error
+        }
+    }
+
+    private func restore(_ journal: ReceiptJournal<CacheBatch>) throws -> [SampleReceiptRecord] {
         var batches = try journal.history()
         for index in batches.indices where batches[index].completedAt == nil {
             batches[index].complete(at: base)
