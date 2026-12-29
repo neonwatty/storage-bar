@@ -16,6 +16,7 @@ final class CleanupPreview {
     private(set) var rescanning = false
     private(set) var progress = ""
     private var observed: FixtureSpace?
+    @ObservationIgnored private var dailyRefresh = DailyRefresh()
 
     var available: String? {
         if runner != nil { return observed?.bytes.formatted(.byteCount(style: .file)) }
@@ -64,8 +65,6 @@ final class CleanupPreview {
     private var skipped: Set<CleanupItem.ID> = [] { didSet { revision = UUID() } }
     private var cachesOnly: Set<CleanupItem.ID> = [] { didSet { revision = UUID() } }
 
-    var usesProjects: Bool { runner is CacheRunner }
-    var isBusy: Bool { activity != nil }
     var canReview: Bool {
         scenario.canReview && !rulesChanged && plan?.report.complete == true
             && (!usesProjects || plan?.report.isFresh(at: .now) == true)
@@ -167,7 +166,7 @@ final class CleanupPreview {
     func scan(reconnect: Bool = false, delay: Duration = .milliseconds(650)) async {
         guard !isBusy else { return }
         activity = .scanning
-        defer { activity = nil }
+        defer { finishActivity() }
         guard (try? await Task.sleep(for: delay)) != nil else { return }
         if let runner { await refresh(runner) }
         if runner == nil { scannedAt = .now }
@@ -203,23 +202,14 @@ final class CleanupPreview {
         }
         revision = UUID()
         activity = .cleaning
-        defer { activity = nil }
+        defer { finishActivity() }
         if let runner {
             await execute(approval, current: current, runner: runner, delay: delay)
             return
         }
         guard (try? await Task.sleep(for: delay)) != nil else { return }
         guard session == approval.session else { return }
-        let batch = approval.items
-        let before = simulation.availableGB
-        let changed = batch.first { $0.kind == .worktree }?.id ?? batch.first?.id
-        let results = batch.enumerated().map { index, item in
-            let status = simulation.outcome(for: item, scenario: scenario, index: index, changed: item.id == changed)
-            return CleanupOutcome(item: item, status: status)
-        }
-        let receipt = SampleReceiptRecord(
-            id: approval.id, date: .now, results: results,
-            space: .simulated(before: before, after: simulation.availableGB))
+        let receipt = simulation.receipt(for: approval, scenario: scenario)
         history.insert(receipt, at: 0)
         scenario = .ready
         clearSelection()
@@ -281,6 +271,23 @@ extension CleanupPreview {
         } catch {
             plan = nil
             sampleUnavailable = true
+        }
+    }
+
+    private func finishActivity() {
+        activity = nil
+        refreshForReport()
+    }
+
+    func refreshForReport(at date: Date? = nil) {
+        guard isRoutine, let runner,
+            dailyRefresh.needsScan(report: date, worker: plan?.report.observedAt, busy: isBusy)
+        else { return }
+        leaveSample()
+        activity = .scanning
+        Task {
+            await refresh(runner)
+            finishActivity()
         }
     }
 

@@ -44,6 +44,11 @@ final class ReviewWorkspace {
         return active.isBusy ? 0 : active.ready.count
     }
 
+    func receiveReport(at date: Date) {
+        guard source == .routine else { return }
+        routine?.refreshForReport(at: date)
+    }
+
     func show(_ next: Source) {
         guard !sampleLaunch, next != source, active?.isBusy != true else { return }
         guard next != .routine || routine != nil else { return }

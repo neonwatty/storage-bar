@@ -85,7 +85,7 @@ struct StorageMenu: View {
                 Text("Scanned \(observedAt.formatted(date: .abbreviated, time: .shortened))")
             }
             Divider()
-            Button(reports.hasFolder ? "Review Cleanup…" : "Connect Daily Reports…", action: showWindow)
+            Button(reportActionTitle, action: showWindow)
             if reports.supportsManualScan {
                 Button("Scan Now", action: scanNow)
                     .disabled(reports.isScanning)
@@ -95,6 +95,11 @@ struct StorageMenu: View {
                     .disabled(reports.isReading)
             }
         }
+    }
+
+    private var reportActionTitle: String {
+        guard reports.hasFolder else { return "Connect Daily Reports…" }
+        return workspace.routine == nil ? "Review Cleanup…" : "Show Daily Report"
     }
 
     private func openSample(_ scenario: PreviewScenario) {

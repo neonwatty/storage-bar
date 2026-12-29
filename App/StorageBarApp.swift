@@ -68,7 +68,10 @@ struct StorageBarApp: App {
     }
 
     private func startMonitoring() {
-        if !Self.sampleLaunch { reports.startMonitoring() }
+        guard !Self.sampleLaunch else { return }
+        reports.startMonitoring { [weak workspace] date in
+            workspace?.receiveReport(at: date)
+        }
     }
 
     private func openSample() { workspace.show(.sample) }

@@ -16,6 +16,9 @@ extension CleanupPreview {
         var label: String { self == .scanning ? "Scanning…" : "Cleaning…" }
     }
 
+    var usesProjects: Bool { runner is CacheRunner }
+    var isBusy: Bool { activity != nil }
+
     var title: String {
         if isRoutine { return WorkerPair.testingRoutine ? "Test Projects" : "Caches" }
         if usesProjects { return "Test Projects" }

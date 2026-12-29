@@ -7,21 +7,23 @@ import Testing
 struct RoutineReviewTests {
     private actor Scanner: CacheScanner {
         private var observations: [SamplePlan]
+        private(set) var scans = 0
         private(set) var paths: [String] = []
-        private var cancel: (@Sendable () async -> Void)?
+        private var afterFirst: (@Sendable () async -> Void)?
 
         init(_ observations: [SamplePlan]) { self.observations = observations }
 
         func scan() throws -> SamplePlan {
+            scans += 1
             guard !observations.isEmpty else { throw CocoaError(.fileReadUnknown) }
             return observations.removeFirst()
         }
 
-        func cancelAfterFirst(_ action: @escaping @Sendable () async -> Void) { cancel = action }
+        func afterFirstItem(_ action: @escaping @Sendable () async -> Void) { afterFirst = action }
 
         func perform(_ approval: SampleApproval, index: Int) async -> CleanupOutcome.Status {
             paths.append(approval.targets[index].target)
-            if index == 0 { await cancel?() }
+            if index == 0 { await afterFirst?() }
             return .removed
         }
     }
@@ -142,7 +144,7 @@ struct RoutineReviewTests {
         let preview = review(scanner)
         await preview.loadSample()
         let batch = try #require(preview.review)
-        await scanner.cancelAfterFirst { [weak preview] in await preview?.cancel() }
+        await scanner.afterFirstItem { [weak preview] in await preview?.cancel() }
         await preview.clean(reviewed: batch, delay: .zero)
         #expect(await scanner.paths == [batch.targets[0].target])
         #expect(preview.selectedReceipt?.results.map(\.status) == [.removed, .notRun("Cancelled")])
@@ -191,5 +193,87 @@ struct RoutineReviewTests {
         let ordinary = ReviewWorkspace(sample: sample, routine: nil, sampleLaunch: false)
         ordinary.show(.routine)
         #expect(ordinary.source == .reports)
+    }
+}
+
+extension RoutineReviewTests {
+    private func awaitScan(_ routine: CleanupPreview) async throws {
+        let limit = ContinuousClock.now.advanced(by: .seconds(5))
+        while routine.isBusy && ContinuousClock.now < limit {
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        try #require(!routine.isBusy)
+    }
+
+    @Test func newReportRetiresTheOldButtonAndOnlyWorkerResultsDriveTheDot() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let scanner = try Scanner([inventory(age: 120), inventory(["build"], age: 5)])
+        let routine = review(scanner)
+        let workspace = ReviewWorkspace(sample: CleanupPreview(), routine: routine, sampleLaunch: false)
+        await routine.loadSample()
+        routine.toggle(try #require(routine.ready.last))
+        let button = try #require(routine.review)
+        let report = Date.now.addingTimeInterval(-30)
+        workspace.receiveReport(at: button.scannedAt)
+        #expect(routine.review?.id == button.id)
+        workspace.receiveReport(at: report)
+        #expect(routine.isBusy)
+        #expect(routine.review == nil)
+        #expect(workspace.eligibleCount(reportCount: 9) == 0)
+        try await awaitScan(routine)
+        #expect(workspace.eligibleCount(reportCount: 9) == 1)
+        #expect(routine.review?.id != button.id)
+        #expect(routine.included == button.items)
+        await routine.clean(reviewed: button, delay: .zero)
+        workspace.receiveReport(at: report)
+        #expect(!routine.isBusy)
+        #expect(await scanner.scans == 2)
+        #expect(await scanner.paths.isEmpty)
+    }
+
+    @Test(arguments: [true, false])
+    func pendingReportsWaitForTheReceiptAndCoalesce(coveredByRescan: Bool) async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let scanner = try Scanner([
+            inventory(["build"], age: 120),
+            inventory([], age: coveredByRescan ? 5 : 60),
+            inventory(["local"], age: 5)
+        ])
+        let routine = review(scanner)
+        let workspace = ReviewWorkspace(sample: CleanupPreview(), routine: routine, sampleLaunch: false)
+        await routine.loadSample()
+        let button = try #require(routine.review)
+        await scanner.afterFirstItem { [weak workspace] in
+            await workspace?.receiveReport(at: .now.addingTimeInterval(-90))
+            await workspace?.receiveReport(at: .now.addingTimeInterval(-30))
+        }
+        await routine.clean(reviewed: button, delay: .zero)
+        try await awaitScan(routine)
+        #expect(routine.selectedReceipt?.id == button.id)
+        #expect(routine.selectedReceipt?.results.first?.status == .removed)
+        #expect(await scanner.paths == [button.targets[0].target])
+        #expect(await scanner.scans == (coveredByRescan ? 2 : 3))
+        #expect(workspace.eligibleCount(reportCount: 10) == (coveredByRescan ? 0 : 1))
+    }
+
+    @Test func failureDoesNotLoopOrAdoptTheReportAndSampleModeNeverRefreshesTheWorker() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let scanner = try Scanner([inventory(age: 60)])
+        let routine = review(scanner)
+        let workspace = ReviewWorkspace(sample: CleanupPreview(), routine: routine, sampleLaunch: false)
+        await routine.loadSample()
+        let report = Date.now.addingTimeInterval(-30)
+        workspace.receiveReport(at: report)
+        try await awaitScan(routine)
+        #expect(routine.sampleUnavailable)
+        #expect(workspace.eligibleCount(reportCount: 9) == 0)
+        workspace.receiveReport(at: report)
+        workspace.receiveReport(at: report.addingTimeInterval(-1))
+        #expect(!routine.isBusy)
+        workspace.showSample(.ready)
+        workspace.receiveReport(at: .now)
+        #expect(!routine.isBusy)
+        #expect(await scanner.scans == 2)
+        #expect(await scanner.paths.isEmpty)
     }
 }
