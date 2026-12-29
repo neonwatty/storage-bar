@@ -1,3 +1,18 @@
+import { object } from "./config.js";
+
+export function check(condition: unknown): asserts condition {
+  if (!condition) throw new Error("Invalid status snapshot");
+}
+
+export function fields(value: unknown, names: string[]) {
+  const row = object(value);
+  check(
+    Object.keys(row).length === names.length &&
+      names.every((name) => Object.hasOwn(row, name)),
+  );
+  return row;
+}
+
 // JSON.parse silently overwrites duplicate keys. Compare the number of
 // key tokens in the input with the surviving properties before trusting it.
 export function parseJSON(source: string): unknown {

@@ -32,7 +32,7 @@ final class ReviewWorkspace {
             let runner = CacheRunner(
                 base: URL.applicationSupportDirectory.appending(path: "StorageBar/CacheBatches"),
                 scanner: ProjectScanner { try await worker.exchange($0) }, routine: true,
-                worktrees: WorkerPair.testingWorktrees)
+                worktrees: WorkerPair.testingWorktrees, containers: WorkerPair.testingContainers)
             routine = CleanupPreview(routine: runner)
         }
         #if STORAGEBAR_ENGINE_TEST

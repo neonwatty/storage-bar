@@ -40,9 +40,14 @@ actor ProjectScanner: CacheScanner {
     }
 
     private var review: (token: String, observation: UUID)?
+    private let containers: Bool
     private let exchange: @Sendable (Request) async throws -> Reply
 
-    init(exchange: @escaping @Sendable (Request) async throws -> Reply = ProjectPipe.exchange) {
+    init(
+        containers: Bool = WorkerPair.testingContainers,
+        exchange: @escaping @Sendable (Request) async throws -> Reply = ProjectPipe.exchange
+    ) {
+        self.containers = containers
         self.exchange = exchange
     }
 
@@ -53,7 +58,8 @@ actor ProjectScanner: CacheScanner {
         guard request.requestID == reply.requestID, reply.error != true, let data = reply.report,
             let token = reply.token, UUID(uuidString: token) != nil
         else { throw ReportReadError.unsupported }
-        let plan = try SamplePlan(cacheReport: data, now: ReviewClock.now, worktrees: WorkerPair.testingWorktrees)
+        let plan = try SamplePlan(
+            cacheReport: data, now: ReviewClock.now, worktrees: WorkerPair.testingWorktrees, containers: containers)
         review = (token, plan.report.observationID)
         return plan
     }
@@ -68,6 +74,18 @@ actor ProjectScanner: CacheScanner {
         guard request.requestID == reply.requestID, reply.error != true,
             reply.target?.utf8.elementsEqual(targets[index].utf8) == true
         else { throw ReportReadError.unsupported }
+        return outcome(for: reply)
+    }
+
+    private func outcome(for reply: Reply) -> CleanupOutcome.Status {
+        if containers {
+            switch reply.status {
+            case "removed": return .removed
+            // A stopped batch also holds siblings the worker never inspected.
+            case "held": return .held("Scan again to review this container")
+            default: return .unverified("Check the container on the original engine")
+            }
+        }
         switch reply.status {
         case "removed": return .removed
         case "alreadyRemoved": return .alreadyRemoved

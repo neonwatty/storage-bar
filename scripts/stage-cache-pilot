@@ -64,6 +64,7 @@ if [[ "${1:-}" != --candidate ]]; then
         cp Scanner/scripts/docker-fixtures/{bound,bound-removal,host,inspect,store}.mjs "$scanner/scripts/docker-fixtures/"
         cp Scanner/scripts/docker-fixtures/reader.mjs "$scanner/test/pilot-projects.mjs"
         cp "$engine_binding" "$scanner/test/binding.json"
+        plutil -insert StorageBarContainerTest -bool YES "$app/Contents/Info.plist"
     else
         cp Scanner/test/{cache-fixture,pilot-projects}.mjs "$scanner/test/"
     fi

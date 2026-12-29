@@ -4,12 +4,19 @@ import Foundation
 /// The CLI reads this projection. It contains no worker proofs or authority.
 /// Only CacheRunner publishes, while holding the receipt journal lock.
 struct CacheStatus: Encodable {
+    private static func resource(for item: CleanupItem) -> String? {
+        switch item.kind {
+        case .container, .worktree: item.kind.rawValue
+        default: nil
+        }
+    }
+
     private enum ReadyKeys: CodingKey { case resource, target, estimatedBytes, idleDays }
 
     private struct Ready: Encodable {
         let resource: String?
         let target: String
-        let estimatedBytes: Int64
+        let estimatedBytes: Int64?
         let idleDays: Int
 
         func encode(to encoder: Encoder) throws {
@@ -66,9 +73,10 @@ struct CacheStatus: Encodable {
         let detail: String?
 
         init(_ result: CleanupOutcome) throws {
-            resource = result.item.kind == .worktree ? "worktree" : nil
-            let prefix = resource == nil ? "generated-output:remove:" : "worktree:remove:"
-            guard result.id.hasPrefix(prefix) else { throw CocoaError(.fileReadCorruptFile) }
+            resource = CacheStatus.resource(for: result.item)
+            let prefix = (resource ?? "generated-output") + ":remove:"
+            guard result.id.hasPrefix(prefix), resource != "container" || result.item.containerID != nil
+            else { throw CocoaError(.fileReadCorruptFile) }
             target = String(result.id.dropFirst(prefix.count))
             detail = result.status.detail
             status =
@@ -111,18 +119,18 @@ struct CacheStatus: Encodable {
         let entries = Dictionary(grouping: plan.report.entries, by: \.id)
         let covered = plan.candidates.reduce(into: Set<String>()) { $0.formUnion($1.item.includes) }
         ready = try plan.candidates.filter { !covered.contains($0.item.id) }.map { candidate in
-            guard let bytes = entries[candidate.item.id]?.first?.estimatedBytes else {
-                throw CocoaError(.fileReadCorruptFile)
-            }
+            guard let entry = entries[candidate.item.id]?.first,
+                entry.estimatedBytes != nil || candidate.item.kind == .container
+            else { throw CocoaError(.fileReadCorruptFile) }
             return Ready(
-                resource: candidate.item.kind == .worktree ? "worktree" : nil,
-                target: candidate.target, estimatedBytes: bytes, idleDays: candidate.idleDays)
+                resource: Self.resource(for: candidate.item),
+                target: candidate.target, estimatedBytes: entry.estimatedBytes, idleDays: candidate.idleDays)
         }
         held = try plan.held.map { item in
             guard let path = entries[item.id]?.first?.target, let reason = item.status.detail else {
                 throw CocoaError(.fileReadCorruptFile)
             }
-            return Held(resource: item.item.kind == .worktree ? "worktree" : nil, target: path, reason: reason)
+            return Held(resource: Self.resource(for: item.item), target: path, reason: reason)
         }
     }
 
@@ -130,10 +138,11 @@ struct CacheStatus: Encodable {
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        let mixed =
-            ready.contains { $0.resource != nil } || held.contains { $0.resource != nil }
-            || receipts.contains { $0.results.contains { $0.resource != nil } }
-        try container.encode(mixed ? 2 : 1, forKey: .schemaVersion)
+        let resources =
+            ready.compactMap(\.resource) + held.compactMap(\.resource)
+            + receipts.flatMap { $0.results.compactMap(\.resource) }
+        let version = resources.contains("container") ? 3 : resources.isEmpty ? 1 : 2
+        try container.encode(version, forKey: .schemaVersion)
         try container.encode(observedAt, forKey: .observedAt)
         try container.encode(freeBytes, forKey: .freeBytes)
         try container.encode(ready, forKey: .ready)

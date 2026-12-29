@@ -6,19 +6,21 @@ actor CacheRunner: CleanupRunner {
     private let singleUse: Bool
     private let routine: Bool
     private let worktrees: Bool
+    private let containers: Bool
     private var reviewed: SamplePlan?
     private var reviewedHistory = Set<UUID>()
 
     init(
         base: URL = URL.applicationSupportDirectory.appending(path: "StorageBar/CacheProjects"),
         scanner: any CacheScanner, singleUse: Bool = false, routine: Bool = false,
-        worktrees: Bool = false
+        worktrees: Bool = false, containers: Bool = false
     ) {
         self.base = base
         self.scanner = scanner
         self.singleUse = singleUse
         self.routine = routine
         self.worktrees = routine && !singleUse && worktrees
+        self.containers = routine && !singleUse && containers && !worktrees
     }
 
     func scan() async throws -> FixtureRunner.Snapshot {
@@ -104,8 +106,8 @@ actor CacheRunner: CleanupRunner {
         }
         let unavailable = Set(
             plan.candidates.filter {
-                !PilotPermit.accepts(path: $0.target, batches: routine, worktrees: worktrees)
-                    || $0.item.gigabytes == nil
+                !PilotPermit.accepts(path: $0.target, batches: routine, worktrees: worktrees, containers: containers)
+                    || (!containers && $0.item.gigabytes == nil)
             }.map(\.item.id))
         var held = plan.held
         let choices = plan.candidates.filter { target in
@@ -126,6 +128,9 @@ actor CacheRunner: CleanupRunner {
     // A prior uncertain effect can involve a path absent in this scan.
     // Keep the enclosing checkout and any child of an uncertain checkout held.
     private static func overlaps(_ result: CleanupOutcome, _ target: SamplePlan.Target) -> Bool {
+        if result.item.kind == .container {
+            return result.item.containerID == nil || result.item.containerID == target.target
+        }
         guard let path = result.cachePath else { return true }
         return path == target.target || path.hasPrefix(target.target + "/") || target.target.hasPrefix(path + "/")
     }
@@ -133,7 +138,9 @@ actor CacheRunner: CleanupRunner {
     private func isReviewable(_ plan: SamplePlan) -> Bool {
         plan.report.complete && plan.report.isFresh(at: ReviewClock.now)
             && plan.candidates.allSatisfy {
-                ($0.item.kind == .cache || (worktrees && $0.item.kind == .worktree)) && $0.action == "remove"
+                guard $0.action == "remove" else { return false }
+                if containers { return $0.item.kind == .container && $0.item.containerID == $0.target }
+                return $0.item.kind == .cache || (worktrees && $0.item.kind == .worktree)
             }
     }
 

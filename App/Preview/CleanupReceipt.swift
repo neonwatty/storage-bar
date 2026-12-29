@@ -22,8 +22,10 @@ struct CleanupReceipt: View {
                     LabeledContent("Space freed", value: "\(gigabytes(max(0, after - before))) GB")
                     LabeledContent("Available after cleanup", value: "\(gigabytes(after)) GB")
                 case .observed(let before, let after):
-                    let estimate = receipt.results.compactMap(\.item.gigabytes).reduce(0, +)
-                    LabeledContent("Estimated size", value: CleanupItem.estimate(estimate))
+                    let sizes = receipt.results.compactMap(\.item.gigabytes)
+                    let estimate =
+                        sizes.count == receipt.results.count ? CleanupItem.estimate(sizes.reduce(0, +)) : "Unknown"
+                    LabeledContent("Estimated size", value: estimate)
                     measurement("Available before", before)
                     measurement("Available at verification", after)
                 }

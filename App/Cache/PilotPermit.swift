@@ -8,11 +8,12 @@ struct PilotPermit: Sendable {
     let directory: URL
     let registration: String
     let worktrees: Bool
+    let containers: Bool
 
     var batches: Bool { registration.hasPrefix("storagebar-cache-batches-v1 ") }
     private var pin: String { batches ? "cache-batches.pin" : "cache-pilot.pin" }
 
-    init(directory: URL, registration: String, worktrees: Bool = false) {
+    init(directory: URL, registration: String, worktrees: Bool = false, containers: Bool = false) {
         // Foundation shortens these two system paths. Pass their physical
         // spelling through to Node without resolving any user-owned links.
         let path = directory.path
@@ -23,6 +24,7 @@ struct PilotPermit: Sendable {
         }
         self.registration = registration
         self.worktrees = worktrees
+        self.containers = containers
     }
 
     private struct Request: Codable {
@@ -33,7 +35,7 @@ struct PilotPermit: Sendable {
         let targets: [String]?
         let index: Int?
 
-        func valid(batches: Bool, worktrees: Bool) -> Bool {
+        func valid(batches: Bool, worktrees: Bool, containers: Bool) -> Bool {
             guard UUID(uuidString: requestID) != nil else { return false }
             if operation == "scan" { return id == nil && token == nil && targets == nil && index == nil }
             guard operation == "perform", id != nil, let index,
@@ -41,11 +43,18 @@ struct PilotPermit: Sendable {
                 let targets, targets.indices.contains(index), batches || targets.count == 1
             else { return false }
             return Set(targets).count == targets.count
-                && targets.allSatisfy { PilotPermit.accepts(path: $0, batches: batches, worktrees: worktrees) }
+                && targets.allSatisfy {
+                    PilotPermit.accepts(path: $0, batches: batches, worktrees: worktrees, containers: containers)
+                }
         }
     }
 
-    static func accepts(path: String, batches: Bool = false, worktrees: Bool = false) -> Bool {
+    static func accepts(
+        path: String, batches: Bool = false, worktrees: Bool = false, containers: Bool = false
+    ) -> Bool {
+        if containers {
+            return batches && !worktrees && path.wholeMatch(of: /[a-f0-9]{64}/) != nil
+        }
         let cache = path.hasSuffix("/.next") || path.hasSuffix("/.next-local")
         let root =
             worktrees
@@ -67,7 +76,8 @@ struct PilotPermit: Sendable {
 
     func prepare(_ message: Data) throws -> Data {
         let request = try JSONDecoder().decode(Request.self, from: message)
-        guard request.valid(batches: batches, worktrees: worktrees) else { throw WorkerWire.Failure.incompatible }
+        guard request.valid(batches: batches, worktrees: worktrees, containers: containers)
+        else { throw WorkerWire.Failure.incompatible }
         // Re-encode once so the checked fields and the scanner's input cannot differ.
         let bytes = try JSONEncoder().encode(request)
         guard WorkerWire.accepts(bytes, version: WorkerWire.version) else { throw WorkerWire.Failure.incompatible }
