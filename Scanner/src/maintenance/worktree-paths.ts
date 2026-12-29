@@ -64,11 +64,20 @@ export function pendingWorktree(target: string, rootId?: string) {
     if (!canonicalDir(folder)) return true;
     // The marker follows the attempted checkout even if its contents move
     // or new children arrive. Never infer ownership from a stray entry.
-    const parked = folder === recovery;
-    if (parked && !unrelatedRecovery(root, recovery, target, rootId))
-      return true;
+    if (folder === recovery) {
+      if (!unrelatedRecovery(root, recovery, target, rootId)) return true;
+      // A valid marker for another checkout isolates its late writes. Still
+      // reject a contradictory checkout identity. Never follow a link.
+      for (const entry of readdirSync(recovery, { withFileTypes: true })) {
+        if (
+          entry.isDirectory() &&
+          identity(join(recovery, entry.name)) === rootId
+        )
+          return true;
+      }
+      continue;
+    }
     const names = readdirSync(folder);
-    if (!names.length && parked) continue;
     if (
       names.length !== 1 ||
       names[0] === basename(target) ||

@@ -198,7 +198,15 @@ exec /usr/bin/git "$@"
     const root = join(base, name);
     assert.deepEqual(fs.readdirSync(join(root, "recovery")), []);
     const stray = join(root, "recovery", "unexpected");
+    const loose = join(root, "recovery", "late.txt");
+    fs.writeFileSync(loose, "new data");
+    assert.equal(verify(second), "unverified");
+    assert.equal(verify(first), "verified");
     fs.mkdirSync(stray);
+    assert.equal(verify(second), "unverified");
+    assert.equal(verify(first), "verified");
+    assert.equal(fs.readFileSync(loose, "utf8"), "new data");
+    fs.unlinkSync(loose);
     assert.equal(verify(second), "unverified");
     assert.equal(verify(first), "verified");
     fs.writeFileSync(join(root, "slot"), "foreign");
