@@ -110,6 +110,8 @@ open -n "$app"
 3. Review the remaining path again. Approve it and check both original paths, tracked files, claims and receipts. Expect **Nothing to clean**. Quit this copy, reopen the same app and confirm History still contains both entries. The worker creates new test projects on launch. Neither prior approval should run again.
 4. In a new rehearsal edit only the generated test file in the second folder after review. Approve just that folder. Expect a hold, the edited bytes intact and the other cache untouched. Use the automated cancellation, disconnected worker and daily refresh tests for deterministic timing. A passive refresh must never replace a skipped or changed path with a selected one.
 
+For [agent status and receipt parity](scanner.md#read-routine-status), pass the physical path to this test app’s private snapshot. Read **status** before the first click and after each completed rescan. Expect two, one and zero Ready items. Look up both UUIDs with **receipt**. Compare exact paths and outcomes with History. File contents and modification times must stay unchanged across the reads.
+
 ## Dependency rehearsal
 
 Use `scripts/stage-cache-pilot --dependency-test` in place of `--batch-test` above. Only this rehearsal prepares local npm inputs at staging time. The worker consumes the embedded files without npm access. Confirm **Test Projects**. Check both paths against the temporary plan. Before clicking, copy the disposable dependency folder, Next.js output, source, manifest, archive and lockfile to a private directory outside the checkout. Compare the copies byte for byte.

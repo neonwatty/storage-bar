@@ -29,6 +29,16 @@
 
 The [everyday rehearsal](testing.md#everyday-cache-rehearsal) covers two independent approvals, History, changed targets and agent reads. The [dependency rehearsal](testing.md#dependency-rehearsal) covers a verified offline npm installation. Ordinary registry installs remain held. The installed app and morning job still run report-only. An agent can read the [routine snapshot](scanner.md#read-routine-status) without starting a scan or gaining approval.
 
+| Run 2 receipt | Reviewed PR | Integrated local checks |
+| --- | --- | --- |
+| 5D · Separate approvals | [#11](https://github.com/neonwatty/storage-bar/pull/11) | 96 scanner and 92 Swift tests |
+| 5E · Everyday Review | [#14](https://github.com/neonwatty/storage-bar/pull/14) | 101 scanner and 106 Swift tests |
+| 5F · Dependency proof | [#15](https://github.com/neonwatty/storage-bar/pull/15) | 130 scanner and 106 Swift tests |
+| 5F · Dependency selection | [#16](https://github.com/neonwatty/storage-bar/pull/16) | 134 scanner and 108 Swift tests |
+| 5G · Read-only status | [#17](https://github.com/neonwatty/storage-bar/pull/17) | 142 scanner and 112 Swift tests |
+
+The phase notes below distinguish isolated implementation tests from the integrated checks above. Each PR records independent review and the required macOS result on its published revision. The early [Bonsai comparison](https://github.com/neonwatty/storage-bar/pull/12) and [image replays](https://github.com/neonwatty/storage-bar/pull/13) leave migration and image eligibility open.
+
 **Live gate** Complete the [isolated rehearsal and rollback](#5c3--pilot-one-real-cache) before any approved installation or preview. Keep exact real targets separate. A missing candidate or unverified attempt cannot turn into an automatic retry.
 
 **Next engineering scope** Start with the linked-worktree proof in [Phase 6](#phase-6--add-linked-worktree-cleanup). Verify the Docker image observation chain before trusting a carried start date. Keep the migration at [source comparison](#b0--check-the-migration-inputs) until the supported phone builds and rollback owners are confirmed.
@@ -457,7 +467,7 @@ Prove one real cache removal, then turn the rehearsal into an everyday workflow.
 - [x] **Verify** Compare app and CLI for the same fresh, stale and incomplete reports, missing journal and interrupted batch. Run `make check`. Verify no write to reports, approvals, policy, scheduled jobs or targets.
 - **Receipt** [Read-only CLI](scanner.md#read-routine-status) at `d3af046` passed combined `make check` with 142 scanner and 112 Swift tests, strict lint, Release and Periphery. The signed two-batch rehearsal and CLI agreed on two, one and zero Ready items. Each UUID returned the same target and outcome as History. Reads left snapshot and receipt bytes and modification times unchanged.
 - **Failure checks** In the combined Release rehearsal, losing the disposable registration before dispatch produced no claim. The app showed one unverified result and one item not run. The CLI returned unavailable with no Ready list, and the receipt still matched. Restoring the test registration allowed a new manual scan on fresh projects with no retry. Tests cover stale, missing, incomplete and malformed data, journal recovery and held paths with line breaks. Unverified attempts can never appear as Ready in a valid snapshot.
-- **Scope** Cache and dependency reviews only. The installed pilot and scheduled job do not write this snapshot. Agent proposals and approved execution remain in Phase 12.
+- **Scope** Cache and dependency reviews only. The installed report scanner and scheduled job do not write this snapshot. Agent proposals and approved execution remain in Phase 12.
 
 ## Milestone C — Expand deterministic cleanup
 

@@ -97,7 +97,7 @@ The app checks for new journal entries under the lock before starting a batch. A
 
 ## Read routine status
 
-The routine app publishes the latest cache and dependency review as private JSON under its sandbox’s `StorageBar/CacheBatches` folder. The read-only interface is available in the built scanner from this checkout. The installed pilot and scheduled job do not publish this snapshot.
+The routine app publishes the latest cache and dependency review as private JSON under its sandbox’s `StorageBar/CacheBatches` folder. The read-only interface is available in the built scanner from this checkout. The installed report scanner and scheduled job do not publish this snapshot.
 
 ```sh
 node Scanner/dist/maintenance/cli.js status
