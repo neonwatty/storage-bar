@@ -1,6 +1,11 @@
 import SwiftUI
 
 struct ScheduleStatus: View {
+    private enum Row: Hashable {
+        case next(Date?)
+        case last(Date?)
+    }
+
     let reading: ScheduleReading
 
     var body: some View {
@@ -12,6 +17,7 @@ struct ScheduleStatus: View {
             }
         }
         .environment(\.timeZone, DailySchedule.calendar.timeZone)
+        .id(Row.next(reading.next))
         LabeledContent("Last success") {
             if let date = reading.lastSuccess {
                 Text(date, format: .dateTime.year().month().day().hour().minute())
@@ -20,6 +26,7 @@ struct ScheduleStatus: View {
             }
         }
         .environment(\.timeZone, DailySchedule.calendar.timeZone)
+        .id(Row.last(reading.lastSuccess))
         Text(status)
             .foregroundStyle(.secondary)
     }
