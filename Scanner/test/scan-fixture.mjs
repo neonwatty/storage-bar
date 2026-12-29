@@ -69,18 +69,22 @@ export function scanFixture(t, { includeContainer = false } = {}) {
   };
   return {
     base,
-    inventoryEnv: {
-      HOME: base,
-      PATH: base,
-      FIXTURE_TAG: "direct",
-      FIXTURE_TIMELINE: timeline,
-      STORAGEBAR_SCAN_LOCK_DIRECTORY: join(base, "locks"),
-    },
+    inventoryEnv: inventoryEnv(base, timeline),
     reports,
     start,
     advanceClock: () => appendFileSync(clockChanged, ""),
     events: () =>
       readFileSync(timeline, "utf8").trim().split("\n").filter(Boolean),
+  };
+}
+
+function inventoryEnv(base, timeline) {
+  return {
+    HOME: base,
+    PATH: base,
+    FIXTURE_TAG: "direct",
+    FIXTURE_TIMELINE: timeline,
+    STORAGEBAR_SCAN_LOCK_DIRECTORY: join(base, "locks"),
   };
 }
 
