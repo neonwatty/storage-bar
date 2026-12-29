@@ -63,31 +63,45 @@ function inventory(now, previous, options = {}) {
 function scan(now, previous, options) {
   const result = inventory(now, previous, options);
   assert.deepEqual(result.issues, []);
-  const plan = {
-    ...result,
-    observedAt: iso(now),
-    mode: "plan",
-    schemaVersion: 2,
-  };
-  return historyFromPlan(JSON.parse(JSON.stringify(plan)));
+  return result.dockerHistory;
 }
 
 function daily(days) {
-  let prior;
+  const records = [];
   for (let day = 0; day <= days; day++) {
-    prior = scan(start + day * dayMs, prior);
+    const dockerHistory = scan(start + day * dayMs, records);
+    const plan = {
+      dockerHistory,
+      observedAt: dockerHistory.observedAt,
+      mode: "plan",
+      schemaVersion: 2,
+    };
+    records.unshift(historyFromPlan(JSON.parse(JSON.stringify(plan))));
   }
-  return prior;
+  return records;
 }
 
-function selection(dockerHistory) {
-  return imageSelections({ dockerHistory }, dockerHistory.observedAt);
+function selection(dockerHistory, records) {
+  return imageSelections(
+    {
+      mode: "plan",
+      schemaVersion: 2,
+      issues: [],
+      entries: [],
+      disk: { freeBytes: 1 },
+      activity: { available: true },
+      dockerHistory,
+      observedAt: dockerHistory.observedAt,
+    },
+    dockerHistory.observedAt,
+    records,
+  );
 }
 
 test("review uses elapsed time for each distinct image at the 30-day boundary", () => {
   const prior = daily(29);
   for (const offset of [-1, 0, 1]) {
-    const { selected, held } = selection(scan(boundary + offset, prior));
+    const { selected, held } = selection(scan(boundary + offset, prior), prior);
     assert.deepEqual(
       selected.map((item) => item.target),
       offset < 0 ? [] : [image, other],
@@ -106,23 +120,25 @@ test("review uses elapsed time for each distinct image at the 30-day boundary", 
 test("a stopped container restarts only its own image clock after detachment", () => {
   const prior = daily(29);
   const referenced = scan(boundary, prior, { stopped: true });
-  assert.equal(selection(referenced).held.referenced, 1);
-  const detached = scan(boundary + dayMs, referenced);
+  assert.equal(selection(referenced, prior).held.referenced, 1);
+  prior.unshift(referenced);
+  const detached = scan(boundary + dayMs, prior);
   const row = detached.objects.find((entry) => entry.id === image);
   assert.equal(row.firstSeen, iso(start));
   assert.equal(row.lastUsed, iso(boundary));
   assert.equal(row.since, iso(boundary + dayMs));
   assert.deepEqual(
-    selection(detached).selected.map((item) => item.target),
+    selection(detached, prior).selected.map((item) => item.target),
     [other],
   );
 });
 
 test("a missing image loses its previous interval even on the same engine", () => {
-  const missing = scan(boundary, daily(29), { ids: [other] });
-  const restored = scan(boundary + dayMs, missing);
+  const prior = daily(29);
+  prior.unshift(scan(boundary, prior, { ids: [other] }));
+  const restored = scan(boundary + dayMs, prior);
   assert.deepEqual(
-    selection(restored).selected.map((item) => item.target),
+    selection(restored, prior).selected.map((item) => item.target),
     [other],
   );
   const row = restored.objects.find((entry) => entry.id === image);
@@ -133,16 +149,22 @@ test("a missing image loses its previous interval even on the same engine", () =
 test("non-advancing time, a gap over 36 hours or an unknown engine break continuity", () => {
   const prior = daily(30);
   const interval = 36 * 3_600_000;
-  assert.equal(selection(scan(boundary + interval, prior)).selected.length, 2);
+  assert.equal(
+    selection(scan(boundary + interval, prior), prior).selected.length,
+    2,
+  );
   for (const current of [
     scan(boundary + 1),
     scan(boundary, prior),
     scan(boundary - 1, prior),
     scan(boundary + interval + 1, prior),
     scan(boundary + 1, prior, { engine: "replacement-engine" }),
-    scan(boundary + 1, { ...prior, engineId: undefined }),
+    scan(boundary + 1, { ...prior[0], engineId: undefined }),
   ]) {
-    assert.deepEqual(selection(current).selected, []);
+    assert.equal(
+      current.objects.some((row) => row.review),
+      false,
+    );
     for (const row of current.objects)
       assert.equal(row.since, current.observedAt);
   }

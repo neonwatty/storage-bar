@@ -6,7 +6,7 @@ import type { CacheStatus } from "./cache-selection.js";
 import { absent, pendingCache } from "./cache-staging.js";
 import { prepareCacheBatch } from "./cleanup.js";
 import { type ConfigMode, loadConfig, object } from "./config.js";
-import { manualHistory } from "./history.js";
+import { manualHistory } from "./history-archive.js";
 import { identity } from "./identity.js";
 import type { Entry } from "./model.js";
 import { report } from "./report.js";

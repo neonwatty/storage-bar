@@ -1,8 +1,6 @@
 import { type Command } from "./system.js";
-import { dayMs } from "./model.js";
+import { dayMs, type Entry } from "./model.js";
 import { object } from "./config.js";
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 
 interface Sample {
   id: string;
@@ -12,52 +10,22 @@ interface Sample {
   since: string;
   lastUsed: string | null;
   review: boolean;
+  image?: string;
 }
 export interface DockerHistory {
   observedAt: string;
   objects: Sample[];
-  engineId?: string;
-}
-export function previousHistory(file: string): DockerHistory | undefined {
-  return historyFromPlan(JSON.parse(readFileSync(file, "utf8")));
+  engineId: string;
 }
 
-export function manualHistory(previous?: string): DockerHistory | undefined {
-  const folder = process.env.STORAGEBAR_SCAN_REPORT_DIRECTORY;
-  if (folder === undefined)
-    return previous ? previousHistory(previous) : undefined;
-  try {
-    const latest = readdirSync(folder, { withFileTypes: true })
-      .filter((file) => /^\d{4}-\d{2}-\d{2}\.json$/.test(file.name))
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .at(-1);
-    if (!latest?.isFile()) return undefined;
-    const archive = object(
-      JSON.parse(readFileSync(join(folder, latest.name), "utf8")),
-    );
-    if (
-      archive.schemaVersion !== 2 ||
-      !validObservationTime(archive.observedAt) ||
-      !Array.isArray(archive.entries) ||
-      !archive.entries.every(validReportEntry) ||
-      !Array.isArray(archive.issues) ||
-      archive.issues.length ||
-      object(archive.activity).available !== true
-    )
-      return undefined;
-    const bytes = object(archive.disk).freeBytes;
-    return typeof bytes === "number" &&
-      Number.isSafeInteger(bytes) &&
-      bytes >= 0
-      ? historyFromPlan(archive)
-      : undefined;
-  } catch {
-    // A manual report can still start a new history observation.
-    return undefined;
-  }
-}
+// Newest first. A standalone plan provides exactly one observation.
+export type HistorySource = Iterable<DockerHistory> | DockerHistory;
+const imageId = /^sha256:[a-f0-9]{64}$/;
+const minimumDays = 30;
+export const shortHistory = `Less than ${minimumDays} days continuously unreferenced`;
+const maxGap = 36 * 3_600_000;
 
-export function validObservationTime(value: unknown): boolean {
+export function validObservationTime(value: unknown): value is string {
   if (
     typeof value !== "string" ||
     !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)
@@ -70,34 +38,141 @@ export function validObservationTime(value: unknown): boolean {
   );
 }
 
-function validReportEntry(input: unknown): boolean {
-  const entry = object(input);
-  return (
-    [entry.resource, entry.action, entry.decision, entry.target].every(
-      (field) => typeof field === "string",
-    ) &&
-    Array.isArray(entry.reasons) &&
-    entry.reasons.every((reason) => typeof reason === "string") &&
-    (entry.project == null || typeof entry.project === "string") &&
-    (entry.estimatedBytes == null || Number.isSafeInteger(entry.estimatedBytes))
-  );
+function sample(
+  stamp: string,
+  kind: Sample["kind"],
+  id: string,
+  state: string,
+  lastUsed: string | null,
+): Sample {
+  return {
+    kind,
+    id,
+    state,
+    firstSeen: stamp,
+    since: stamp,
+    lastUsed,
+    review: false,
+  };
+}
+
+// Discard derived timestamps and decisions at the archive boundary. Only
+// object identity, observed state and the report's own instant are evidence.
+function readSample(input: unknown, stamp: string): Sample {
+  const { kind, id, state, image, lastUsed } = object(input);
+  if (typeof id === "string" && typeof state === "string") {
+    if (
+      kind === "image" &&
+      imageId.test(id) &&
+      (state === "referenced" || state === "unreferenced")
+    )
+      return sample(
+        stamp,
+        kind,
+        id,
+        state,
+        state === "referenced" ? stamp : null,
+      );
+    if (
+      kind === "container" &&
+      /^[0-9a-f]{64}$/.test(id) &&
+      state &&
+      (image === undefined ||
+        (typeof image === "string" && imageId.test(image)))
+    ) {
+      const used = validObservationTime(lastUsed) ? lastUsed : null;
+      const record = sample(stamp, kind, id, state, used);
+      if (image !== undefined) record.image = image;
+      return record;
+    }
+  }
+  throw new Error("Invalid Docker history object");
 }
 
 export function historyFromPlan(input: unknown): DockerHistory | undefined {
   const report = object(input);
   if (report.mode !== "plan" || !report.dockerHistory) return;
   if (Array.isArray(report.issues) && report.issues.length) return;
-  const data = object(report.dockerHistory);
+  const { objects, observedAt, engineId } = object(report.dockerHistory);
   if (
-    !Array.isArray(data.objects) ||
-    data.observedAt !== report.observedAt ||
-    typeof data.observedAt !== "string"
+    !Array.isArray(objects) ||
+    observedAt !== report.observedAt ||
+    !validObservationTime(observedAt) ||
+    typeof engineId !== "string" ||
+    !/^[a-zA-Z0-9:_-]{8,128}$/.test(engineId)
   )
     throw new Error("Invalid Docker history");
+  const rows = objects.map((row) => readSample(row, observedAt));
+  const states = new Map(rows.map((row) => [row.id, row.state]));
+  if (
+    states.size !== rows.length ||
+    rows.some((row) => row.image && states.get(row.image) !== "referenced")
+  )
+    throw new Error("Ambiguous Docker references");
+  return { observedAt, engineId, objects: rows };
+}
+
+// Walk back only through consecutive, independent observations. Once a row
+// disappears it cannot borrow an older interval if the same ID reappears.
+export function replay(current: DockerHistory, previous: HistorySource = []) {
+  const live = new Map(current.objects.map((row) => [row.id, row]));
+  for (const row of live.values()) {
+    row.firstSeen = current.observedAt;
+    row.since = current.observedAt;
+  }
+  const now = Date.parse(current.observedAt);
+  let next = now;
+  const source = Symbol.iterator in previous ? previous : [previous];
+  for (const record of source) {
+    const stamp = record.observedAt;
+    const when = Date.parse(stamp);
+    if (
+      record.engineId !== current.engineId ||
+      !validObservationTime(stamp) ||
+      next <= when ||
+      next - when > maxGap
+    )
+      break;
+    const older = new Map(record.objects.map((row) => [row.id, row]));
+    if (older.size !== record.objects.length) break;
+    for (const [id, row] of live) {
+      const prior = older.get(id);
+      if (!prior || prior.kind !== row.kind) {
+        live.delete(id);
+        continue;
+      }
+      row.firstSeen = stamp;
+      if (row.state === prior.state && Date.parse(row.since) === next)
+        row.since = stamp;
+      if (row.kind === "image" && prior.state === "referenced")
+        row.lastUsed ??= stamp;
+    }
+    if (!live.size) break;
+    next = when;
+  }
+  for (const row of current.objects)
+    row.review =
+      row.kind === "image" &&
+      row.state === "unreferenced" &&
+      now - Date.parse(row.since) >= minimumDays * dayMs;
+  return current;
+}
+
+export function imageEntry({ id, state, since, review }: Sample): Entry {
   return {
-    observedAt: data.observedAt,
-    objects: data.objects as Sample[],
-    ...(typeof data.engineId === "string" ? { engineId: data.engineId } : {}),
+    resource: "image",
+    target: id,
+    action: "review",
+    decision: review ? "candidate" : "hold",
+    reasons: [
+      state === "referenced"
+        ? "Referenced by a container"
+        : review
+          ? `Observed unreferenced since ${since}`
+          : `Observed unreferenced since ${since}, fewer than ${minimumDays} days`,
+    ],
+    lastActivityAt: null,
+    estimatedBytes: null,
   };
 }
 
@@ -113,10 +188,7 @@ export function images(run: Command): string[] {
     "{{.ID}}",
   ]);
   const ids = new Set(result.output.split(/\s+/).filter(Boolean));
-  if (
-    result.status !== 0 ||
-    [...ids].some((id) => !/^sha256:[a-f0-9]{64}$/.test(id))
-  )
+  if (result.status !== 0 || [...ids].some((id) => !imageId.test(id)))
     throw new Error("Image inventory unavailable");
   return [...ids];
 }
@@ -127,72 +199,31 @@ interface Observation {
   image: string;
   stoppedAt: number | null;
 }
-function observer(now: number, previous?: DockerHistory) {
-  const stamp = new Date(now).toISOString();
-  const last = Date.parse(previous?.observedAt ?? "");
-  const continuous = now > last && now - last <= 36 * 3600_000;
-  const old = new Map(
-    continuous ? previous?.objects.map((x) => [x.kind + x.id, x]) : [],
-  );
-  function observe(
-    kind: Sample["kind"],
-    id: string,
-    state: string,
-    used: number | null,
-  ): Sample {
-    const prior = old.get(kind + id);
-    const since =
-      prior?.state === state && Date.parse(prior.since) <= last
-        ? prior.since
-        : stamp;
-    return {
-      kind,
-      id,
-      state,
-      firstSeen: prior?.firstSeen ?? stamp,
-      since,
-      lastUsed:
-        used === null
-          ? (prior?.lastUsed ?? null)
-          : new Date(used).toISOString(),
-      review:
-        kind === "image" &&
-        state === "unreferenced" &&
-        now - Date.parse(since) >= 30 * dayMs,
-    };
-  }
-  return observe;
-}
+
 export function history(
   now: number,
   containers: Observation[],
   ids: string[],
-  previous?: DockerHistory,
+  engineId: string,
+  previous?: HistorySource,
 ): DockerHistory {
-  const observe = observer(now, previous);
   const stamp = new Date(now).toISOString();
   const refs = new Set(containers.map((c) => c.image));
   if ([...refs].some((id) => !ids.includes(id)))
     throw new Error("Missing referenced image");
-  return {
-    observedAt: stamp,
-    objects: [
-      ...containers.map((c) =>
-        observe(
-          "container",
-          c.id,
-          c.status,
-          c.status === "running" ? now : c.stoppedAt,
-        ),
-      ),
-      ...ids.map((id) =>
-        observe(
-          "image",
-          id,
-          refs.has(id) ? "referenced" : "unreferenced",
-          refs.has(id) ? now : null,
-        ),
-      ),
-    ],
-  };
+  const objects = [
+    ...containers.map((c) => {
+      const used = c.status === "running" ? now : c.stoppedAt;
+      const last = used === null ? null : new Date(used).toISOString();
+      return {
+        ...sample(stamp, "container", c.id, c.status, last),
+        image: c.image,
+      };
+    }),
+    ...ids.map((id) => {
+      const state = refs.has(id) ? "referenced" : "unreferenced";
+      return sample(stamp, "image", id, state, refs.has(id) ? stamp : null);
+    }),
+  ];
+  return replay({ observedAt: stamp, engineId, objects }, previous);
 }

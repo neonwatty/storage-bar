@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { object } from "./config.js";
 import { dayMs } from "./model.js";
 import { beneath } from "./system.js";
+import { reviewHistory } from "./history-archive.js";
 import { imageSelections, readReviewPlan } from "./review-plan.js";
 
 const buckets = ["cache", "worktree", "container", "image"] as const;
@@ -13,7 +14,7 @@ type RecordFields = Record<string, unknown>;
 export interface Selection {
   bucket: Bucket;
   target: string;
-  action: "remove" | "stop";
+  action: "remove" | "stop" | "review";
   reason: string;
   estimatedBytes: number | null;
   project?: string;
@@ -111,10 +112,19 @@ function containerSelection(row: RecordFields): Selection {
   };
 }
 
-function selections(input: unknown, bucket: Bucket) {
+function selections(input: unknown, bucket: Bucket, archiveFile?: string) {
   const { data, observedAt, entries, policy, engine } = readReviewPlan(input);
   if (bucket === "image")
-    return { observedAt, policy, engine, ...imageSelections(data, observedAt) };
+    return {
+      observedAt,
+      policy,
+      engine,
+      ...imageSelections(
+        data,
+        observedAt,
+        archiveFile ? reviewHistory(archiveFile, observedAt) : undefined,
+      ),
+    };
   const resource = bucket === "cache" ? "generated-output" : bucket;
   const rows = entries.filter((row) => row.resource === resource);
   const selected = rows
@@ -151,14 +161,14 @@ function argv(row: Selection): string[] | undefined {
         row.target,
       ];
     case "image":
-      return ["docker", "--context", "orbstack", "image", "rm", row.target];
+      return;
   }
 }
 
 type Selected = ReturnType<typeof selections>;
 
 function fromFile(file: string, bucket: Bucket) {
-  return selections(readSnapshot(file), bucket);
+  return selections(readSnapshot(file), bucket, file);
 }
 
 export function readSnapshot(file: string): unknown {
@@ -223,6 +233,7 @@ export function recheck(
 ) {
   if (bucket === "cache")
     throw new Error("The cache apply command performs its own recheck");
+  if (bucket === "image") throw new Error("Images are review-only");
   const earlier = selections(original, bucket);
   requireRecent(earlier.observedAt, now);
   const expected = reviewTargets(earlier, target)[0]!;
@@ -264,8 +275,9 @@ export function verificationScope(
   snapshot: unknown,
   bucket: Bucket,
   target?: string,
+  archiveFile?: string,
 ): { targets: ReviewTarget[]; engine: string | undefined } {
-  const report = selections(snapshot, bucket);
+  const report = selections(snapshot, bucket, archiveFile);
   const selected = reviewTargets(report, target);
   if (!selected.length) throw new Error("No targets to verify");
   return { targets: selected, engine: report.engine };

@@ -9,14 +9,12 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { defaultConfigPath, loadConfig } from "./config.js";
-import { previousHistory } from "./history.js";
+import { previousHistory, date, timezone } from "./history-archive.js";
 import { report } from "./report.js";
 import type { Command } from "./system.js";
 import { dayMs } from "./model.js";
 import { runScan, ScanFailure } from "./scan-run.js";
 
-const timezone = "America/Phoenix";
-const date = new Intl.DateTimeFormat("sv-SE", { timeZone: timezone });
 export function daily(
   dir: string,
   configFile: string,

@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { defaultConfigPath, loadConfig } from "./config.js";
 import { report } from "./report.js";
 import { command } from "./system.js";
-import { historyFromPlan, manualHistory } from "./history.js";
+import { manualHistory } from "./history-archive.js";
 import type { Entry } from "./model.js";
 import {
   parseBucket,
@@ -21,7 +21,7 @@ const help = [
   "       storage-maintenance receipt --id <uuid> [--snapshot <file>]",
   "       storage-maintenance apply --report <file> [--target <cache-path>] [--config <file>]",
   "       storage-maintenance review --report <file> --bucket <cache|worktree|container|image>",
-  "       storage-maintenance recheck --report <file> --bucket <worktree|container|image> --target <id-or-path> [--config <file>]",
+  "       storage-maintenance recheck --report <file> --bucket <worktree|container> --target <id-or-path> [--config <file>]",
   "       storage-maintenance verify --report <file> --bucket <cache|worktree|container|image> [--target <id-or-path>] [--config <file>]",
 ].join("\n");
 function bytes(size: number): string {
@@ -53,9 +53,6 @@ function print(result: ReturnType<typeof report>): void {
       `OrbStack ${row.type}: ${row.size} used, ${row.reclaimable} reclaimable`,
     );
   }
-  for (const item of result.dockerHistory?.objects ?? [])
-    if (item.review)
-      console.log("Review unreferenced image", item.id, "since", item.since);
   for (const issue of result.issues) console.log(`Unavailable: ${issue}`);
   const count = result.entries.filter(
     (entry) => entry.decision === "candidate",
@@ -164,6 +161,8 @@ function inspectOperation(
     console.log(JSON.stringify(review(file, bucket, Date.now())));
     return 0;
   }
+  if (operation === "recheck" && bucket === "image")
+    throw new Error("Images are review-only");
   const config = loadConfig(values.config ?? defaultConfigPath);
   const now = Date.now();
   const snapshot = readSnapshot(file);
@@ -172,6 +171,7 @@ function inspectOperation(
       snapshot,
       bucket,
       values.target,
+      file,
     );
     const outcome = verify(targets, config, command, now, engine);
     console.log(JSON.stringify(outcome));
@@ -181,7 +181,7 @@ function inspectOperation(
   verificationScope(snapshot, bucket, values.target);
   const only =
     bucket === "worktree" ? new Set([values.target]) : new Set<string>();
-  const current = report(config, command, now, historyFromPlan(snapshot), only);
+  const current = report(config, command, now, undefined, only);
   console.log(
     JSON.stringify(
       recheck(snapshot, current, bucket, values.target, Date.now()),
