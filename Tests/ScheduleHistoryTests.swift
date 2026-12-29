@@ -44,6 +44,19 @@ struct ScheduleHistoryTests {
         #expect(read(601).lastSuccess == due.addingTimeInterval(-86_400))
     }
 
+    @Test func laterTriggerDoesNotClaimAnEarlierDailyReportAsItsOwn() throws {
+        try files.createDirectory(atPath: job.root + "/reports", withIntermediateDirectories: true)
+        defer { try? files.removeItem(atPath: job.root) }
+        let earlier = try Date("2026-12-31T16:30:00Z", strategy: .iso8601)
+        try publish(day: "2026-12-31", observed: "2026-12-31T16:30:00.000Z")
+        let schedule = try DailySchedule(time: DailyScanTime(hour: 10, minute: 30), enabled: true)
+        let reading = FixtureHistory(job: job).read(
+            schedule: schedule, enabledAt: earlier.addingTimeInterval(60), failed: false,
+            now: earlier.addingTimeInterval(4000))
+        #expect(reading.lastSuccess == earlier)
+        #expect(reading.outcome == .alreadyPublished)
+    }
+
     @Test func phoenixMidnightAcceptsAQueuedPublicationButRejectsFutureAndLinkedFiles() throws {
         try files.createDirectory(atPath: job.root + "/reports", withIntermediateDirectories: true)
         defer { try? files.removeItem(atPath: job.root) }

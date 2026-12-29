@@ -81,7 +81,11 @@ struct FixtureHistory {
 
     private static func result(due: Date, published: Date?, now: Date) -> ScheduleReading.Outcome {
         let grace: TimeInterval = 300
-        if let published { return published.timeIntervalSince(due) > grace ? .late : .complete }
+        if let published {
+            // The publisher keeps one archive per day, even if the trigger moves later.
+            if published < due { return .alreadyPublished }
+            return published.timeIntervalSince(due) > grace ? .late : .complete
+        }
         return now.timeIntervalSince(due) > grace ? .missed : .pending
     }
 

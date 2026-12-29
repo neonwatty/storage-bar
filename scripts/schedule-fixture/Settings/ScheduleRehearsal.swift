@@ -21,7 +21,7 @@ struct ScheduleRehearsal: App {
             }
             .formStyle(.grouped)
         }
-        .defaultSize(width: 480, height: 450)
+        .defaultSize(width: 480, height: 540)
         .defaultLaunchBehavior(.presented)
     }
 }

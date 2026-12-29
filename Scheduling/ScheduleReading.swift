@@ -7,7 +7,7 @@ struct ScheduleEdit: Sendable {
 
 struct ScheduleReading: Equatable, Sendable {
     enum Outcome: Equatable, Sendable {
-        case disabled, waiting, pending, missed, late, complete, failed, incomplete, unavailable
+        case disabled, waiting, pending, missed, late, alreadyPublished, complete, failed, incomplete, unavailable
     }
 
     let schedule: DailySchedule

@@ -31,6 +31,7 @@ struct ScheduleStatus: View {
         case .pending: "The scan is due. Waiting for its report."
         case .missed: "Missed scan. The scheduled report hasn’t arrived. Check again after wake."
         case .late: "The daily report arrived late."
+        case .alreadyPublished: "A report for this day was already saved before the scheduled time."
         case .complete: "The daily report is complete."
         case .failed: "The last scheduled scan failed."
         case .incomplete: "The latest daily report is incomplete or unreadable."
