@@ -42,6 +42,23 @@ actor CacheRunner: CleanupRunner {
         return FixtureRunner.Snapshot(plan: reviewed, space: space, history: history)
     }
 
+    func policySnapshot() async -> PolicySnapshot? {
+        await (scanner as? any PolicyScanner)?.settings
+    }
+
+    func savePolicy(_ update: PilotPermit.PolicyEdit) async throws -> PolicySnapshot {
+        guard routine, !singleUse, !worktrees, !containers, let scanner = scanner as? any PolicyScanner
+        else { throw WorkerWire.Failure.incompatible }
+        let journal = try ReceiptJournal<CacheBatch>(base: base)
+        defer { withExtendedLifetime(journal) {} }
+        // Retire the local review and its CLI projection before dispatch. A
+        // lost save reply cannot revive them, even if the old rules return.
+        reviewed = nil
+        let history = try recover(journal)
+        try CacheStatus(history: history).publish(at: base)
+        return try await scanner.save(update)
+    }
+
     func execute(
         _ approval: SampleApproval, current: SampleApproval, consumed: @Sendable () async -> Void,
         progress: @Sendable (Int) async -> SampleRules?

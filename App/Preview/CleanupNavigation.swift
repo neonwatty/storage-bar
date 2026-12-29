@@ -17,7 +17,8 @@ extension CleanupPreview {
     }
 
     var usesProjects: Bool { runner is CacheRunner }
-    var isBusy: Bool { activity != nil }
+    var hasSettings: Bool { !usesProjects || policy != nil }
+    var isBusy: Bool { activity != nil || policy?.saving == true }
 
     var title: String {
         if isRoutine && ReviewClock.imageClock != nil { return "Docker Test" }

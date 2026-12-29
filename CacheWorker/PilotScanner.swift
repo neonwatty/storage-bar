@@ -52,7 +52,7 @@ enum PilotScanner {
         let guards = [];
         if (mode === 'fixture') {
             const { prepareProjects } = await import(new URL('../../test/pilot-projects.mjs', module));
-            guards = prepareProjects();
+            guards = await prepareProjects(directory);
         } else if (mode !== 'installed' || !process.env.HOME) {
             process.exit(1);
         }

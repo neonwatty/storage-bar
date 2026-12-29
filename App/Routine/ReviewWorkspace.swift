@@ -17,7 +17,7 @@ final class ReviewWorkspace {
         self.sample = sample
         self.sampleLaunch = sampleLaunch
         self.routine = sampleLaunch ? nil : routine
-        allowsDailyReports = !sampleLaunch && !isolated
+        allowsDailyReports = !sampleLaunch && !isolated && routine?.policy == nil
         if !sampleLaunch && routine != nil {
             source = .routine
         } else {
@@ -34,7 +34,7 @@ final class ReviewWorkspace {
                 scanner: ProjectScanner.paired(worker), routine: true,
                 worktrees: WorkerPair.testingWorktrees, containers: WorkerPair.testingContainers,
                 images: ReviewClock.imageClock != nil)
-            routine = CleanupPreview(routine: runner)
+            routine = CleanupPreview(routine: runner, policyEnabled: WorkerPair.testingPolicy)
         }
         #if STORAGEBAR_ENGINE_TEST
             return ReviewWorkspace(sample: sample, routine: routine, sampleLaunch: sampleLaunch, isolated: true)

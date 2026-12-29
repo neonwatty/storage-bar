@@ -32,7 +32,7 @@ struct CacheRunnerTests {
 
     let base = FileManager.default.temporaryDirectory.appending(component: UUID().uuidString)
 
-    private func report(observedAt: Date) throws -> Data {
+    func report(observedAt: Date) throws -> Data {
         let url = try #require(Bundle.main.url(forResource: "SamplePlan", withExtension: "json"))
         let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: url))
         var json = try #require(raw as? [String: Any])

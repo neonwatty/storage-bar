@@ -808,10 +808,16 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 
 #### 10b — Make Settings reflect scanner rules
 
-- [ ] **Work** Bind Settings to the proven interface. Preserve the installed seven-day worktree value when consolidating the override. Show effective values, editable options and protections. Keep unsupported image timing unavailable. Offer **Scan Now** after a change.
+- [x] **Work** Bind Settings to the proven interface. Preserve the installed seven-day worktree value when consolidating the override. Show effective values, editable options and protections. Keep unsupported image timing unavailable. Offer **Scan Now** after a change.
 - [ ] **Verify** Change a rule during review, then compare manual and dated scans, last recheck and UI. Restore the fixture policy and verify it survives relaunch.
-- [ ] **Done** Affected approvals are stale immediately. Only newly scanned eligibility is actionable. The installed policy stays untouched.
+- [x] **Done** Affected approvals are stale immediately. Only newly scanned eligibility is actionable. The installed policy stays untouched.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 10b and link the final checks.
+
+**10b signed rehearsal** On the separately staged policy build at `ae6f898`, the app showed seven days for automated caches, 14 for other caches, seven each for worktrees and stopped containers, and 30 for image review. The time controls were inspected without changing their values. Protecting one of two disposable caches invalidated the review and CLI status until **Scan Now**. The new review showed one ready and one held. The protection survived relaunch. Restoring the original rule and scanning returned two ready items. Both projects matched their backups and no claim or receipt appeared.
+
+**10b integration** At `d7cc484`, `make scanner-check` passed all 313 tests with the pinned runtime. `make lint test` passed strict lint and 140 Swift tests. Both suites had zero failures or skips. `make dead-code` passed the ordinary Release build and Periphery. The engine test configuration also built in Release. Policy edits are refused with worktree, container and image bindings. Policy and engine rehearsals share the block on everyday report navigation and events.
+
+**Remaining verification** The delivery agent will repeat the signed walkthrough after integration with `scripts/stage-cache-pilot --policy-test`. Check a threshold edit, compare status and manual, dated and worker eligibility, then restore, rescan and relaunch. Record independent review and required CI before merging. The installed policy and shared job remain unchanged.
 
 ### Phase 10 acceptance
 
