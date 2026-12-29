@@ -250,4 +250,21 @@ struct FixtureScheduleTests {
         #expect(try Data(contentsOf: URL(filePath: job.plist)) == original)
         #expect(registry.active == nil)
     }
+
+    @Test func reactivationFromTheDriverDoesNotReuseAnOlderDeadline() throws {
+        let (registry, initial) = try prepare()
+        defer { try? files.removeItem(atPath: job.root) }
+        let store = FixtureStore(job: job, uid: getuid(), zone: { DailySchedule.zone }, run: registry.invoke)
+        let seal = try FixtureSeal(job: job).encoded()
+        let early = try Date("2026-12-31T16:00:00Z", strategy: .iso8601)
+        let late = early.addingTimeInterval(3600)
+        let app = FixtureSettingsDriver(store: store, seal: seal, now: { early })
+        let off = DailySchedule(time: initial, enabled: false)
+        let active = DailySchedule(time: initial, enabled: true)
+        _ = try app.exchange(ScheduleEdit(previous: off, requested: active))
+        _ = try app.exchange(ScheduleEdit(previous: active, requested: off))
+        try store.updateSchedule(ScheduleEdit(previous: off, requested: active), now: { late })
+        let reopened = FixtureSettingsDriver(store: store, seal: seal, now: { late })
+        #expect(try reopened.exchange(nil).outcome == .waiting)
+    }
 }

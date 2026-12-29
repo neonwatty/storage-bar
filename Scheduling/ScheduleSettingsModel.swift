@@ -6,6 +6,7 @@ final class ScheduleSettingsModel {
     typealias Exchange = @Sendable (ScheduleEdit?) async throws -> ScheduleReading
 
     private let exchange: Exchange
+    private var interruptedDraft: ScheduleEdit?
     private(set) var reading: ScheduleReading?
     private(set) var busy = false
     private(set) var issue: ScheduleError?
@@ -25,6 +26,8 @@ final class ScheduleSettingsModel {
         return previous == requested ? nil : ScheduleEdit(previous: previous, requested: requested)
     }
 
+    var hasDraft: Bool { pending != nil || interruptedDraft != nil }
+
     func monitor() async {
         while !Task.isCancelled {
             await refresh()
@@ -43,6 +46,7 @@ final class ScheduleSettingsModel {
     func reload() async {
         guard !busy else { return }
         issue = nil
+        interruptedDraft = nil
         reading = nil
         await perform(nil)
     }
@@ -53,13 +57,14 @@ final class ScheduleSettingsModel {
     }
 
     private func perform(_ edit: ScheduleEdit?) async {
+        let draft = edit == nil ? pending ?? interruptedDraft : nil
         busy = true
         defer { busy = false }
         do {
             let current = try await exchange(edit)
             if let edit, current.schedule != edit.requested { throw ScheduleError.recoveryUnverified }
-            if edit == nil, let pending {
-                guard pending.previous == current.schedule else { throw ScheduleError.stale }
+            if let draft {
+                guard draft.previous == current.schedule else { throw ScheduleError.stale }
             } else {
                 let clock = current.schedule.time
                 guard
@@ -70,8 +75,10 @@ final class ScheduleSettingsModel {
                 daily = current.schedule.enabled
             }
             issue = nil
+            interruptedDraft = nil
             reading = current
         } catch {
+            interruptedDraft = draft
             reading = nil
             issue = (error as? ScheduleError) ?? .unverifiedJob
         }

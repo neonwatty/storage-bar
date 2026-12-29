@@ -35,12 +35,12 @@ struct FixtureHistory {
         let target = due.map(Self.day)
         let evidence = evidence(target: target, now: now)
         let outcome: ScheduleReading.Outcome
-        if failed {
+        if !schedule.enabled {
+            outcome = .disabled
+        } else if failed {
             outcome = .failed
         } else if evidence.invalid {
             outcome = .incomplete
-        } else if !schedule.enabled {
-            outcome = .disabled
         } else if enabledAt == nil || !evidence.available {
             outcome = .unavailable
         } else if let due {
@@ -68,8 +68,9 @@ struct FixtureHistory {
         for name in dated.sorted(by: >) {
             let day = String(name.dropLast(5))
             let success = try? archive(at: folder + "/" + name).success(day: day, at: now)
-            if result.lastSuccess == nil && success == nil { result.invalid = true }
-            if day == target {
+            // A job delayed until wake names the archive for its actual start day.
+            // Only the scheduled publisher writes here. Older damage cannot mask a new deadline.
+            if result.lastSuccess == nil, day >= (target ?? day) {
                 result.scheduled = success
                 if success == nil { result.invalid = true }
             }

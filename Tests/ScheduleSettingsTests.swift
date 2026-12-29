@@ -105,4 +105,29 @@ struct ScheduleSettingsTests {
         #expect(!model.daily)
         #expect(model.issue == nil)
     }
+
+    @Test func draftSurvivesTransientFailureButCannotOverwriteAnotherSchedule() async throws {
+        let source = try ScheduleSource()
+        let model = ScheduleSettingsModel { try await source.exchange($0) }
+        await model.refresh()
+        let edited = model.time.addingTimeInterval(60)
+        model.time = edited
+        await source.refuse(.unverifiedJob)
+        await model.refresh()
+        #expect(model.reading == nil && model.pending == nil)
+        await model.save()
+        await source.refuse(nil)
+        await model.refresh()
+        #expect(model.time == edited && model.pending?.requested.time.minute == 31)
+        await source.refuse(.unverifiedJob)
+        await model.refresh()
+        await source.change()
+        await source.refuse(nil)
+        await model.refresh()
+        #expect(model.issue == .stale)
+        await model.save()
+        #expect(await source.writes == 0)
+        await model.reload()
+        #expect(model.daily && model.pending == nil)
+    }
 }

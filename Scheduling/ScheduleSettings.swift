@@ -24,7 +24,7 @@ struct ScheduleSettings: View {
             } else {
                 ProgressView("Checking the schedule…")
             }
-            Button(model.pending == nil ? "Refresh" : "Discard Changes and Refresh", action: reload)
+            Button(model.hasDraft ? "Discard Changes and Refresh" : "Refresh", action: reload)
         }
         .disabled(model.busy)
         .task { await model.monitor() }

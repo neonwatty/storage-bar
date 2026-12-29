@@ -78,4 +78,40 @@ struct ScheduleHistoryTests {
         #expect(read(63).outcome == .incomplete)
         #expect(read(63).lastSuccess == nil)
     }
+
+    @Test func olderDamageCannotHideAMissedDeadlineOrDisabledSchedule() throws {
+        try files.createDirectory(atPath: job.root + "/reports", withIntermediateDirectories: true)
+        defer { try? files.removeItem(atPath: job.root) }
+        let due = try Date("2026-12-31T16:30:00Z", strategy: .iso8601)
+        let clock = try DailyScanTime(hour: 9, minute: 30)
+        try publish(day: "2026-12-29", observed: "2026-12-29T16:30:00.000Z")
+        try Data().write(to: URL(filePath: job.root + "/reports/2026-12-30.json"))
+        func read(_ enabled: Bool) -> ScheduleReading {
+            FixtureHistory(job: job).read(
+                schedule: DailySchedule(time: clock, enabled: enabled), enabledAt: due.addingTimeInterval(-60),
+                failed: false, now: due.addingTimeInterval(301))
+        }
+        #expect(read(true).outcome == .missed)
+        #expect(read(true).lastSuccess == due.addingTimeInterval(-172_800))
+        #expect(read(false).outcome == .disabled)
+    }
+
+    @Test func publisherStartingAfterMidnightCanSatisfyThePreviousTrigger() throws {
+        try files.createDirectory(atPath: job.root + "/reports", withIntermediateDirectories: true)
+        defer { try? files.removeItem(atPath: job.root) }
+        let due = try Date("2027-01-01T06:59:00Z", strategy: .iso8601)
+        let schedule = try DailySchedule(time: DailyScanTime(hour: 23, minute: 59), enabled: true)
+        let history = FixtureHistory(job: job)
+        func read(_ seconds: TimeInterval) -> ScheduleReading {
+            history.read(
+                schedule: schedule, enabledAt: due.addingTimeInterval(-60), failed: false,
+                now: due.addingTimeInterval(seconds))
+        }
+        try publish(day: "2027-01-01", observed: "2027-01-01T07:10:00.000Z")
+        #expect(read(720).outcome == .late)
+        #expect(read(720).lastSuccess == due.addingTimeInterval(660))
+        #expect(read(86_701).outcome == .alreadyPublished)
+        try publish(day: "2027-01-01", observed: "2027-01-01T07:10:00.000Z", issues: #"["unavailable"]"#)
+        #expect(read(720).outcome == .incomplete)
+    }
 }

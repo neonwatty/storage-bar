@@ -40,7 +40,7 @@ private func execute(_ arguments: [String], store: FixtureStore) throws {
             }
         }
         do {
-            _ = try ScheduleEditor(store: adapter).update(from: previous, to: next)
+            try adapter.updateSchedule(ScheduleEdit(previous: previous, requested: next), now: { .now })
         } catch ScheduleError.updateFailedAndRestored where injected {
             guard try store.read() == previous else { throw ScheduleError.recoveryUnverified }
             print("restored")
