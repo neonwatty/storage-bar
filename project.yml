@@ -92,7 +92,7 @@ targets:
   StorageBarTests:
     type: bundle.unit-test
     platform: macOS
-    sources: [Tests]
+    sources: [Tests, Scheduling, scripts/schedule-fixture/Driver]
     dependencies:
       - target: StorageBar
 schemes:
