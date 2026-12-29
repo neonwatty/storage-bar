@@ -130,11 +130,19 @@ function decode(value: unknown, now: number) {
     seen,
     ["estimatedBytes", "idleDays"],
     (item) => ({
-      estimatedBytes:
-        item.estimatedBytes === null ? null : integer(item.estimatedBytes),
+      estimatedBytes: integer(item.estimatedBytes),
       idleDays: integer(item.idleDays),
     }),
   );
+  for (const { target } of ready) {
+    check(!/[\p{Cf}\p{Zl}\p{Zp}]/u.test(target));
+  }
+  // Only Held paths may overlap an unverified attempt.
+  for (const { results } of receipts) {
+    for (const { target, status } of results) {
+      if (status === "unverified") check(!seen.has(target));
+    }
+  }
   const held = targets(row.held, seen, ["reason"], (item) => ({
     reason: text(item.reason),
   }));

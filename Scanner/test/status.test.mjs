@@ -42,7 +42,7 @@ function fixture(t) {
     schemaVersion: 1,
     observedAt: date,
     freeBytes: 20000,
-    ready: [{ target, estimatedBytes: null, idleDays: 7 }],
+    ready: [{ target, estimatedBytes: 4096, idleDays: 7 }],
     held: [{ target: other, reason: 'Has "open" files: check later.' }],
     receipts: [
       {
@@ -50,7 +50,7 @@ function fixture(t) {
         date,
         results: [
           {
-            target,
+            target: join(home, "previous/.next"),
             status: "unverified",
             detail: "Interrupted during cleanup",
           },
@@ -183,6 +183,19 @@ test("missing, incomplete and empty status remain distinct", (t) => {
   assert.equal(run(2, "receipt", "--id", id).reason, "notFound");
 });
 
+test("an unverified path can be Held but never Ready", (t) => {
+  const { snapshot, write, run } = fixture(t);
+  const result = snapshot.receipts[0].results[0];
+  snapshot.held.push({ target: result.target, reason: "Unverified" });
+  write();
+  assert.equal(run(0, "status").heldCount, 2);
+  snapshot.held.pop();
+  snapshot.ready[0].target = result.target;
+  write();
+  assert.equal(run(2, "status").reason, "invalid");
+  assert.equal(run(2, "receipt", "--id", id).reason, "invalid");
+});
+
 test("malformed or ambiguous status never becomes an empty inventory", (t) => {
   const { snapshot, write, run } = fixture(t);
   const item = snapshot.ready[0];
@@ -199,6 +212,12 @@ test("malformed or ambiguous status never becomes an empty inventory", (t) => {
     { ready: [item, item] },
     { ready: [{ ...item, idleDays: 2.5 }] },
     { ready: [{ ...item, estimatedBytes: undefined }] },
+    { ready: [{ ...item, estimatedBytes: null }] },
+    { ready: [{ ...item, estimatedBytes: "4096" }] },
+    { ready: [{ ...item, target: "/repo\n/.next" }] },
+    { ready: [{ ...item, target: "/repo\u202e/.next" }] },
+    { ready: [{ ...item, target: "/repo\u2028/.next" }] },
+    { ready: [{ ...item, target: "/repo\u2029/.next" }] },
     { ready: [{ ...item, target: "/not-a-cache" }] },
     { ready: [{ ...item, target: "/tmp/../.next" }] },
     { held: [{ target: item.target, reason: "held" }] },
