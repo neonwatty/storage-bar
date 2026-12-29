@@ -5,7 +5,7 @@ import Testing
 
 @MainActor
 struct RoutineReviewTests {
-    private actor Scanner: CacheScanner {
+    actor Scanner: CacheScanner {
         private var observations: [SamplePlan]
         private(set) var scans = 0
         private(set) var paths: [String] = []
@@ -28,22 +28,31 @@ struct RoutineReviewTests {
         }
     }
 
-    private let base = FileManager.default.temporaryDirectory.appending(component: UUID().uuidString)
+    let base = FileManager.default.temporaryDirectory.appending(component: UUID().uuidString)
 
-    private func inventory(
+    func inventory(
         _ ready: Set<String> = ["build", "local"], age: TimeInterval = 1
     ) throws -> SamplePlan {
         let fixture = try #require(Bundle.main.url(forResource: "SamplePlan", withExtension: "json"))
         let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: fixture))
         var json = try #require(raw as? [String: Any])
         var engine = try #require(json["dockerHistory"] as? [String: Any])
-        let rows = try #require(json["entries"] as? [[String: Any]])
+        var rows = Array(try #require(json["entries"] as? [[String: Any]]).prefix(4))
+        if ready.contains("third") || ready.contains("replacement") {
+            var extra = try #require(rows.first)
+            var proof = try #require(extra["approval"] as? [String: String])
+            proof["targetId"] = "1:8:1"
+            extra["approval"] = proof
+            extra["sampleID"] = ready.contains("third") ? "third" : "replacement"
+            if ready.contains("third") { extra["target"] = "/fixtures/Atlas/menu-polish/demo/.next" }
+            rows.append(extra)
+        }
         let date = Date.now.addingTimeInterval(-age)
         let format = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
         json["observedAt"] = date.formatted(format)
         engine["observedAt"] = json["observedAt"]
         json["dockerHistory"] = engine
-        json["entries"] = rows.prefix(4).compactMap { row -> [String: Any]? in
+        json["entries"] = rows.compactMap { row -> [String: Any]? in
             guard let name = row["sampleID"] as? String else { return nil }
             var entry = row
             if name == "dependencies" {
@@ -60,7 +69,7 @@ struct RoutineReviewTests {
             cacheReport: JSONSerialization.data(withJSONObject: json), now: date.addingTimeInterval(1))
     }
 
-    private func review(_ scanner: Scanner) -> CleanupPreview {
+    func review(_ scanner: Scanner) -> CleanupPreview {
         CleanupPreview(routine: CacheRunner(base: base, scanner: scanner, routine: true))
     }
 
@@ -197,7 +206,7 @@ struct RoutineReviewTests {
 }
 
 extension RoutineReviewTests {
-    private func awaitScan(_ routine: CleanupPreview) async throws {
+    func awaitScan(_ routine: CleanupPreview) async throws {
         let limit = ContinuousClock.now.advanced(by: .seconds(5))
         while routine.isBusy && ContinuousClock.now < limit {
             try await Task.sleep(for: .milliseconds(2))
