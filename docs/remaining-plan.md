@@ -708,8 +708,8 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 - [x] **Synthetic checks** Use disposable multi-tag and shared-layer fixtures. Recheck immediately before acting. Add a stopped-container reference, change a tag or replace an image after approval. Simulate an engine change. Record partial effects if removal stops between references.
 - [x] **Late changes** Move an approved alias to a sibling or add a stopped reference during the last checks. Expect zero removal attempts. Reassign a tag after survivor inspection or interrupt a digest lookup. Expect an unverified receipt and a pending intent.
 - [x] **Engine checks** Recreate the [test images](#7-preparation--create-docker-test-resources) for each independent case. Inspect each approved operation and the surviving image directly on the original engine.
-- [ ] **Done** Changed cases hold. If removal would require force, hold and report it. Verify absence of the original ID and every approved reference on the same reachable engine. A removed tag alone, an unavailable engine or a remaining image never counts as verified removal.
-- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 9a and link the final checks.
+- [x] **Done** Changed cases hold. If removal would require force, hold and report it. Verify absence of the original ID and every approved reference on the same reachable engine. A removed tag alone, an unavailable engine or a remaining image never counts as verified removal.
+- [x] **Receipt** Add the [PR evidence](#pr-receipt-template) for 9a and link the final checks.
 
 **9a engine reply check** At `440d1cc`, the empty test engine returned an exact missing-image error for each of four separate inspections covering an ID, a tag and two digest references. The test worker’s parser accepted each reply. The engine ID and host settings matched before and after. This checks the parser only. The signed app check below covers an actual test removal.
 
@@ -720,6 +720,8 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 From `Scanner/`, `npm run format:check`, `npm run lint` and `node --test 'test/docker-*.test.mjs'` passed with 57 synthetic tests. The Air check below confirmed the Docker CLI’s missing-image replies. Reserve the test engine exclusively throughout the run. Docker inspects and removes in separate calls, so another writer can still change a tag between calls.
 
 **9a engine verification** The signed test app at `fe4f6cb` exercised this adapter with two independent sets of fixtures and a simulated clock. A new stopped reference held the selected image before dispatch. Direct inspection confirmed both images and both stopped containers remained. A fresh case removed only the selected multi-tag image. Each of its two tags, two repository digests and full image ID returned an explicit miss on the same engine. The sibling retained its identity, references and shared layer. The operator separately retired the survivors and verified the empty baseline after each case. A later change limits recovery to complete setup observations. Both cases began from complete setups. No live cleanup or real elapsed time is claimed.
+
+**9a delivery** [#28](https://github.com/neonwatty/storage-bar/pull/28) landed as `6a912de` with the reviewed tree. [PR checks](https://github.com/neonwatty/storage-bar/actions/runs/52570804984) passed. The [main check](https://github.com/neonwatty/storage-bar/actions/runs/52572463797) is tracked in the PR receipt. Local checks passed 318 scanner and 132 Swift tests with zero failures or skips, strict lint, Release and Periphery. Independent validation confirmed the fixed-offset app could not use the advanced clock. The revised worker instructions passed all 24 image tests. Five independent reviewers cleared the updated diff. The matching signed interface follows below.
 
 #### 9b — Review image effects and receipts
 
