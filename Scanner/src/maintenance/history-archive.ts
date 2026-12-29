@@ -1,5 +1,5 @@
 import { lstatSync, readFileSync, readdirSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { object } from "./config.js";
 import {
   historyFromPlan,
@@ -38,7 +38,19 @@ function sameContainers(entries: unknown[], history: DockerHistory) {
       / \(([a-f0-9]{64})\)$/.exec(row.target)?.[1];
     if (!id || !ids.delete(id)) return false;
   }
-  return ids.size === 0;
+  const referenced = new Set(
+    history.objects
+      .filter((row) => row.kind === "container")
+      .map((row) => row.image),
+  );
+  return (
+    ids.size === 0 &&
+    history.objects.every(
+      (row) =>
+        row.kind !== "image" ||
+        (row.state === "referenced") === referenced.has(row.id),
+    )
+  );
 }
 
 export function completeHistory(
@@ -130,7 +142,7 @@ function latest(folder: string) {
   return name && join(folder, name);
 }
 
-export function manualHistory(previous?: string, now = Date.now()) {
+export function manualHistory(previous: string | undefined, now: number) {
   const folder = process.env.STORAGEBAR_SCAN_REPORT_DIRECTORY;
   try {
     const file = folder === undefined ? previous : latest(folder);
@@ -158,20 +170,27 @@ export function reviewHistory(
   file: string,
   observedAt: string,
   plan: Record<string, unknown>,
+  now: number,
 ) {
-  if (!lstatSync(file).isFile() || !validDay(file, plan, observedAt))
+  const folder = process.env.STORAGEBAR_SCAN_REPORT_DIRECTORY ?? dirname(file);
+  const archived =
+    dated.test(basename(file)) &&
+    (plan.monitoring !== undefined ||
+      resolve(dirname(file)) === resolve(folder));
+  if (
+    !lstatSync(file).isFile() ||
+    (archived && !validDay(file, plan, observedAt))
+  )
     throw new Error("Invalid observation date or file");
   try {
-    if (dated.test(basename(file))) return previousHistory(priorFile(file));
+    if (archived) return previousHistory(priorFile(file));
     const when = Date.parse(observedAt);
-    const folder =
-      process.env.STORAGEBAR_SCAN_REPORT_DIRECTORY ?? dirname(file);
     const today = join(folder, date.format(when) + ".json");
     // Only an independently validated later publication may be skipped. A
     // malformed current-day file must never bridge a missing observation.
     try {
       const sameDay = read(today);
-      if (!sameDay) return;
+      if (!sameDay || Date.parse(sameDay.observedAt) > now) return;
       if (Date.parse(sameDay.observedAt) === when) return;
       if (Date.parse(sameDay.observedAt) < when)
         return consecutive(today, sameDay);

@@ -41,8 +41,9 @@ function inventory(configPath: string, mode: ConfigMode) {
   let plan: ReturnType<typeof report> | undefined;
   runScan("manual", (run) => {
     const config = loadConfig(configPath, mode);
-    const previous = manualHistory();
-    plan = report(config, run, Date.now(), previous);
+    const observed = Date.now();
+    const previous = manualHistory(undefined, observed);
+    plan = report(config, run, observed, previous);
     return plan.issues.length
       ? { status: 2, outcome: "incomplete" }
       : { status: 0, outcome: "complete" };

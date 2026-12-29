@@ -39,7 +39,7 @@ STORAGEBAR_SCAN_LOCK_DIRECTORY="$scratch_dir/locks" \
 
 The scanner checks consecutive Phoenix daily reports for the same OrbStack engine and full image ID. Each observation must advance by at most 36 hours. An image qualifies for review after 30 elapsed days of observations with no container reference. Stopped containers count. A missing day, incomplete inventory, changed engine, missing image or new reference breaks the interval. Older records that omit the image ID for a container cannot prove that interval.
 
-**Scan Now** and the daily scan reconstruct the interval from each report’s own timestamp and inventory. Saved `since`, `firstSeen` and `review` values carry no weight. The scanner emits an image row with `action: "review"`, the observed reason and a null size estimate. Image review cannot produce an execution command.
+**Scan Now** and the daily scan reconstruct the interval from each report’s own timestamp and inventory. Saved dates and decisions cannot establish eligibility. A saved review can lose a candidate when independent proof changes. It cannot promote a hold or claim an earlier start than the saved scan. The scanner emits an image row with `action: "review"`, the observed reason and a null size estimate. Image review cannot produce an execution command.
 
 Use `storage-maintenance review --report <file> --bucket image` with the dated archive available. For a manual plan, keep its daily reports beside the file or set `STORAGEBAR_SCAN_REPORT_DIRECTORY` to the archive. A detached report alone cannot establish the interval. The synthetic Sample Data walkthrough remains a simulation.
 

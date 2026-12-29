@@ -1,5 +1,10 @@
 import { object } from "./config.js";
-import { imageEntry, shortHistory, type HistorySource } from "./history.js";
+import {
+  imageEntry,
+  shortHistory,
+  validObservationTime,
+  type HistorySource,
+} from "./history.js";
 import { completeHistory } from "./history-archive.js";
 import type { Selection } from "./review.js";
 
@@ -14,6 +19,18 @@ export function imageSelections(
   const current = completeHistory(data, previous);
   if (!current || current.observedAt !== observedAt)
     throw new Error("Invalid Docker history");
+  // Replay may withdraw a candidate, never promote a hold. For example,
+  // yesterday's archive cannot replace a missing same-day reference.
+  const objects = object(data.dockerHistory).objects;
+  if (!Array.isArray(objects) || !Array.isArray(data.entries))
+    throw new Error("Invalid Docker history");
+  const saved = new Map(objects.map(object).map((row) => [row.id, row]));
+  const withheld = new Set(
+    data.entries
+      .map(object)
+      .filter((row) => row.resource === "image" && row.decision !== "candidate")
+      .map((row) => row.target),
+  );
   const selected: Selection[] = [];
   const held = {
     referenced: 0,
@@ -21,7 +38,17 @@ export function imageSelections(
   };
   for (const row of current.objects) {
     if (row.kind !== "image") continue;
-    if (row.review) {
+    const prior = saved.get(row.id);
+    if (
+      row.review &&
+      prior?.review === true &&
+      !withheld.has(row.id) &&
+      validObservationTime(prior.since) &&
+      Date.parse(prior.since) === Date.parse(row.since) &&
+      (prior.lastUsed == null ||
+        (validObservationTime(prior.lastUsed) &&
+          Date.parse(prior.lastUsed) < Date.parse(row.since)))
+    ) {
       const entry = imageEntry(row);
       selected.push({
         bucket: "image",

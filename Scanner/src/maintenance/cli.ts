@@ -132,8 +132,9 @@ async function main(args: string[]): Promise<number> {
 function plan(values: { config?: string; previous?: string; json?: boolean }) {
   return runScan("manual", (inventory) => {
     const config = loadConfig(values.config ?? defaultConfigPath);
-    const previous = manualHistory(values.previous);
-    const result = report(config, inventory, Date.now(), previous);
+    const observed = Date.now();
+    const previous = manualHistory(values.previous, observed);
+    const result = report(config, inventory, observed, previous);
     if (values.json) console.log(JSON.stringify(result, null, 2));
     else print(result);
     return result.issues.length

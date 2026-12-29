@@ -3,7 +3,13 @@ import process from "node:process";
 import { fileURLToPath, URL } from "node:url";
 import { scanFixture } from "./scan-fixture.mjs";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "node:test";
@@ -24,6 +30,11 @@ function sample(t) {
     history(now + dayMs, [], [image], "same-engine"),
     31,
   );
+  const current = read(daily);
+  const row = current.dockerHistory.objects[0];
+  row.since = row.firstSeen = new Date(now - 30 * dayMs).toISOString();
+  row.review = true;
+  writeFileSync(daily, JSON.stringify(current));
   return { root, daily, prior };
 }
 
@@ -102,4 +113,96 @@ test("missing explicit previous input fails the manual CLI before inventory", (t
     assert.match(result.stderr, /inventory-unavailable/);
     assert.deepEqual(events(), []);
   }
+});
+
+test("a manual hold survives loss of today's referenced observation", (t) => {
+  const { root, daily } = sample(t);
+  const manual = join(root, "manual.json");
+  const saved = read(daily);
+  const row = saved.dockerHistory.objects[0];
+  row.review = false;
+  row.since = saved.observedAt;
+  row.lastUsed = new Date(now - 10_000).toISOString();
+  writeFileSync(manual, JSON.stringify(saved));
+  rmSync(daily);
+  assert.deepEqual(review(manual, "image", now + 1).targets, []);
+  row.review = true;
+  row.since = new Date(now - 30 * dayMs).toISOString();
+  writeFileSync(manual, JSON.stringify(saved));
+  assert.deepEqual(review(manual, "image", now + 1).targets, []);
+});
+
+test("a future archive observation cannot be skipped like a later publication", (t) => {
+  const { root, daily } = sample(t);
+  const manual = join(root, "manual.json");
+  const current = read(daily);
+  writeFileSync(manual, JSON.stringify(current));
+  current.observedAt = current.dockerHistory.observedAt = new Date(
+    now + 1000,
+  ).toISOString();
+  writeFileSync(daily, JSON.stringify(current));
+  assert.deepEqual(review(manual, "image", now + 1).targets, []);
+  assert.equal(review(manual, "image", now + 1001).targets.length, 1);
+});
+
+test("an image marked referenced without an observed container breaks the day", (t) => {
+  const { prior, daily } = sample(t);
+  const bad = read(prior[6]);
+  bad.dockerHistory.objects.push({
+    ...bad.dockerHistory.objects[0],
+    id: "sha256:" + "e".repeat(64),
+    state: "referenced",
+  });
+  writeFileSync(prior[6], JSON.stringify(bad));
+  assert.deepEqual(review(daily, "image", now).targets, []);
+});
+
+test("a manual file named by date respects a separate archive", (t) => {
+  const { root, daily } = sample(t);
+  const file = join(root, "manual", "2026-12-29.json");
+  mkdirSync(join(root, "manual"));
+  writeFileSync(file, JSON.stringify(read(daily)));
+  rmSync(daily);
+  const old = process.env.STORAGEBAR_SCAN_REPORT_DIRECTORY;
+  process.env.STORAGEBAR_SCAN_REPORT_DIRECTORY = root;
+  t.after(() => {
+    if (old === undefined) delete process.env.STORAGEBAR_SCAN_REPORT_DIRECTORY;
+    else process.env.STORAGEBAR_SCAN_REPORT_DIRECTORY = old;
+  });
+  assert.equal(review(file, "image", now).targets.length, 1);
+});
+
+test("manual review uses the same Phoenix date as the archive lookup at midnight", async (t) => {
+  const { base, reports, start } = scanFixture(t);
+  mkdirSync(reports);
+  const before = Date.parse("2026-12-29T06:59:59.999Z");
+  writeArchive(
+    reports,
+    history(before, [], [image], "storagebar-fixture-engine"),
+    30,
+  );
+  writeFileSync(
+    join(base, "clock.mjs"),
+    `
+    import fs from "node:fs";
+    import { syncBuiltinESMExports } from "node:module";
+    const read=fs.readdirSync;
+    let now=${before};
+    Date.now=()=>now;
+    fs.readdirSync=(path,...args)=>{
+      const files=read(path,...args);
+      if (path===process.env.STORAGEBAR_SCAN_REPORT_DIRECTORY) now+=2;
+      return files;
+    };
+    syncBuiltinESMExports();
+  `,
+  );
+  const result = await start("manual", { fixedClock: true }).closed;
+  assert.equal(result.code, 0, result.stderr);
+  const plan = JSON.parse(result.stdout);
+  assert.equal(plan.observedAt, new Date(before).toISOString());
+  assert.equal(plan.dockerHistory.objects[0].review, true);
+  const manual = join(reports, "manual.json");
+  writeFileSync(manual, result.stdout);
+  assert.equal(review(manual, "image", before + 2).targets.length, 1);
 });

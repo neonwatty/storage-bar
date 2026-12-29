@@ -112,7 +112,12 @@ function containerSelection(row: RecordFields): Selection {
   };
 }
 
-function selections(input: unknown, bucket: Bucket, archiveFile?: string) {
+function selections(
+  input: unknown,
+  bucket: Bucket,
+  archiveFile?: string,
+  now = Date.now(),
+) {
   const { data, observedAt, entries, policy, engine } = readReviewPlan(input);
   if (bucket === "image")
     return {
@@ -122,7 +127,9 @@ function selections(input: unknown, bucket: Bucket, archiveFile?: string) {
       ...imageSelections(
         data,
         observedAt,
-        archiveFile ? reviewHistory(archiveFile, observedAt, data) : undefined,
+        archiveFile
+          ? reviewHistory(archiveFile, observedAt, data, now)
+          : undefined,
       ),
     };
   const resource = bucket === "cache" ? "generated-output" : bucket;
@@ -167,10 +174,6 @@ function argv(row: Selection): string[] | undefined {
 
 type Selected = ReturnType<typeof selections>;
 
-function fromFile(file: string, bucket: Bucket) {
-  return selections(readSnapshot(file), bucket, file);
-}
-
 export function readSnapshot(file: string): unknown {
   return JSON.parse(readFileSync(file, "utf8")) as unknown;
 }
@@ -203,7 +206,7 @@ function requireRecent(observedAt: string, now: number) {
 }
 
 export function review(file: string, bucket: Bucket, now: number) {
-  const input = fromFile(file, bucket);
+  const input = selections(readSnapshot(file), bucket, file, now);
   requireRecent(input.observedAt, now);
   const targets = reviewTargets(input);
   return {
