@@ -7,6 +7,7 @@ import process, { execPath } from "node:process";
 import { fileURLToPath, URL } from "node:url";
 import { test } from "node:test";
 import { inventoryDocker } from "../dist/maintenance/docker.js";
+import { recheck } from "../dist/maintenance/review.js";
 import { atLeastDaysOld, dayMs, diskLevel } from "../dist/maintenance/model.js";
 
 const now = Date.parse("2026-12-04T12:00:00Z");
@@ -191,4 +192,61 @@ test("the CLI produces a read-only report and rejects apply", (t) => {
     spawnSync(execPath, [cli, "apply", "--config", config]).status,
     1,
   );
+});
+
+test("stop-time precision survives inventory and seven-day eligibility", () => {
+  const times = [
+    ["2026-11-27T12:00:00.000000001Z", "hold"],
+    ["2026-11-27T12:00:00.000000000Z", "candidate"],
+    ["2026-11-27T11:59:59.999999999Z", "candidate"],
+    ["2026-11-27T12:00:00Z", "candidate"],
+    ["2026-12-04T12:00:00.000000001Z", "hold"],
+    ["2026-02-30T01:01:01Z", "hold"],
+    ["2026-11-21T24:00:00Z", "hold"],
+    ["2026-11-21T00:00:00.1234567890Z", "hold"],
+    ["0001-01-01T00:00:00Z", "hold"],
+    ["", "hold"],
+  ];
+  const config = { orbStack: true, stoppedDays: 7 };
+  const inventory = inventoryDocker(
+    config,
+    dockerFixture(times.map(([finished]) => ({ finished }))),
+    now,
+  );
+  assert.deepEqual(inventory.issues, []);
+  assert.deepEqual(
+    inventory.entries.map((row) => row.decision),
+    times.map((pair) => pair[1]),
+  );
+  assert.deepEqual(
+    inventory.entries.slice(0, 5).map((row) => row.finishedAt),
+    times.slice(0, 5).map((pair) => pair[0]),
+  );
+  assert(
+    inventory.entries
+      .slice(5)
+      .every((row) => row.lastActivityAt === null && !row.finishedAt),
+  );
+});
+
+test("another exit in the same millisecond retires the old container review", () => {
+  const scan = (finished, when) => ({
+    mode: "plan",
+    schemaVersion: 2,
+    observedAt: new Date(when).toISOString(),
+    reviewPolicy: { configFingerprint: "policy" },
+    ...inventoryDocker(
+      { orbStack: true, stoppedDays: 7 },
+      dockerFixture([{ finished }]),
+      when,
+    ),
+  });
+  const time = "2026-11-26T12:00:00.000000001Z";
+  const initial = scan(time, now);
+  const id = "1".padStart(64, "0");
+  const verify = (finish) =>
+    recheck(initial, scan(finish, now + 1), "container", id, now + 1);
+  assert.equal(verify(time).target, id);
+  assert.throws(() => verify("2026-11-26T12:00:00.000000002Z"), /changed/);
+  assert.throws(() => verify(new Date(now).toISOString()));
 });

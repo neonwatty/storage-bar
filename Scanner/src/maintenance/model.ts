@@ -24,6 +24,7 @@ export interface Entry {
   decision: "candidate" | "hold";
   action: "remove" | "stop" | "review";
   reasons: string[];
+  finishedAt?: string;
   lastActivityAt: string | null;
   estimatedBytes: number | null;
 }

@@ -6,6 +6,7 @@ import {
   type Entry,
   type Inventory,
 } from "./model.js";
+import { dockerTime } from "./docker-time.js";
 import { type Command } from "./system.js";
 
 import {
@@ -22,6 +23,7 @@ interface Container {
   status: string;
   disposable: boolean;
   stoppedAt: number | null;
+  finished: ReturnType<typeof dockerTime>;
   expiresAt: number | null;
   mounted: boolean;
   restarts: boolean;
@@ -44,18 +46,6 @@ const fields = [
 // Select fields at the engine so process output contains neither env vars nor logs.
 const inspectionFormat = fields.map((key) => `{{json ${key}}}`).join("\t");
 
-function date(value: unknown): number | null {
-  if (
-    typeof value !== "string" ||
-    !/^\d{4}-\d\d-\d\dT.*Z$/.test(value) ||
-    value.startsWith("0001-")
-  ) {
-    return null;
-  }
-  const timestamp = Date.parse(value);
-  return Number.isFinite(timestamp) ? timestamp : null;
-}
-
 function container(line: string): Container {
   const data: unknown[] = line.split("\t").map((part) => JSON.parse(part));
   const [id, name, status, finish, rawLabels, mounts, restart, size, image] =
@@ -72,6 +62,7 @@ function container(line: string): Container {
   ) {
     throw new Error("Container metadata incomplete");
   }
+  const finished = dockerTime(finish);
   const labels = rawLabels === null ? {} : object(rawLabels);
   return {
     id,
@@ -85,8 +76,9 @@ function container(line: string): Container {
     }),
     name,
     status,
-    stoppedAt: date(finish),
-    expiresAt: date(labels["maintenance.expires-at"]),
+    stoppedAt: finished?.milliseconds ?? null,
+    finished,
+    expiresAt: dockerTime(labels["maintenance.expires-at"])?.firstTick ?? null,
     disposable: labels["maintenance.disposable"] === "true",
     mounted: Boolean(mounts?.length),
     restarts: !["", "no"].includes(restart),
@@ -113,7 +105,7 @@ function classify(item: Container, config: Config, now: number): Entry {
     reasons.push("Container is neither running nor exited");
   if (
     item.status === "exited" &&
-    !atLeastDaysOld(item.stoppedAt, config.stoppedDays, now)
+    !atLeastDaysOld(item.finished?.firstTick ?? null, config.stoppedDays, now)
   ) {
     reasons.push(
       item.stoppedAt === null
@@ -133,6 +125,9 @@ function classify(item: Container, config: Config, now: number): Entry {
             ? "Disposable job expires before this run"
             : `Disposable container stopped at least ${config.stoppedDays} days ago`,
         ],
+    ...(item.status === "exited" && item.finished
+      ? { finishedAt: item.finished.raw }
+      : {}),
     lastActivityAt: iso(running ? null : item.stoppedAt),
     estimatedBytes: running ? null : item.bytes,
   };
