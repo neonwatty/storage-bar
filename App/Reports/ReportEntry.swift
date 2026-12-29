@@ -23,13 +23,14 @@ struct ReportEntry: Decodable, Identifiable, Sendable {
 
     var canRemove: Bool { kind != nil && decision == "candidate" && action == "remove" }
 
-    // Review-only images can appear in reports, never in an executable batch.
+    // Older daily scanners used "remove" without verifying the full image history.
+    // A current daily report only offers images for review.
     var readyForReview: Bool {
-        canRemove || (kind == .image && action == "review" && decision == "candidate")
+        kind == .image ? action == "review" && decision == "candidate" : canRemove
     }
 
     var imageDetail: String? {
-        guard kind == .image, action == "review" else { return nil }
+        guard kind == .image else { return nil }
         guard let estimatedBytes, estimatedBytes >= 0 else { return "Read only · Size unknown" }
         return "Read only · " + estimatedBytes.formatted(.byteCount(style: .file))
     }
@@ -39,6 +40,9 @@ struct ReportEntry: Decodable, Identifiable, Sendable {
     var displayPath: String? { target.hasPrefix("/") ? target : project }
 
     var reason: String? {
+        if kind == .image && canRemove {
+            return "Image history needs verification."
+        }
         if action == "stop" && decision == "candidate" {
             return "A running container requires a separate stop review."
         }

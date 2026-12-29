@@ -645,7 +645,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 - [x] **Done** The view agrees with the report. If the existing view passes, attach the walkthrough to 8a and record 8b as unnecessary.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 8b and link the final checks.
 
-**8b fixture receipt** The signed, isolated Release at `222fe82` displayed one image ready for review with an observed start and unknown size. A stopped container, the image it referenced and a second image short of 30 days stayed held. The report gave the hold reasons and offered no **Clean** action. The report view and tests were unchanged at `f774c21`. The delivery agent will record independent review and CI in the PR. Live observations remain separate.
+**8b fixture receipt** The signed, isolated Release at `222fe82` displayed one image ready for review with an observed start and unknown size. A stopped container, the image it referenced and a second image short of 30 days stayed held. The report gave the hold reasons and offered no **Clean** action. The report view and tests were unchanged at `f774c21`. A follow-up compatibility check reproduced an older scanner’s image removal label entering the daily Ready count. The report view now holds those entries pending a new history check. Only an explicit review candidate from the current scanner contributes to the image badge. The delivery agent will record independent review and CI in the PR. Live observations remain separate.
 
 ### Phase 8 acceptance
 
