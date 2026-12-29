@@ -7,6 +7,7 @@ struct FixtureStore: ScheduleStore {
     let zone: () -> String
     let run: ([String]) throws -> FixtureRegistration
     var beforeLoad: ((DailyScanTime) throws -> Void)?
+    var afterLoad: ((DailyScanTime) throws -> Void)?
 
     private var domain: String { "gui/\(uid)" }
     private var service: String { domain + "/" + job.label }
@@ -55,6 +56,7 @@ struct FixtureStore: ScheduleStore {
         if next.enabled { try beforeLoad?(next.time) }
         let command = next.enabled ? ["bootstrap", domain, job.plist] : ["bootout", service]
         guard try run(command).status == 0 else { throw ScheduleError.unverifiedJob }
+        if next.enabled { try afterLoad?(next.time) }
     }
 
     private func lockInventory() throws -> Int32 {

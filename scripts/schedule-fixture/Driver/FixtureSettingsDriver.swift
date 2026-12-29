@@ -45,6 +45,11 @@ extension FixtureStore {
             try beforeLoad?(time)
             // A rollback reactivates the old calendar. Preserve its original deadline.
             if edit.previous.enabled && edit.previous.time == time { return }
+            // An interrupted load must not revive a date from a prior activation.
+            try Data().write(to: marker(for: time), options: .atomic)
+        }
+        adapter.afterLoad = { time in
+            if edit.previous.enabled && edit.previous.time == time { return }
             let activation = Data(now().ISO8601Format().utf8)
             try activation.write(to: marker(for: time), options: .atomic)
         }

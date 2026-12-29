@@ -37,8 +37,6 @@ struct FixtureHistory {
         let outcome: ScheduleReading.Outcome
         if !schedule.enabled {
             outcome = .disabled
-        } else if failed {
-            outcome = .failed
         } else if evidence.invalid {
             outcome = .incomplete
         } else if enabledAt == nil || !evidence.available {
@@ -48,7 +46,10 @@ struct FixtureHistory {
         } else {
             outcome = .waiting
         }
-        return ScheduleReading(schedule: schedule, observedAt: now, lastSuccess: evidence.lastSuccess, outcome: outcome)
+        // The last process exit has no date. Keep it separate from the evidence for this deadline.
+        return ScheduleReading(
+            schedule: schedule, observedAt: now, lastSuccess: evidence.lastSuccess, outcome: outcome,
+            lastExitFailed: failed)
     }
 
     private struct Evidence {

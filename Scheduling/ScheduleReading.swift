@@ -7,13 +7,14 @@ struct ScheduleEdit: Sendable {
 
 struct ScheduleReading: Equatable, Sendable {
     enum Outcome: Equatable, Sendable {
-        case disabled, waiting, pending, missed, late, alreadyPublished, complete, failed, incomplete, unavailable
+        case disabled, waiting, pending, missed, late, alreadyPublished, complete, incomplete, unavailable
     }
 
     let schedule: DailySchedule
     let observedAt: Date
     let lastSuccess: Date?
     let outcome: Outcome
+    var lastExitFailed = false
 
     var next: Date? { schedule.nextScan(after: observedAt) }
 }

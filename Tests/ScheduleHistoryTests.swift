@@ -114,4 +114,21 @@ struct ScheduleHistoryTests {
         try publish(day: "2027-01-01", observed: "2027-01-01T07:10:00.000Z", issues: #"["unavailable"]"#)
         #expect(read(720).outcome == .incomplete)
     }
+
+    @Test func lastProcessFailureDoesNotReplaceEvidenceForTheCurrentDeadline() throws {
+        try files.createDirectory(atPath: job.root + "/reports", withIntermediateDirectories: true)
+        defer { try? files.removeItem(atPath: job.root) }
+        let due = try Date("2026-12-31T16:30:00Z", strategy: .iso8601)
+        let schedule = try DailySchedule(time: DailyScanTime(hour: 9, minute: 30), enabled: true)
+        let history = FixtureHistory(job: job)
+        func read() -> ScheduleReading {
+            history.read(
+                schedule: schedule, enabledAt: due.addingTimeInterval(-100_000), failed: true,
+                now: due.addingTimeInterval(301))
+        }
+        try publish(day: "2026-12-30", observed: "2026-12-30T16:31:00.000Z", issues: #"["partial"]"#)
+        #expect(read().lastExitFailed && read().outcome == .missed)
+        try publish(day: "2026-12-31", observed: "2026-12-31T16:31:00.000Z", issues: #"["partial"]"#)
+        #expect(read().lastExitFailed && read().outcome == .incomplete)
+    }
 }

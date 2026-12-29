@@ -226,7 +226,8 @@ struct FixtureScheduleTests {
         #expect(wake.outcome == .missed)
         #expect(wake.next == due.addingTimeInterval(86_400))
         registry.exitCode = 2
-        #expect(try reopened.exchange(nil).outcome == .failed)
+        let failure = try reopened.exchange(nil)
+        #expect(failure.lastExitFailed && failure.outcome == .missed)
         let disabled = try reopened.exchange(ScheduleEdit(previous: active, requested: off))
         #expect(disabled.outcome == .disabled)
         #expect(disabled.next == nil)
@@ -266,5 +267,27 @@ struct FixtureScheduleTests {
         try store.updateSchedule(ScheduleEdit(previous: off, requested: active), now: { late })
         let reopened = FixtureSettingsDriver(store: store, seal: seal, now: { late })
         #expect(try reopened.exchange(nil).outcome == .waiting)
+    }
+
+    @Test func aDeadlineCrossedBeforeBootstrapIsNotAMissedScan() throws {
+        let (registry, initial) = try prepare()
+        defer { try? files.removeItem(atPath: job.root) }
+        let due = try Date("2026-12-31T16:30:00Z", strategy: .iso8601)
+        var clock = due.addingTimeInterval(-1)
+        let store = FixtureStore(
+            job: job, uid: getuid(), zone: { DailySchedule.zone },
+            run: { command in
+                if command.first == "bootstrap" { clock = due.addingTimeInterval(1) }
+                return try registry.invoke(command)
+            })
+        let seal = try FixtureSeal(job: job).encoded()
+        let driver = FixtureSettingsDriver(store: store, seal: seal, now: { clock })
+        let off = DailySchedule(time: initial, enabled: false)
+        let active = DailySchedule(time: initial, enabled: true)
+        _ = try driver.exchange(ScheduleEdit(previous: off, requested: active))
+        let reopened = FixtureSettingsDriver(store: store, seal: seal, now: { due.addingTimeInterval(301) })
+        let reading = try reopened.exchange(nil)
+        #expect(reading.outcome == .waiting)
+        #expect(reading.next == due.addingTimeInterval(86_400))
     }
 }
