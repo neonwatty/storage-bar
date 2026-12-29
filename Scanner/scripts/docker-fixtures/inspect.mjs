@@ -97,7 +97,7 @@ export function labels(run, role) {
   };
 }
 
-function container(docker, id, run, images) {
+export function container(docker, id, run, images) {
   assert.match(id, /^[a-f0-9]{64}$/, "Container ID unavailable");
   const [item] = JSON.parse(docker(["container", "inspect", id]));
   const { Config: cfg, State: state, HostConfig: host } = item;

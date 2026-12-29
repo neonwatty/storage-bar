@@ -39,7 +39,16 @@ export function next(state) {
 
 function complete(client, state, save, output) {
   const { run, pending, inventory } = state;
-  assert.equal(pending.step, next(state), "Invalid interrupted step");
+  // A reviewed removal may be reconciled by inspection only. It must never
+  // enter the fixture tool's resumable setup or teardown sequence.
+  if (pending.reviewed === true)
+    assert(
+      ["setup", "restart"].includes(state.phase) &&
+        !next(state) &&
+        /^remove-(first|second)$/.test(pending.step),
+      "Invalid interrupted removal",
+    );
+  else assert.equal(pending.step, next(state), "Invalid interrupted step");
   assert.deepEqual(
     pending.args,
     plan(pending.step, run, inventory),

@@ -59,9 +59,8 @@ test("a bound worker scans current stops and replays seven days with no effects"
     );
     assert.equal(plan.entries.length, 3);
     for (const item of engine.containers) {
-      const row = plan.entries.find((r) =>
-        r.target.endsWith("(" + item.Id + ")"),
-      );
+      const row = plan.entries.find((r) => r.target === item.Id);
+      assert.equal(row.containerName, item.Name);
       assert.equal(row.finishedAt, item.State.FinishedAt);
       assert.equal(row.decision, days ? "candidate" : "hold");
     }
@@ -81,9 +80,13 @@ test("missing clock, foreign binding, endpoint changes and unfamiliar resources 
     provider({ ...binding, ...fields }, engine.connect).inventory();
   assert.throws(() => scan({ offset: undefined }), /test clock/);
   assert.throws(() => scan({ offset: -1 }), /test clock/);
+  assert.throws(() => scan({ offset: 7 * dayMs }), /Foreign run/);
   assert.throws(() => scan({ run: randomUUID() }), /Foreign run/);
   assert.throws(() => scan({ dir: setup(t).dir }), /Foreign run/);
-  assert.throws(() => provider(binding, engine.connect).prepare(), /Read-only/);
+  assert.throws(
+    () => provider(binding, engine.connect).prepare(),
+    /Missing claim/,
+  );
   const endpoint = engine.host.endpoint;
   engine.host.endpoint = "unix:///unexpected.socket";
   assert.throws(() => scan({}), /baseline/);

@@ -132,6 +132,7 @@ function mutation(engine, args, input) {
   } else if (operation === "rm" && group === "container") {
     assert.equal(args.length, 3);
     engine.containers = engine.containers.filter((i) => i.Id !== key);
+    return key;
   } else if (operation === "rm" && group === "image") {
     assert.equal(key, "--no-prune");
     assert.equal(engine.containers.length, 0);
