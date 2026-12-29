@@ -17,7 +17,9 @@ struct CleanupOutcomeRow: View {
                 }
             }
         } label: {
-            if result.item.containerID != nil {
+            if result.item.imageID != nil {
+                ImageEffectLabel(item: result.item)
+            } else if result.item.containerID != nil {
                 ContainerLabel(item: result.item)
             } else if let path = result.cachePath {
                 Text(verbatim: path)
@@ -36,6 +38,8 @@ struct CleanupOutcomeRow: View {
     private var accessibilityText: String {
         [
             result.item.name, result.item.containerID, result.item.location,
+            result.item.imageReferences?.tags.joined(separator: ", "),
+            result.item.imageReferences?.digests.joined(separator: ", "),
             showStatus ? result.status.title : nil, result.status.detail
         ]
         .compactMap { $0 }

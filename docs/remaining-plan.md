@@ -723,10 +723,14 @@ From `Scanner/`, `npm run format:check`, `npm run lint` and `node --test 'test/d
 
 #### 9b — Review image effects and receipts
 
-- [ ] **Work** After 9a show tag consequences and unknown reclaim estimates. Keep unproven images out of executable batches.
+- [x] **Work** After 9a show tag consequences and unknown reclaim estimates. Keep unproven images out of executable batches.
 - [ ] **Verify** Test selection, a late reference, lost response and a fresh scan. Compare image and tag inspection to History and confirm other images sharing layers survive.
 - [ ] **Done** The receipt distinguishes verified absence from uncertainty and never promises the sum of shared layer sizes.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 9b and link the final checks.
+
+**9b scan receipt** At `eb0580e` the signed native test app ran `--check-test-scan` on the MacBook Air at zero offset and on either side of 30 days. The private record contains 34 independent engine scans, including 29 daily observations, for two images with three tags and a shared layer. The checks matched the binding, engine, IDs, tags, digests, layers, absence of container references and dated history. Both images stayed held 118,505 ms and 110,758 ms before their thresholds. Both qualified for review 1,509 ms and 17,860 ms after their thresholds. Only the test clock advanced. Real elapsed time remains unproven.
+
+**9b partial removal** The History test first reproduced a missing explanation for a force refusal after a tag was already removed. At `055cead`, all 138 Swift tests passed. History now reports the earlier tag change and explains why removal stopped. This remains an unverified result. A new attempt requires a new review.
 
 #### 9c — Clean up a pulled image and its containers in the app
 
@@ -753,7 +757,7 @@ From `Scanner/`, `npm run format:check`, `npm run lint` and `node --test 'test/d
 
 - [ ] Run the app and scanner checks. Use disposable images sharing a layer, a multi-tag fixture, and a stopped-container reference. Add a reference or change a tag after approval and verify the hold. Compare the reported result with direct image inspection.
 
-**Receipt.** Planned. Live enablement depends on image history evidence, isolated engine verification, and owner approval.
+**Receipt.** The 9b scan exercise created no cleanup claim. After independent inspection the operator retired the fixtures and confirmed zero images and containers, unchanged volumes and unchanged host settings. Remote control could not be verified. The delivery agent must verify input on the Air and repeat the complete 9c walkthrough with fresh fixtures before recording app removal or History success. Independent review, CI and separate owner-approved live trials remain open.
 
 ## Phase 10 — Edit cleanup rules in Settings
 

@@ -20,6 +20,7 @@ extension CleanupPreview {
     var isBusy: Bool { activity != nil }
 
     var title: String {
+        if isRoutine && ReviewClock.imageClock != nil { return "Docker Test" }
         if isRoutine && WorkerPair.testingContainers { return "Test Containers" }
         if isRoutine { return WorkerPair.testingRoutine ? "Test Projects" : "Caches" }
         if usesProjects { return "Test Projects" }
@@ -27,9 +28,24 @@ extension CleanupPreview {
     }
 
     var unavailableTitle: String {
+        if isRoutine && ReviewClock.imageClock != nil { return "Docker review unavailable" }
         if isRoutine && WorkerPair.testingContainers { return "Container review unavailable" }
         if isRoutine { return "Cache review unavailable" }
         return runner == nil ? "Sample unavailable" : "Test caches unavailable"
+    }
+
+    var canIncludeAll: Bool {
+        !isRoutine || ready.count < 2 || !ready.contains { $0.imageID != nil }
+    }
+
+    var initialExclusions: Set<CleanupItem.ID> {
+        canIncludeAll ? [] : Set(ready.filter { $0.imageID != nil }.map(\.id))
+    }
+
+    func toggling(_ item: CleanupItem, skipping: Set<CleanupItem.ID>) -> Set<CleanupItem.ID> {
+        guard skipping.contains(item.id) else { return skipping.union([item.id]) }
+        if item.imageID != nil { return Set(ready.map(\.id)).subtracting([item.id]) }
+        return skipping.subtracting([item.id]).union(initialExclusions)
     }
 
     var readOnlyItems: [ReportEntry] {
@@ -42,6 +58,11 @@ extension CleanupPreview {
         guard isRoutine else { return nil }
         guard canReview, let plan else { return "Latest scan unavailable" }
         let paths = Set(plan.report.entries.map(\.target))
+        if receipt.results.contains(where: {
+            $0.status == .removed && $0.item.imageID.map(paths.contains) == true
+        }) {
+            return "A removed image ID appears in the latest scan."
+        }
         if receipt.results.contains(where: {
             $0.status == .removed && $0.item.containerID.map(paths.contains) == true
         }) {

@@ -3,27 +3,24 @@ import Foundation
 enum ReviewClock {
     static var now: Date {
         #if STORAGEBAR_ENGINE_TEST
-            return Date.now.addingTimeInterval(offset)
+            return imageClock?.now ?? Date.now.addingTimeInterval(TimeInterval(binding.offset) / 1000)
         #else
             return .now
         #endif
     }
 
     #if STORAGEBAR_ENGINE_TEST
-        // Verified once from the same sealed file as the worker, before the
-        // dedicated test process can open a window or send its first frame.
-        static let offset: TimeInterval = {
-            struct Binding: Decodable { let offset: Int }
-            guard WorkerPair.testingRoutine,
-                let pair = try? WorkerPair.resolve(host: Bundle.main.bundleURL), pair.fixture, pair.permit != nil,
-                let bytes = try? Data(
-                    contentsOf: pair.script.deletingLastPathComponent()
-                        .deletingLastPathComponent().deletingLastPathComponent().appending(path: "test/binding.json")),
-                let binding = try? JSONDecoder().decode(Binding.self, from: bytes),
-                [0, 604_800_000].contains(binding.offset)
+        private static let binding: WorkerPair.Binding = {
+            guard WorkerPair.testingContainers,
+                let pair = try? WorkerPair.resolve(host: Bundle.main.bundleURL), pair.fixture,
+                let binding = pair.permit?.binding
             else { exit(1) }
-            return TimeInterval(binding.offset) / 1000
+            return binding
         }()
+
+        static let imageClock = binding.imageHistory == true ? ImageReviewClock(binding) : nil
+    #else
+        static var imageClock: ImageReviewClock? { nil }
     #endif
 }
 
@@ -31,7 +28,7 @@ enum ReviewClock {
     enum EngineRehearsal {
         @MainActor
         static func start() async {
-            _ = ReviewClock.offset
+            _ = ReviewClock.now
             guard CommandLine.arguments.dropFirst().first == "--check-test-scan" else {
                 StorageBarApp.main()
                 return
@@ -39,7 +36,7 @@ enum ReviewClock {
             // Headless readback uses the exact same peer and decoder as Review.
             do {
                 let worker = WorkerLink()
-                let scanner = ProjectScanner { try await worker.exchange($0) }
+                let scanner = ProjectScanner.paired(worker)
                 let plan = try await scanner.scan()
                 guard plan.report.isFresh(at: ReviewClock.now) else { exit(1) }
                 let stops = plan.report.entries.filter { $0.kind == .container }

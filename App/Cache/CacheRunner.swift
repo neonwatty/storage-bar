@@ -7,13 +7,14 @@ actor CacheRunner: CleanupRunner {
     private let routine: Bool
     private let worktrees: Bool
     private let containers: Bool
+    private let images: Bool
     private var reviewed: SamplePlan?
     private var reviewedHistory = Set<UUID>()
 
     init(
         base: URL = URL.applicationSupportDirectory.appending(path: "StorageBar/CacheProjects"),
         scanner: any CacheScanner, singleUse: Bool = false, routine: Bool = false,
-        worktrees: Bool = false, containers: Bool = false
+        worktrees: Bool = false, containers: Bool = false, images: Bool = false
     ) {
         self.base = base
         self.scanner = scanner
@@ -21,6 +22,7 @@ actor CacheRunner: CleanupRunner {
         self.routine = routine
         self.worktrees = routine && !singleUse && worktrees
         self.containers = routine && !singleUse && containers && !worktrees
+        self.images = self.containers && images
     }
 
     func scan() async throws -> FixtureRunner.Snapshot {
@@ -106,7 +108,8 @@ actor CacheRunner: CleanupRunner {
         }
         let unavailable = Set(
             plan.candidates.filter {
-                !PilotPermit.accepts(path: $0.target, batches: routine, worktrees: worktrees, containers: containers)
+                !PilotPermit.accepts(
+                    path: $0.target, batches: routine, worktrees: worktrees, containers: containers, images: images)
                     || (!containers && $0.item.gigabytes == nil)
             }.map(\.item.id))
         var held = plan.held
@@ -128,6 +131,9 @@ actor CacheRunner: CleanupRunner {
     // A prior uncertain effect can involve a path absent in this scan.
     // Keep the enclosing checkout and any child of an uncertain checkout held.
     private static func overlaps(_ result: CleanupOutcome, _ target: SamplePlan.Target) -> Bool {
+        if result.item.kind == .image {
+            return result.item.imageID == nil || result.item.imageID == target.target
+        }
         if result.item.kind == .container {
             return result.item.containerID == nil || result.item.containerID == target.target
         }
@@ -139,6 +145,9 @@ actor CacheRunner: CleanupRunner {
         plan.report.complete && plan.report.isFresh(at: ReviewClock.now)
             && plan.candidates.allSatisfy {
                 guard $0.action == "remove" else { return false }
+                if images && $0.item.kind == .image {
+                    return $0.item.imageID == $0.target && $0.item.imageReferences != nil
+                }
                 if containers { return $0.item.kind == .container && $0.item.containerID == $0.target }
                 return $0.item.kind == .cache || (worktrees && $0.item.kind == .worktree)
             }

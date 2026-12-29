@@ -7,7 +7,9 @@ struct CleanupItemRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 3) {
-                if preview.isRoutine, item.kind == .container {
+                if item.imageReferences != nil {
+                    ImageEffectLabel(item: item)
+                } else if preview.isRoutine, item.kind == .container {
                     ContainerLabel(item: item)
                 } else if preview.isRoutine, let target = preview.plan?.target(for: item) {
                     Text(verbatim: target.target)

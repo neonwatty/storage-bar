@@ -38,6 +38,18 @@ struct CleanupItem: Identifiable, Equatable, Codable, Sendable {
         return String(match.1)
     }
 
+    struct ImageReferences: Codable, Equatable, Sendable {
+        let tags: [String]
+        let digests: [String]
+    }
+
+    var imageID: String? {
+        guard kind == .image, let match = id.wholeMatch(of: /image:(?:remove|review):(sha256:[a-f0-9]{64})/) else {
+            return nil
+        }
+        return String(match.1)
+    }
+
     static func estimate(_ gigabytes: Double) -> String {
         let bytes = gigabytes * 1_000_000_000
         if bytes > 0, bytes < 100_000_000 {
@@ -52,4 +64,5 @@ struct CleanupItem: Identifiable, Equatable, Codable, Sendable {
     let kind: Kind
     var gigabytes: Double?
     var includes: Set<String> = []
+    var imageReferences: ImageReferences?
 }

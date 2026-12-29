@@ -1,7 +1,7 @@
 import Foundation
 
 /// Immutable value captured by the button that displays the reviewed count.
-struct SampleApproval {
+struct SampleApproval: Identifiable {
     let id: UUID
     let session: UUID
     let plan: SamplePlan
@@ -37,6 +37,7 @@ struct SampleApproval {
         let selected = Set(ids)
         guard plan.candidates.map(\.item.id).filter(selected.contains) == ids,
             expected.map(\.item) == items,
+            items.count == 1 || !items.contains(where: { $0.imageID != nil }),
             expected.allSatisfy({ $0.action == "remove" && $0.item.includes.isDisjoint(with: ids) }),
             expected == current.targets
         else { throw .invalidTarget }

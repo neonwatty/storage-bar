@@ -12,6 +12,36 @@ struct WorkerPair: Sendable {
     let permit: PilotPermit?
     let fixture: Bool
 
+    struct Binding: Decodable, Sendable {
+        let run: String
+        let fingerprint: String
+        let offset: Int
+        let imageHistory: Bool?
+
+        func valid(images: Bool) -> Bool {
+            guard fingerprint.wholeMatch(of: /[a-f0-9]{64}/) != nil,
+                let uuid = UUID(uuidString: String(run.dropFirst("storagebar-".count))),
+                run == "storagebar-" + uuid.uuidString.lowercased()
+            else { return false }
+            if images { return imageHistory == true && offset == 0 }
+            return imageHistory == nil && [0, 604_800_000].contains(offset)
+        }
+    }
+
+    private static func sealedBinding(_ bundle: Bundle, script: URL) throws -> Binding? {
+        #if STORAGEBAR_ENGINE_TEST
+            guard containerTest(bundle) else { throw WorkerWire.Failure.unavailable }
+            let file = script.deletingLastPathComponent().deletingLastPathComponent()
+                .deletingLastPathComponent().appending(path: "test/binding.json")
+            let sealed = try JSONDecoder().decode(Binding.self, from: Data(contentsOf: file))
+            let images = bundle.object(forInfoDictionaryKey: "StorageBarImageTest") as? Bool == true
+            guard sealed.valid(images: images) else { throw WorkerWire.Failure.unavailable }
+            return sealed
+        #else
+            return nil
+        #endif
+    }
+
     static var testingPilot: Bool { isFixture(Bundle.main.bundleIdentifier ?? "") }
 
     static var pilotAvailable: Bool {
@@ -85,13 +115,15 @@ struct WorkerPair: Sendable {
         let service = name + ".cacheworker"
         let hostHash = try digest(at: app, identifier: name)
         let workerHash = try digest(at: worker, identifier: service)
+        let binding = try sealedBinding(bundle, script: script)
         let permit = try directory.map { directory in
             let nodeHash = try digest(at: executable, identifier: "node")
             let hashes = [hostHash, workerHash, nodeHash].map(hex).joined(separator: " ")
             let mode = batches(bundle) ? "batches" : "pilot"
             return PilotPermit(
                 directory: directory, registration: "storagebar-cache-\(mode)-v1 \(hashes)\n",
-                worktrees: worktreeTest(bundle), containers: containerTest(bundle))
+                worktrees: worktreeTest(bundle), containers: containerTest(bundle),
+                binding: binding)
         }
         return try Self(
             service: service, hostRequirement: requirement(digest: hostHash),
