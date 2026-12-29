@@ -27,7 +27,7 @@ struct DailyStorageReport: Decodable, Sendable {
     var complete: Bool { issues.isEmpty && activity.available && disk != nil }
 
     var ready: [ReportEntry] {
-        let candidates = entries.filter(\.canRemove)
+        let candidates = entries.filter(\.readyForReview)
         let worktrees = candidates.filter { $0.kind == .worktree && $0.target.hasPrefix("/") }
         return candidates.filter { candidate in
             guard candidate.kind == .cache else { return true }
@@ -35,7 +35,7 @@ struct DailyStorageReport: Decodable, Sendable {
         }
     }
 
-    var held: [ReportEntry] { entries.filter { !$0.canRemove } }
+    var held: [ReportEntry] { entries.filter { !$0.readyForReview } }
 
     var scope: String {
         let counts = Dictionary(grouping: ready, by: \.kind).mapValues(\.count)

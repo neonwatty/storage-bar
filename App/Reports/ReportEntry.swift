@@ -23,6 +23,17 @@ struct ReportEntry: Decodable, Identifiable, Sendable {
 
     var canRemove: Bool { kind != nil && decision == "candidate" && action == "remove" }
 
+    // Review-only images can appear in reports, never in an executable batch.
+    var readyForReview: Bool {
+        canRemove || (kind == .image && action == "review" && decision == "candidate")
+    }
+
+    var imageDetail: String? {
+        guard kind == .image, action == "review" else { return nil }
+        guard let estimatedBytes, estimatedBytes >= 0 else { return "Read only · Size unknown" }
+        return "Read only · " + estimatedBytes.formatted(.byteCount(style: .file))
+    }
+
     var name: String { target.hasPrefix("/") ? (target as NSString).lastPathComponent : target }
 
     var displayPath: String? { target.hasPrefix("/") ? target : project }
