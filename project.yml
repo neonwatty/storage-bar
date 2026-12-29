@@ -48,6 +48,8 @@ targets:
       - CacheWorker
       - App/Cache/WorkerContract.swift
       - App/Cache/WorkerPair.swift
+      - App/Cache/WorkerSignature.swift
+      - App/Cache/RegisteredDirectory.swift
       - App/Cache/WorkerProcess.swift
       - App/Cache/WorkerEndpoint.swift
       - App/Cache/PilotPermit.swift
@@ -95,10 +97,88 @@ targets:
     sources: [Tests, Scheduling, scripts/schedule-fixture/Driver]
     dependencies:
       - target: StorageBar
+  StorageBarRoutine:
+    type: application
+    platform: macOS
+    sources:
+      - RoutineRelease/App
+      - &routineShared RoutineRelease/Shared
+      - &workerContract App/Cache/WorkerContract.swift
+      - &workerSignature App/Cache/WorkerSignature.swift
+      - &workerClient App/Cache/WorkerClient.swift
+      - &dailyReport App/Reports/DailyStorageReport.swift
+      - &reportEntry App/Reports/ReportEntry.swift
+      - &reportError App/Reports/ReportReadError.swift
+      - &cleanupItem App/Preview/CleanupItem.swift
+      - App/Reports/ReportMenuActions.swift
+      - App/Reports/ReportReviewContent.swift
+      - App/Preview/PrototypePalette.swift
+      - App/ReviewHeldRow.swift
+      - App/ReviewSpaceRow.swift
+      - App/MenuBarIndicator.swift
+    dependencies:
+      - target: StorageBarRoutineWorker
+        link: false
+        embed: true
+        copy:
+          destination: wrapper
+          subpath: Contents/XPCServices
+    info:
+      path: .generated/RoutineInfo.plist
+      properties:
+        LSUIElement: true
+        StorageBarRoutine: read-only-v1
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: me.neonwatty.storagebar.unregistered
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_APP_SANDBOX: YES
+  StorageBarRoutineWorker:
+    type: xpc-service
+    platform: macOS
+    sources:
+      - RoutineRelease/Worker
+      - *routineShared
+      - *workerContract
+      - *workerSignature
+      - &registeredDirectory App/Cache/RegisteredDirectory.swift
+      - App/Cache/WorkerProcess.swift
+      - App/Cache/WorkerEndpoint.swift
+    info:
+      path: .generated/RoutineWorkerInfo.plist
+      properties:
+        CFBundlePackageType: XPC!
+        XPCService:
+          ServiceType: Application
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: me.neonwatty.storagebar.unregistered.routineworker
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+  StorageBarRoutineTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - RoutineRelease/Tests
+      - RoutineRelease/Worker/RoutinePermit.swift
+      - RoutineRelease/App/RoutineScan.swift
+      - *routineShared
+      - *workerContract
+      - *workerSignature
+      - *workerClient
+      - *registeredDirectory
+      - *dailyReport
+      - *reportEntry
+      - *reportError
+      - *cleanupItem
 schemes:
+  StorageBarRoutine:
+    build:
+      targets:
+        StorageBarRoutine: all
   StorageBar:
     build:
       targets:
         StorageBar: all
     test:
-      targets: [StorageBarTests]
+      targets: [StorageBarTests, StorageBarRoutineTests]

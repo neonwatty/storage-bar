@@ -16,7 +16,7 @@ struct WorkerLinkTests {
             #expect(!WorkerPair.isRehearsal(id))
         }
         #expect(throws: WorkerWire.Failure.unavailable) { try WorkerPair.resolve(host: Bundle.main.bundleURL) }
-        #expect(throws: WorkerWire.Failure.unavailable) { try WorkerPair.requirement(digest: Data()) }
+        #expect(throws: WorkerWire.Failure.unavailable) { try WorkerSignature.requirement(digest: Data()) }
     }
 
     @Test func incompatibleOrMalformedFramesDoNotStartAScanner() async {
@@ -76,7 +76,7 @@ struct WorkerLinkTests {
     }
 
     @Test func differentCallerCannotReachTheScanner() async throws {
-        let wrong = try WorkerPair.requirement(digest: Self.wrong)
+        let wrong = try WorkerSignature.requirement(digest: Self.wrong)
         try await withLink(host: wrong, worker: ownRequirement()) { link, starts in
             await #expect(throws: (any Error).self) { try await link.exchange(.init(operation: .scan)) }
             #expect(starts.withLock { $0 } == 0)
@@ -84,7 +84,7 @@ struct WorkerLinkTests {
     }
 
     @Test func wrongWorkerCannotEstablishAReview() async throws {
-        let wrong = try WorkerPair.requirement(digest: Self.wrong)
+        let wrong = try WorkerSignature.requirement(digest: Self.wrong)
         try await withLink(host: ownRequirement(), worker: wrong) { link, _ in
             await #expect(throws: (any Error).self) { try await link.exchange(.init(operation: .scan)) }
             await #expect(throws: WorkerWire.Failure.disconnected) { try await link.exchange(perform) }
@@ -106,7 +106,7 @@ struct WorkerLinkTests {
         let current = try #require(binary)
         try #require(SecCodeCopySigningInformation(current, flags, &information) == errSecSuccess)
         let dictionary = try #require(information as? [String: Any])
-        return try WorkerPair.requirement(digest: #require(dictionary[kSecCodeInfoUnique as String] as? Data))
+        return try WorkerSignature.requirement(digest: #require(dictionary[kSecCodeInfoUnique as String] as? Data))
     }
 
     private func withLink(
@@ -130,7 +130,7 @@ struct WorkerLinkTests {
         }
         let endpoint = listener.endpoint
         let link = WorkerLink(timeout: .seconds(5)) {
-            let connection = WorkerLink.configure(NSXPCConnection(listenerEndpoint: endpoint), requirement: worker)
+            let connection = WorkerClient.configure(NSXPCConnection(listenerEndpoint: endpoint), requirement: worker)
             observe(connection)
             return connection
         }

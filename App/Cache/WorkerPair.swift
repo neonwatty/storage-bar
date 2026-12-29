@@ -1,5 +1,4 @@
 import Foundation
-import Security
 
 /// Rehearsals have their own app identities. The pilot additionally requires
 /// a signed opt-in and a separately registered app, worker and Node runtime.
@@ -124,12 +123,12 @@ struct WorkerPair: Sendable {
             [app, worker, executable, script].allSatisfy({ $0.resolvingSymlinksInPath().path == $0.path })
         else { throw WorkerWire.Failure.unavailable }
         let service = name + ".cacheworker"
-        let hostHash = try digest(at: app, identifier: name)
-        let workerHash = try digest(at: worker, identifier: service)
+        let hostHash = try WorkerSignature.digest(at: app, identifier: name)
+        let workerHash = try WorkerSignature.digest(at: worker, identifier: service)
         let binding = try sealedBinding(bundle, script: script)
         let permit = try directory.map { directory in
-            let nodeHash = try digest(at: executable, identifier: "node")
-            let hashes = [hostHash, workerHash, nodeHash].map(hex).joined(separator: " ")
+            let nodeHash = try WorkerSignature.digest(at: executable, identifier: "node")
+            let hashes = [hostHash, workerHash, nodeHash].map(WorkerSignature.hex).joined(separator: " ")
             let mode = batches(bundle) ? "batches" : "pilot"
             return PilotPermit(
                 directory: directory, registration: "storagebar-cache-\(mode)-v1 \(hashes)\n",
@@ -137,40 +136,12 @@ struct WorkerPair: Sendable {
                 binding: binding, policy: policyTest(bundle))
         }
         return try Self(
-            service: service, hostRequirement: requirement(digest: hostHash),
-            workerRequirement: requirement(digest: workerHash),
+            service: service, hostRequirement: WorkerSignature.requirement(digest: hostHash),
+            workerRequirement: WorkerSignature.requirement(digest: workerHash),
             executable: executable, script: script, permit: permit, fixture: isFixture(name))
     }
 
     static func isRehearsal(_ name: String) -> Bool {
         name.wholeMatch(of: /me\.neonwatty\.storagebar\.fixtureworker[a-f0-9]{32}/) != nil
-    }
-
-    private static func digest(at bundle: URL, identifier: String) throws -> Data {
-        var code: SecStaticCode?
-        var information: CFDictionary?
-        let flags = SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckNestedCode)
-        guard SecStaticCodeCreateWithPath(bundle as CFURL, [], &code) == errSecSuccess, let code,
-            SecStaticCodeCheckValidity(code, flags, nil) == errSecSuccess,
-            SecCodeCopySigningInformation(
-                code, SecCSFlags(rawValue: kSecCSSigningInformation), &information) == errSecSuccess,
-            let values = information as? [String: Any],
-            values[kSecCodeInfoIdentifier as String] as? String == identifier,
-            let digest = values[kSecCodeInfoUnique as String] as? Data, digest.count == 20
-        else { throw WorkerWire.Failure.unavailable }
-        return digest
-    }
-
-    private static func hex(_ digest: Data) -> String {
-        digest.map { String(format: "%02x", $0) }.joined()
-    }
-
-    static func requirement(digest: Data) throws -> String {
-        guard digest.count == 20 else { throw WorkerWire.Failure.unavailable }
-        let expression = "cdhash H\"\(hex(digest))\""
-        var requirement: SecRequirement?
-        guard SecRequirementCreateWithString(expression as CFString, [], &requirement) == errSecSuccess
-        else { throw WorkerWire.Failure.unavailable }
-        return expression
     }
 }

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ReportReviewContent: View {
     let report: DailyStorageReport
-    let reports: LiveStorageReports
+    let reports: any ReportPresentation
     let viewCandidates: () -> Void
     let viewHeld: () -> Void
     let viewIssues: () -> Void
