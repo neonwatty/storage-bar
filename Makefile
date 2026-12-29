@@ -14,10 +14,11 @@ open: project
 	open $(PROJECT)
 
 format:
-	xcrun swift-format format --in-place --recursive App ScanWorker CacheWorker Tests
+	xcrun swift-format format --in-place --recursive App ScanWorker CacheWorker Scheduling scripts/schedule-fixture Tests
 
 lint: tools
-	xcrun swift-format lint --strict --recursive App ScanWorker CacheWorker Tests
+	xcrun swiftc -swift-version 6 -warnings-as-errors -typecheck Scheduling/*.swift scripts/schedule-fixture/Driver/*.swift scripts/schedule-fixture/main.swift
+	xcrun swift-format lint --strict --recursive App ScanWorker CacheWorker Scheduling scripts/schedule-fixture Tests
 	.tools/bin/swiftlint lint --strict --no-cache
 
 test: project
