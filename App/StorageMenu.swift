@@ -61,7 +61,7 @@ struct StorageMenu: View {
                 Button("Settings…") { showReviewPage(.settings) }
                     .keyboardShortcut(",")
             }
-            if !workspace.sampleLaunch {
+            if workspace.allowsDailyReports {
                 Divider()
                 Button("Show Daily Report") {
                     workspace.show(.reports)

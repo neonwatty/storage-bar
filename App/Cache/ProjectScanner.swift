@@ -53,7 +53,7 @@ actor ProjectScanner: CacheScanner {
         guard request.requestID == reply.requestID, reply.error != true, let data = reply.report,
             let token = reply.token, UUID(uuidString: token) != nil
         else { throw ReportReadError.unsupported }
-        let plan = try SamplePlan(cacheReport: data, now: .now, worktrees: WorkerPair.testingWorktrees)
+        let plan = try SamplePlan(cacheReport: data, now: ReviewClock.now, worktrees: WorkerPair.testingWorktrees)
         review = (token, plan.report.observationID)
         return plan
     }

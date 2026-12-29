@@ -2,27 +2,45 @@ import Foundation
 import SwiftUI
 
 @main
-struct StorageBarApp: App {
-    private static let disposable = ProcessInfo.processInfo.arguments.contains("--disposable")
-    private static let projects = ProcessInfo.processInfo.arguments.contains("--cache-projects")
-    private static let workerProjects =
-        ProcessInfo.processInfo.arguments.contains("--worker-projects")
-        && WorkerPair.isRehearsal(Bundle.main.bundleIdentifier ?? "")
-    private static let sampleLaunch =
-        projects || disposable || ProcessInfo.processInfo.arguments.contains("--worker-projects")
-        || ProcessInfo.processInfo.arguments.contains("--sample")
-
-    private static func runner() -> (any CleanupRunner)? {
-        if workerProjects {
-            let worker = WorkerLink()
-            return CacheRunner(scanner: ProjectScanner { try await worker.exchange($0) })
-        }
-        if projects { return CacheRunner(scanner: ProjectScanner()) }
-        return disposable ? FixtureRunner() : nil
+enum StorageBarMain {
+    @MainActor
+    static func main() async {
+        #if STORAGEBAR_ENGINE_TEST
+            await EngineRehearsal.start()
+        #else
+            StorageBarApp.main()
+        #endif
     }
+}
 
-    @State private var workspace = ReviewWorkspace.configured(
-        sample: CleanupPreview(fixtures: Self.runner()), sampleLaunch: Self.sampleLaunch)
+struct StorageBarApp: App {
+    #if STORAGEBAR_ENGINE_TEST
+        // This variant must use its signed worker even if launched with a
+        // command line intended for the ordinary synthetic fixture runners.
+        @State private var workspace = ReviewWorkspace.configured(
+            sample: CleanupPreview(), sampleLaunch: false)
+    #else
+        private static let disposable = ProcessInfo.processInfo.arguments.contains("--disposable")
+        private static let projects = ProcessInfo.processInfo.arguments.contains("--cache-projects")
+        private static let workerProjects =
+            ProcessInfo.processInfo.arguments.contains("--worker-projects")
+            && WorkerPair.isRehearsal(Bundle.main.bundleIdentifier ?? "")
+        private static let sampleLaunch =
+            projects || disposable || ProcessInfo.processInfo.arguments.contains("--worker-projects")
+            || ProcessInfo.processInfo.arguments.contains("--sample")
+
+        private static func runner() -> (any CleanupRunner)? {
+            if workerProjects {
+                let worker = WorkerLink()
+                return CacheRunner(scanner: ProjectScanner { try await worker.exchange($0) })
+            }
+            if projects { return CacheRunner(scanner: ProjectScanner()) }
+            return disposable ? FixtureRunner() : nil
+        }
+
+        @State private var workspace = ReviewWorkspace.configured(
+            sample: CleanupPreview(fixtures: Self.runner()), sampleLaunch: Self.sampleLaunch)
+    #endif
     @State private var reports = LiveStorageReports()
 
     var body: some Scene {
@@ -58,7 +76,7 @@ struct StorageBarApp: App {
     }
 
     private var dailyReportAction: (() -> Void)? {
-        if workspace.sampleLaunch { return nil }
+        guard workspace.allowsDailyReports else { return nil }
         return { workspace.show(.reports) }
     }
 
@@ -68,7 +86,7 @@ struct StorageBarApp: App {
     }
 
     private func startMonitoring() {
-        guard !Self.sampleLaunch else { return }
+        guard workspace.allowsDailyReports else { return }
         reports.startMonitoring { [weak workspace] date in
             workspace?.receiveReport(at: date)
         }

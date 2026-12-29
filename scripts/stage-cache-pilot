@@ -2,12 +2,31 @@
 # Only create a private copy. No install, launch or machine registration.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+engine_binding=
+if [[ $# -eq 2 && "$1" == --engine-test ]]; then
+    engine_binding=$2
+    [[ -f "$engine_binding" && ! -L "$engine_binding" ]]
+    set -- --batch-test
+fi
 if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --candidate && "$1" != --batch-test && "$1" != --dependency-test && "$1" != --worktree-test ) ]]; then
-    echo "Usage: scripts/stage-cache-pilot [--candidate | --batch-test | --dependency-test | --worktree-test]" >&2
+    echo "Usage: scripts/stage-cache-pilot [--candidate | --batch-test | --dependency-test | --worktree-test | --engine-test BINDING]" >&2
     exit 1
 fi
 [[ "$(node --version)" == "v$(sed 's/^v//' Scanner/.nvmrc)" ]]
 product=.build/release/Build/Products/Release/StorageBar.app
+if [[ -n "$engine_binding" ]]; then
+    product=.build/engine/Build/Products/Release/StorageBar.app
+    keys=$(strings "$product/Contents/MacOS/StorageBar")
+    grep -Fx -- '--check-test-scan' <<<"$keys" > /dev/null
+    if grep -Ex -- '--(cache-projects|worker-projects)' <<<"$keys" > /dev/null; then
+        echo 'Rebuild the engine test app without alternate fixture runners.' >&2
+        exit 1
+    fi
+    unset keys
+    # Older scanner builds ignore the fixture provider and use the account
+    # inventory. Always compile the paired scanner before copying it.
+    npm --prefix Scanner run build >&2
+fi
 [[ -d "$product" && -f Scanner/dist/maintenance/pilot-bridge.js ]]
 root=$(mktemp -d /private/tmp/StorageBarPilotTest.XXXXXXXX)
 app="$root/StorageBar.app"
@@ -16,7 +35,16 @@ scanner="$worker/Contents/Resources/Scanner"
 node="$worker/Contents/Helpers/node"
 id=me.neonwatty.storagebar
 
-ditto "$product" "$app"
+if [[ -n "$engine_binding" ]]; then
+    # Only the private worker can scan in an engine rehearsal.
+    mkdir -p "$app/Contents"
+    for part in Info.plist MacOS PkgInfo Resources XPCServices; do
+        ditto "$product/Contents/$part" "$app/Contents/$part"
+    done
+    [[ ! -e "$app/Contents/Helpers" ]]
+else
+    ditto "$product" "$app"
+fi
 [[ ! -e "$scanner" && ! -e "$node" ]]
 mkdir -p "$worker/Contents/Helpers" "$scanner"
 cp "$(node -p 'process.execPath')" "$node"
@@ -31,7 +59,14 @@ fi
 if [[ "${1:-}" != --candidate ]]; then
     id="$id.fixturepilot$(uuidgen | tr -d '-' | tr 'A-F' 'a-f')"
     mkdir "$scanner/test"
-    cp Scanner/test/{cache-fixture,pilot-projects}.mjs "$scanner/test/"
+    if [[ -n "$engine_binding" ]]; then
+        mkdir -p "$scanner/scripts/docker-fixtures"
+        cp Scanner/scripts/docker-fixtures/{bound,host,inspect,store}.mjs "$scanner/scripts/docker-fixtures/"
+        cp Scanner/scripts/docker-fixtures/reader.mjs "$scanner/test/pilot-projects.mjs"
+        cp "$engine_binding" "$scanner/test/binding.json"
+    else
+        cp Scanner/test/{cache-fixture,pilot-projects}.mjs "$scanner/test/"
+    fi
     if [[ "${1:-}" == --worktree-test ]]; then
         printf 'v1\n' > "$scanner/test/worktree-sample"
         plutil -insert StorageBarWorktreeTest -bool YES "$app/Contents/Info.plist"

@@ -150,6 +150,15 @@ function sessionMode(
   return pilot === "batches" ? "batches" : pilot ? "pilot" : "standard";
 }
 
+// Set by the paired worker at startup. No wire field can replace either
+// operation, and an alternate inventory must supply its own batch boundary.
+export interface SessionProvider {
+  inventory: typeof inventory;
+  prepare: typeof prepareCacheBatch;
+}
+
+const local: SessionProvider = { inventory, prepare: prepareCacheBatch };
+
 // One trusted connection owns one session. It supplies the effective config
 // path, never the requesting client. No session state survives reconnection.
 export function createCacheSession(
@@ -158,6 +167,7 @@ export function createCacheSession(
   pilot: boolean | "batches" = false,
   authorized?: () => boolean,
   worktreeFixtures?: WorktreeFixtures,
+  provider: SessionProvider = local,
 ) {
   const mode = sessionMode(configPath, pilot);
   requireValid(
@@ -175,7 +185,7 @@ export function createCacheSession(
     if (operation === "scan") {
       review = undefined;
       requireValid(Object.keys(request).length === 2);
-      const plan = inventory(configPath, mode);
+      const plan = provider.inventory(configPath, mode);
       checkInventory?.(plan.entries);
       const token = randomUUID();
       review = { token, plan };
@@ -195,7 +205,7 @@ export function createCacheSession(
     if (!review.selection) {
       const { id, targets, index } = selected;
       requireValid(index === 0 && !issued.has(id.toLowerCase()));
-      const batch = prepareCacheBatch(
+      const batch = provider.prepare(
         review.plan,
         targets,
         configPath,

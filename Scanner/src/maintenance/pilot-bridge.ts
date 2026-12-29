@@ -12,7 +12,7 @@ import {
 import { join } from "node:path";
 import process from "node:process";
 import type { WorktreeFixtures } from "./cache-selection.js";
-import { createCacheSession } from "./cache-session.js";
+import { createCacheSession, type SessionProvider } from "./cache-session.js";
 import { defaultConfigPath, object } from "./config.js";
 import type { Entry } from "./model.js";
 import { canonicalDir } from "./system.js";
@@ -99,6 +99,13 @@ function firstClaim(id: unknown, line: string, routine: boolean): Claim {
   };
 }
 
+function checkedTargets(targets: unknown) {
+  requirePilot(
+    Array.isArray(targets) && targets.every((t) => typeof t === "string"),
+  );
+  return [...targets] as string[];
+}
+
 // The worker owns the registration and writes the claim. Never create or
 // refresh either file here. A failed check permanently retires this connection.
 export function pilotBridge(
@@ -108,12 +115,14 @@ export function pilotBridge(
   checkInventory?: (entries: readonly Entry[]) => void,
   checkFixture?: (targets: string[]) => void,
   worktreeFixtures?: WorktreeFixtures,
+  provider?: SessionProvider,
 ): (line: string) => string {
   let retired = false;
   const routine = batches(registration);
   requirePilot(
     !worktreeFixtures || (routine && checkInventory && checkFixture),
   );
+  requirePilot(!provider || (routine && !worktreeFixtures));
   let claim: Claim | undefined;
   const authorized = () => {
     if (retired || !claim) return false;
@@ -131,6 +140,7 @@ export function pilotBridge(
     routine ? "batches" : true,
     authorized,
     worktreeFixtures,
+    provider,
   );
   return (line) => {
     try {
@@ -142,11 +152,8 @@ export function pilotBridge(
           claim = firstClaim(request.id, line, routine);
         }
         requirePilot(authorized());
-        const targets = request.targets;
-        requirePilot(
-          Array.isArray(targets) && targets.every((t) => typeof t === "string"),
-        );
-        checkFixture?.([...targets]);
+        const targets = checkedTargets(request.targets);
+        checkFixture?.(targets);
       } else {
         requirePilot(request.operation === "scan");
         if (routine) claim = undefined;
