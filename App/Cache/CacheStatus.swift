@@ -99,7 +99,7 @@ struct CacheStatus: Encodable {
 
     init(history: [SampleReceiptRecord], plan: SamplePlan? = nil, space: FixtureSpace? = nil) throws {
         receipts = try history.map(Receipt.init)
-        guard let plan, let space, plan.report.complete, plan.report.isFresh(at: .now) else {
+        guard let plan, let space, plan.report.complete, plan.report.isFresh(at: ReviewClock.now) else {
             observedAt = nil
             freeBytes = nil
             ready = []

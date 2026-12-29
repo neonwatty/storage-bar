@@ -22,7 +22,7 @@ struct CacheBatch: JournalBatch, Sendable, Equatable {
         }
 
         mutating func finish(_ status: CleanupOutcome.Status) {
-            result = Result(status: status, date: .now)
+            result = Result(status: status, date: ReviewClock.now)
         }
     }
 
@@ -40,7 +40,7 @@ struct CacheBatch: JournalBatch, Sendable, Equatable {
 
     init(_ approval: SampleApproval, base: URL) {
         id = approval.id
-        date = .now
+        date = ReviewClock.now
         observationID = approval.plan.report.observationID
         scannedAt = approval.scannedAt
         fingerprint = approval.plan.fingerprint
@@ -67,7 +67,7 @@ struct CacheBatch: JournalBatch, Sendable, Equatable {
                 attempts[index].startedAt == nil ? pending : .unverified("Interrupted during cleanup"))
         }
         after = FixtureSpace.measure(at: base)
-        completedAt = .now
+        completedAt = ReviewClock.now
     }
 
     var receipt: SampleReceiptRecord {

@@ -1,7 +1,9 @@
 import Foundation
 import SwiftUI
 
-@main
+#if !STORAGEBAR_ENGINE_TEST
+    @main
+#endif
 struct StorageBarApp: App {
     private static let disposable = ProcessInfo.processInfo.arguments.contains("--disposable")
     private static let projects = ProcessInfo.processInfo.arguments.contains("--cache-projects")
@@ -68,10 +70,14 @@ struct StorageBarApp: App {
     }
 
     private func startMonitoring() {
-        guard !Self.sampleLaunch else { return }
-        reports.startMonitoring { [weak workspace] date in
-            workspace?.receiveReport(at: date)
-        }
+        #if STORAGEBAR_ENGINE_TEST
+            return
+        #else
+            guard !Self.sampleLaunch else { return }
+            reports.startMonitoring { [weak workspace] date in
+                workspace?.receiveReport(at: date)
+            }
+        #endif
     }
 
     private func openSample() { workspace.show(.sample) }

@@ -59,7 +59,7 @@ final class CleanupPreview {
     private(set) var selectedReceipt: SampleReceiptRecord?
     private(set) var history = [CleanupFixtures.yesterday()]
     private var simulation = CleanupSimulation()
-    private(set) var scannedAt = Date.now
+    private(set) var scannedAt = ReviewClock.now
 
     private var appliedRules = SampleRules()
     private var skipped: Set<CleanupItem.ID> = [] { didSet { revision = UUID() } }
@@ -67,7 +67,7 @@ final class CleanupPreview {
 
     var canReview: Bool {
         scenario.canReview && !rulesChanged && plan?.report.complete == true
-            && (!usesProjects || plan?.report.isFresh(at: .now) == true)
+            && (!usesProjects || plan?.report.isFresh(at: ReviewClock.now) == true)
     }
     private var expiry: Task<Void, Never>?
 
@@ -107,7 +107,7 @@ final class CleanupPreview {
         guard !isBusy, runner == nil else { return }
         session = UUID()
         self.scenario = scenario
-        scannedAt = scenario == .stale ? .now.addingTimeInterval(-172_800) : .now
+        scannedAt = scenario == .stale ? ReviewClock.now.addingTimeInterval(-172_800) : ReviewClock.now
         history = scenario == .empty ? [] : [CleanupFixtures.yesterday()]
         simulation = CleanupSimulation()
         appliedRules = rules
@@ -165,7 +165,7 @@ final class CleanupPreview {
         defer { finishActivity() }
         guard (try? await Task.sleep(for: delay)) != nil else { return }
         if let runner { await refresh(runner) }
-        if runner == nil { scannedAt = .now }
+        if runner == nil { scannedAt = ReviewClock.now }
         if scenario == .offline && !reconnect { return }
         if !scenario.canReview { scenario = .ready }
         appliedRules = rules
@@ -191,9 +191,10 @@ final class CleanupPreview {
         }
         guard
             recorder.record(
-                approval, current: current, latest: current.plan.report, now: .now, awaitJournal: runner != nil)
+                approval, current: current, latest: current.plan.report, now: ReviewClock.now,
+                awaitJournal: runner != nil)
         else {
-            if !current.isFresh(at: .now) { scenario = .stale }
+            if !current.isFresh(at: ReviewClock.now) { scenario = .stale }
             return
         }
         revision = UUID()
@@ -257,7 +258,7 @@ extension CleanupPreview {
             sampleUnavailable = snapshot.plan == nil
             expiry?.cancel()
             if let plan {
-                scannedAt = usesProjects ? plan.report.observedAt : .now
+                scannedAt = usesProjects ? plan.report.observedAt : ReviewClock.now
                 if usesProjects {
                     scenario = .ready
                     expiry = expireAfterReviewWindow()

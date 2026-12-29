@@ -12,7 +12,7 @@ import {
 import { join } from "node:path";
 import process from "node:process";
 import type { WorktreeFixtures } from "./cache-selection.js";
-import { createCacheSession } from "./cache-session.js";
+import { createCacheSession, type SessionProvider } from "./cache-session.js";
 import { defaultConfigPath, object } from "./config.js";
 import type { Entry } from "./model.js";
 import { canonicalDir } from "./system.js";
@@ -108,6 +108,7 @@ export function pilotBridge(
   checkInventory?: (entries: readonly Entry[]) => void,
   checkFixture?: (targets: string[]) => void,
   worktreeFixtures?: WorktreeFixtures,
+  provider?: SessionProvider,
 ): (line: string) => string {
   let retired = false;
   const routine = batches(registration);
@@ -131,6 +132,7 @@ export function pilotBridge(
     routine ? "batches" : true,
     authorized,
     worktreeFixtures,
+    provider,
   );
   return (line) => {
     try {

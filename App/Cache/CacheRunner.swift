@@ -59,11 +59,11 @@ actor CacheRunner: CleanupRunner {
                 pending = .held("Rules changed")
                 break
             }
-            guard approval.plan.report.isFresh(at: .now) else {
+            guard approval.plan.report.isFresh(at: ReviewClock.now) else {
                 pending = .held("Scan out of date")
                 break
             }
-            batch.attempts[index].startedAt = .now
+            batch.attempts[index].startedAt = ReviewClock.now
             try journal.update(batch)
             let status = await perform(approval, index: index)
             batch.attempts[index].finish(status)
@@ -131,7 +131,7 @@ actor CacheRunner: CleanupRunner {
     }
 
     private func isReviewable(_ plan: SamplePlan) -> Bool {
-        plan.report.complete && plan.report.isFresh(at: .now)
+        plan.report.complete && plan.report.isFresh(at: ReviewClock.now)
             && plan.candidates.allSatisfy {
                 ($0.item.kind == .cache || (worktrees && $0.item.kind == .worktree)) && $0.action == "remove"
             }
@@ -142,7 +142,7 @@ actor CacheRunner: CleanupRunner {
             reviewed.engine == approval.plan.engine, reviewed.report.observedAt == approval.scannedAt,
             reviewed.candidates == approval.plan.candidates
         else { throw ApprovalDiagnostic.Reason.reportChanged }
-        try approval.validate(against: current, latest: reviewed.report, now: .now)
+        try approval.validate(against: current, latest: reviewed.report, now: ReviewClock.now)
         let selected = Set(approval.items.map(\.id))
         guard reviewed.candidates.filter({ selected.contains($0.item.id) }) == approval.targets else {
             throw ApprovalDiagnostic.Reason.invalidTarget

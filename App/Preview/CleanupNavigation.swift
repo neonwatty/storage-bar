@@ -50,10 +50,10 @@ extension CleanupPreview {
     }
 
     func expireAfterReviewWindow() -> Task<Void, Never> {
-        let interval = max(0, scannedAt.addingTimeInterval(86_400.01).timeIntervalSinceNow)
+        let interval = max(0, scannedAt.addingTimeInterval(86_400.01).timeIntervalSince(ReviewClock.now))
         return Task { [weak self] in
             do { try await Task.sleep(for: .seconds(interval)) } catch { return }
-            self?.expireIfNeeded(at: .now)
+            self?.expireIfNeeded(at: ReviewClock.now)
         }
     }
 }

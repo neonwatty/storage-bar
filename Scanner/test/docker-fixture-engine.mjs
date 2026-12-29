@@ -245,5 +245,6 @@ export function fixture(t) {
       return engine.overrideResponse ?? output;
     },
   };
+  engine.connect = () => client;
   return engine;
 }
