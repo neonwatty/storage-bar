@@ -529,7 +529,10 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 - [ ] Run the scanner checks one tick before, at, and after the 30-day review boundary. Confirm a single observation, a stopped-container reference, an engine change, and a broken history cannot inherit earlier time. Open the report in the app and verify the reason is visible.
 
-**Receipt.** Planned. Existing disk and history observations are inputs. Actionable image eligibility proof is pending.
+- [x] **Preliminary replay** Check elapsed-time boundaries and broken observation sequences with synthetic images. Keep live observations and removal outside this PR.
+- [ ] **Before enablement** Verify the entire dated chain independently of the carried start time. Reject a claim older than the available evidence.
+
+**Receipt.** Tests at `440d4b4` passed isolated `make check` with 95 scanner and 89 Swift tests. Replays covered 30 days ±1 ms, the 36-hour gap boundary, missing images, stopped containers and engine changes. A separate synthetic probe exposed a gap. A single prior row first seen yesterday could carry a 30-day start time into review. Treat that signal as unproven until 8a checks the chain. No live Docker access or action.
 
 ## Phase 9 — Add verified image cleanup
 
