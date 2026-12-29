@@ -156,6 +156,30 @@ struct PilotPermitTests {
         #expect(!FileManager.default.fileExists(atPath: used.path))
     }
 
+    @Test func dedicatedContainerWorkerForwardsExactOrderedIDsOnce() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try createDirectory()
+        let registration = "storagebar-cache-batches-v1 fixture\n"
+        let ordinary = PilotPermit(directory: directory, registration: registration)
+        let worker = PilotPermit(directory: directory, registration: registration, containers: true)
+        let file = directory.appending(component: "cache-batches.pin")
+        try Data(registration.utf8).write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        let first = String(repeating: "f", count: 64)
+        let second = String(repeating: "a", count: 64)
+        let request = try perform(targets: [first, second])
+        #expect(throws: WorkerWire.Failure.incompatible) { try ordinary.prepare(request) }
+        #expect(throws: WorkerWire.Failure.incompatible) { try permit.prepare(request) }
+        for invalid in [first, String(second.prefix(12)), second.uppercased(), "sha256:" + second, "/test/.next"] {
+            let invalidRequest = try perform(targets: [first, invalid])
+            #expect(throws: WorkerWire.Failure.incompatible) { try worker.prepare(invalidRequest) }
+        }
+        let bytes = try worker.prepare(request)
+        let fields = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        #expect(fields["targets"] as? [String] == [first, second])
+        #expect(throws: WorkerWire.Failure.unavailable) { try worker.prepare(request) }
+    }
+
     private func createDirectory() throws {
         try FileManager.default.createDirectory(
             at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])

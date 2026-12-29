@@ -629,10 +629,14 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 #### 7b — Connect container Review and History
 
-- [ ] **Work** After 7a and [test app integration](#7-integration--connect-the-test-app-to-orbstack), display stop age, hold reasons and exact selection. Document opt-in at creation. Exclude running-job stop proposals from removal.
+- [x] **Work** After 7a and [test app integration](#7-integration--connect-the-test-app-to-orbstack), display stop age, hold reasons and exact selection. Document [opt-in at creation](scanner.md#stopped-containers). Exclude running-job stop proposals from removal.
 - [ ] **Verify** In the app, review two eligible disposable containers. Restart one and let it exit again before the final recheck. Click **Clean 2 items** for the original selection. Compare History with independent inspection of both IDs on the original engine.
 - [ ] **Done** Only the unchanged container is removed. The restarted item is held, History reflects both, and a disconnected engine cannot report success.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 7b and link the final checks.
+
+**7b fixture evidence** At `9795b0d`, 124 Swift and 216 scanner tests passed. The fixture review shows the full ID and completed days since exit. Synthetic cases covered a changed stop, skipped IDs, unavailable replies and a mixed receipt. History retained the ordered outcomes after reopening, and the original approval could not dispatch again. The PR receipt will record the integrated checks, independent review and CI.
+
+**Air readback** At `c930f7f`, the signed app and worker scanned two test containers and one image without GUI input. Neither fresh exit qualified. With the test clock seven days ahead, both qualified. After restarting one and letting it exit, only its unchanged sibling qualified. The IDs and exact stops matched direct inspection. The harmless remote menu check failed, so no approval or app removal was attempted. The operator verified fixture teardown separately. The delivery agent must confirm remote control, recreate the fixtures and compare the app receipt with both IDs after the reviewed batch.
 
 ### Phase 7 acceptance
 
@@ -647,7 +651,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 - [ ] Run the app and scanner checks. Test a Docker timestamp just inside the threshold with nanosecond precision, the exact threshold, a future timestamp, and a missing timestamp. Only the exact threshold qualifies among these cases. On an isolated engine restart one of two approved stopped fixtures and confirm the other is the only removal. Check a wrong engine and a mounted fixture.
 
-**Receipt.** The checkout scanner passed the [timing checks](#7a--prove-stopped-container-removal). The installed scanner still truncates times. Execution, app verification and the owner-approved trial remain open.
+**Receipt.** The checkout passed the nanosecond boundary and synthetic removal checks. Signed readback confirmed the changed stop on the test engine. App-driven removal, its independent verification, real elapsed time and the owner-approved live trial remain open. The installed scanner is unchanged.
 
 ## Phase 8 — Prove Docker image eligibility
 

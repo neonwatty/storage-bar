@@ -17,7 +17,9 @@ struct CleanupOutcomeRow: View {
                 }
             }
         } label: {
-            if let path = result.cachePath {
+            if result.item.containerID != nil {
+                ContainerLabel(item: result.item)
+            } else if let path = result.cachePath {
                 Text(verbatim: path)
                     .monospaced()
                     .fixedSize(horizontal: false, vertical: true)
@@ -32,8 +34,11 @@ struct CleanupOutcomeRow: View {
     }
 
     private var accessibilityText: String {
-        [result.item.name, result.item.location, showStatus ? result.status.title : nil, result.status.detail]
-            .compactMap { $0 }
-            .joined(separator: ", ")
+        [
+            result.item.name, result.item.containerID, result.item.location,
+            showStatus ? result.status.title : nil, result.status.detail
+        ]
+        .compactMap { $0 }
+        .joined(separator: ", ")
     }
 }

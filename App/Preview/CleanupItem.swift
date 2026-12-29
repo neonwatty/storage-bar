@@ -30,6 +30,14 @@ struct CleanupItem: Identifiable, Equatable, Codable, Sendable {
         return parents.filter { !covered.contains($0.id) }
     }
 
+    // Sample rows have arbitrary IDs. Only the scanner journal binds an exact Docker target.
+    var containerID: String? {
+        guard kind == .container, let match = id.wholeMatch(of: /container:remove:([a-f0-9]{64})/) else {
+            return nil
+        }
+        return String(match.1)
+    }
+
     static func estimate(_ gigabytes: Double) -> String {
         let bytes = gigabytes * 1_000_000_000
         if bytes > 0, bytes < 100_000_000 {

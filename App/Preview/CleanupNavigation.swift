@@ -20,12 +20,14 @@ extension CleanupPreview {
     var isBusy: Bool { activity != nil }
 
     var title: String {
+        if isRoutine && WorkerPair.testingContainers { return "Test Containers" }
         if isRoutine { return WorkerPair.testingRoutine ? "Test Projects" : "Caches" }
         if usesProjects { return "Test Projects" }
         return runner == nil ? "Sample Data" : "Test Caches"
     }
 
     var unavailableTitle: String {
+        if isRoutine && WorkerPair.testingContainers { return "Container review unavailable" }
         if isRoutine { return "Cache review unavailable" }
         return runner == nil ? "Sample unavailable" : "Test caches unavailable"
     }
@@ -40,6 +42,11 @@ extension CleanupPreview {
         guard isRoutine else { return nil }
         guard canReview, let plan else { return "Latest scan unavailable" }
         let paths = Set(plan.report.entries.map(\.target))
+        if receipt.results.contains(where: {
+            $0.status == .removed && $0.item.containerID.map(paths.contains) == true
+        }) {
+            return "A removed container ID appears in the latest scan."
+        }
         let present = receipt.results.contains { outcome in
             guard outcome.status == .removed || outcome.status == .alreadyRemoved,
                 let path = outcome.cachePath

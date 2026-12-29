@@ -13,7 +13,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { object } from "./config.js";
 import { checkStatusScope } from "./status-scope.js";
-import { parseJSON } from "./status-json.js";
+import { check, fields, parseJSON } from "./status-json.js";
 import { dayMs } from "./model.js";
 
 const defaultPath = join(
@@ -30,18 +30,7 @@ const outcomes = new Set([
   "notRun",
 ]);
 
-function check(condition: unknown): asserts condition {
-  if (!condition) throw new Error("Invalid status snapshot");
-}
-
-function fields(value: unknown, names: string[]) {
-  const row = object(value);
-  check(
-    Object.keys(row).length === names.length &&
-      names.every((name) => Object.hasOwn(row, name)),
-  );
-  return row;
-}
+type Version = 1 | 2 | 3;
 
 function text(value: unknown): string {
   check(
@@ -68,7 +57,7 @@ function unique(seen: Set<string>, key: string) {
 }
 
 function targets<T>(
-  version: 1 | 2,
+  version: Version,
   rows: unknown,
   seen: Set<string>,
   names: string[],
@@ -77,32 +66,38 @@ function targets<T>(
 ) {
   check(Array.isArray(rows));
   return rows.map((value) => {
-    const worktree = version === 2 && object(value).resource === "worktree";
+    const resource = object(value).resource;
+    const worktree = version >= 2 && resource === "worktree";
+    const container = version === 3 && resource === "container";
     const row = fields(
       value,
-      worktree ? ["resource", "target", ...names] : ["target", ...names],
+      worktree || container
+        ? ["resource", "target", ...names]
+        : ["target", ...names],
     );
     const target = held ? row.target : text(row.target);
     // Keep exact Held paths as escaped JSON data. They carry no authority.
     check(typeof target === "string" && !/[\0\p{Cs}]/u.test(target));
-    check(
-      resolve(target) === target &&
-        (worktree
-          ? target !== "/"
-          : [".next", ".next-local", "node_modules"].includes(
-              basename(target),
-            )),
-    );
+    if (container) check(/^[a-f0-9]{64}$/.test(target));
+    else
+      check(
+        resolve(target) === target &&
+          (worktree
+            ? target !== "/"
+            : [".next", ".next-local", "node_modules"].includes(
+                basename(target),
+              )),
+      );
     unique(seen, target);
     return {
-      ...(worktree ? { resource: "worktree" } : {}),
+      ...(worktree || container ? { resource } : {}),
       target,
       ...parse(row),
     };
   });
 }
 
-function parseReceipts(version: 1 | 2, rows: unknown, now: number) {
+function parseReceipts(version: Version, rows: unknown, now: number) {
   check(Array.isArray(rows));
   const ids = new Set<string>();
   return rows.map((value) => {
@@ -132,6 +127,11 @@ function parseReceipts(version: 1 | 2, rows: unknown, now: number) {
   });
 }
 
+function requiredVersion(rows: { resource?: unknown }[]): Version {
+  if (rows.some((row) => row.resource === "container")) return 3;
+  return rows.some((row) => row.resource === "worktree") ? 2 : 1;
+}
+
 function decode(value: unknown, now: number) {
   const row = fields(value, [
     "schemaVersion",
@@ -142,7 +142,7 @@ function decode(value: unknown, now: number) {
     "receipts",
   ]);
   const version = row.schemaVersion;
-  check(version === 1 || version === 2);
+  check(version === 1 || version === 2 || version === 3);
   const receipts = parseReceipts(version, row.receipts, now);
   const seen = new Set<string>();
   const ready = targets(
@@ -151,7 +151,10 @@ function decode(value: unknown, now: number) {
     seen,
     ["estimatedBytes", "idleDays"],
     (item) => ({
-      estimatedBytes: integer(item.estimatedBytes),
+      estimatedBytes:
+        item.resource === "container" && item.estimatedBytes === null
+          ? null
+          : integer(item.estimatedBytes),
       idleDays: integer(item.idleDays),
     }),
   );
@@ -169,12 +172,8 @@ function decode(value: unknown, now: number) {
     true,
   );
   checkStatusScope(ready, held, receipts);
-  const hasCheckout = [
-    ...ready,
-    ...held,
-    ...receipts.flatMap((r) => r.results),
-  ].some((item) => item.resource === "worktree");
-  check(hasCheckout === (version === 2));
+  const results = receipts.flatMap((r) => r.results);
+  check(version === requiredVersion([...ready, ...held, ...results]));
   if (row.observedAt === null) {
     check(row.freeBytes === null && seen.size === 0);
     return { version, receipts, inventory: null };

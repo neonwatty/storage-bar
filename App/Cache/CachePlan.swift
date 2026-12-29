@@ -1,7 +1,10 @@
 import Foundation
 
-private struct CacheEvidence: Decodable {
+struct CacheEvidence: Decodable {
     struct Row: Decodable {
+        let containerIdentity: [String: String]?
+        let containerName: String?
+        let finishedAt: String?
         let worktreeIdentity: [String: String]?
         let approval: [String: String]?
         let lastActivityAt: String?
@@ -20,18 +23,26 @@ private struct CacheEvidence: Decodable {
     let observedAt: String
 }
 
-/// Both the signed package and the scanner must opt in to worktree rehearsal.
+/// A report can never opt a worker into another type of cleanup.
 extension SamplePlan {
-    init(cacheReport data: Data, now: Date, worktrees: Bool = false) throws {
+    init(cacheReport data: Data, now: Date, worktrees: Bool = false, containers: Bool = false) throws {
         let report = try DailyStorageReport.decode(data)
         let evidence = try JSONDecoder().decode(CacheEvidence.self, from: data)
         let policy = evidence.reviewPolicy
-        guard worktrees == (evidence.worktreeRehearsal == true), report.complete, report.isFresh(at: now),
+        guard !(containers && worktrees), worktrees == (evidence.worktreeRehearsal == true),
+            report.complete, report.isFresh(at: now),
             policy.liveCodex,
             policy.configFingerprint.wholeMatch(of: /[a-f0-9]{64}/) != nil,
             !evidence.dockerHistory.engineId.isEmpty, evidence.dockerHistory.observedAt == evidence.observedAt,
             Set(report.entries.map(\.target)).count == report.entries.count
         else { throw ApprovalDiagnostic.Reason.incomplete }
+        self.report = report
+        fingerprint = policy.configFingerprint
+        engine = evidence.dockerHistory.engineId
+        if containers {
+            (candidates, held) = try evidence.containerReview(in: report)
+            return
+        }
         var candidates = [Target]()
         var held = [CleanupOutcome]()
         var identities = Set<String>()
@@ -55,9 +66,6 @@ extension SamplePlan {
             }
         }
         try Self.validateCoverage(candidates)
-        self.report = report
-        fingerprint = policy.configFingerprint
-        engine = evidence.dockerHistory.engineId
         self.candidates = candidates
         self.held = held
     }

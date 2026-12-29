@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CleanupBatchSummary: View {
     let items: [CleanupItem]
+    let routine: Bool
 
     var body: some View {
         if !items.isEmpty {
@@ -11,6 +12,24 @@ struct CleanupBatchSummary: View {
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
+            if routine, items.contains(where: { $0.kind == .container }) {
+                Text("Removes selected containers permanently. Images stay.")
+                    .font(.callout)
+                ForEach(items) { item in
+                    ContainerLabel(item: item)
+                }
+            } else if routine {
+                Text("Permanently removes the selected folders.")
+                    .font(.callout)
+                if items.contains(where: { $0.kind == .worktree }) {
+                    Text("Worktrees include their caches. Branches stay.")
+                        .font(.callout)
+                }
+                if items.contains(where: { $0.name == "node_modules" }) {
+                    Text("Reinstall dependencies with `npm ci` before building.")
+                        .font(.callout)
+                }
+            }
         }
     }
 
