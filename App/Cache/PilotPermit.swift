@@ -38,12 +38,14 @@ struct PilotPermit: Sendable {
                 let token, UUID(uuidString: token) != nil,
                 let targets, targets.indices.contains(index), batches || targets.count == 1
             else { return false }
-            return Set(targets).count == targets.count && targets.allSatisfy { PilotPermit.accepts(path: $0) }
+            return Set(targets).count == targets.count
+                && targets.allSatisfy { PilotPermit.accepts(path: $0, batches: batches) }
         }
     }
 
-    static func accepts(path: String) -> Bool {
-        guard path.hasPrefix("/"), path.hasSuffix("/.next") || path.hasSuffix("/.next-local"),
+    static func accepts(path: String, batches: Bool = false) -> Bool {
+        let cache = path.hasSuffix("/.next") || path.hasSuffix("/.next-local")
+        guard path.hasPrefix("/"), cache || (batches && path.hasSuffix("/node_modules")),
             path.rangeOfCharacter(from: .controlCharacters.union(.newlines)) == nil
         else { return false }
         return !path.dropFirst().split(separator: "/", omittingEmptySubsequences: false).contains {

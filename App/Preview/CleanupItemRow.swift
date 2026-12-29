@@ -15,6 +15,10 @@ struct CleanupItemRow: View {
                     Text(activity(target))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if item.name == "node_modules" {
+                        Text("Reinstall with `npm ci` after cleanup.")
+                            .font(.callout)
+                    }
                 } else {
                     Text(item.name)
                 }

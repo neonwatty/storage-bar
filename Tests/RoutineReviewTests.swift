@@ -55,7 +55,7 @@ struct RoutineReviewTests {
         json["entries"] = rows.compactMap { row -> [String: Any]? in
             guard let name = row["sampleID"] as? String else { return nil }
             var entry = row
-            if name == "dependencies" {
+            if name == "dependencies", !ready.contains(name) {
                 entry["decision"] = "hold"
                 entry["reasons"] = ["Build running"]
                 entry.removeValue(forKey: "approval")
@@ -71,6 +71,30 @@ struct RoutineReviewTests {
 
     func review(_ scanner: Scanner) -> CleanupPreview {
         CleanupPreview(routine: CacheRunner(base: base, scanner: scanner, routine: true))
+    }
+
+    @Test func dependenciesNeedTheirOwnExactSelection() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let scanner = try Scanner([inventory(["local", "dependencies"]), inventory(["local"])])
+        let preview = review(scanner)
+        await preview.loadSample()
+        let cache = try #require(preview.ready.first { $0.name == ".next-local" })
+        let dependencies = try #require(preview.ready.first { $0.name == "node_modules" })
+        preview.toggle(dependencies)
+        let cacheOnly = try #require(preview.review)
+        #expect(cacheOnly.items == [cache])
+        preview.toggle(cache)
+        preview.toggle(dependencies)
+        let approved = try #require(preview.review)
+        #expect(approved.items == [dependencies])
+        await preview.clean(reviewed: cacheOnly, delay: .zero)
+        #expect(await scanner.paths.isEmpty)
+        await preview.clean(reviewed: approved, delay: .zero)
+        #expect(await scanner.paths == ["/fixtures/Atlas/preview-18/node_modules"])
+        #expect(preview.selectedReceipt?.results.map(\.item) == [dependencies])
+        #expect(preview.ready == [cache])
+        await preview.clean(reviewed: approved, delay: .zero)
+        #expect(await scanner.paths.count == 1)
     }
 
     @Test func twoApprovalsPreserveBothReceiptsAfterRelaunch() async throws {

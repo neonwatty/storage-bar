@@ -9,8 +9,8 @@ import { fixture } from "./cache-fixture.mjs";
 
 // Import the session in a fresh process with only fixture commands. Keep the
 // effective policy distinct from the default so a fallback cannot pass.
-function exercise(t, check) {
-  const f = fixture(t, "separate");
+function exercise(t, check, layout = "separate") {
+  const f = fixture(t, layout);
   const config = JSON.parse(readFileSync(f.configPath, "utf8"));
   const path = join(f.env.HOME, "effective.json");
   writeFileSync(path, JSON.stringify({ ...config, worktreeDays: 7 }));
@@ -24,8 +24,8 @@ function exercise(t, check) {
     import fs from "node:fs";
     import { createCacheSession } from ${JSON.stringify(module.href)};
     const { path, targets } = JSON.parse(fs.readFileSync(0, "utf8"));
-    const connect = () => {
-      const handle = createCacheSession(path);
+    const connect = (mode = false) => {
+      const handle = createCacheSession(path, undefined, mode, () => true);
       const send = (input) => handle({ requestID: randomUUID(), ...input });
       const scan = () => {
         const { token, report } = send({ operation: "scan" });
@@ -50,6 +50,30 @@ function exercise(t, check) {
 function unchanged(target) {
   assert.equal(readFileSync(join(target, "generated"), "utf8"), "disposable");
 }
+
+test("only the selected dependency folder can run in a routine batch", (t) => {
+  const f = exercise(
+    t,
+    ({ assert, connect, targets }) => {
+      const dependencies = targets.find((p) => p.endsWith("/node_modules"));
+      const cache = targets.find((p) => p.endsWith("/.next"));
+      assert.ok(dependencies && cache);
+      const pilot = connect(true);
+      const request = { ...pilot.scan(), targets: [dependencies] };
+      assert.throws(() => pilot.send(request), /one Next.js cache/);
+      const routine = connect("batches");
+      const batch = { ...routine.scan(), targets: [dependencies] };
+      assert.equal(routine.send(batch).status, "removed");
+      assert.throws(() => routine.send({ ...batch, targets: [cache] }));
+    },
+    true,
+  );
+  unchanged(join(f.path, ".next"));
+  assert.throws(() => readFileSync(join(f.path, "node_modules")), {
+    code: "ENOENT",
+  });
+  assert.equal(readFileSync(join(f.path, "app.js"), "utf8"), "tracked");
+});
 
 test("session rechecks the effective policy before each ordered attempt", (t) => {
   const f = exercise(t, ({ assert, fs, path, connect }) => {
