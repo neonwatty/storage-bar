@@ -4,7 +4,7 @@
 
 **Current checkpoint** Phases 1–4 and [PRs #6–8](#phase-5--enable-real-cache-cleanup) merged. [PR #9](https://github.com/neonwatty/storage-bar/pull/9) passed independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52401072100) at `a585832` and merged at `39d96c0`. [PR #10](https://github.com/neonwatty/storage-bar/pull/10) merged the longer plan at `3c32f6f`. The pilot rehearsal used disposable projects. The ordinary app and morning job remain report-only. [5C.3](#5c3--pilot-one-real-cache) records the remaining live work.
 
-[Proposed authorization](#proposed-authorization-for-the-next-run) · [Mac-first roadmap](roadmap.md) · [Approval gates](#when-the-run-can-continue) · [PR receipts](#checklist-for-every-pr) · [Approved UX](fixture-ux-plan.md)
+[Active run](#authorized-engineering-run) · [Mac-first roadmap](roadmap.md) · [Approval gates](#when-the-run-can-continue) · [PR receipts](#checklist-for-every-pr) · [Approved UX](fixture-ux-plan.md)
 
 ## Longer autonomous runs
 
@@ -70,13 +70,13 @@ For each adapter, test immediately below, exactly at, and immediately above the 
 
 ## Autonomous run
 
-### Proposed authorization for the next run
+### Authorized engineering run
 
-**Awaiting owner approval.** Baseline [#17](https://github.com/neonwatty/storage-bar/pull/17) at `5f4332b`. The last run closed 5D–5G on fixtures. Previous approvals do not start this run. Record the new decision privately using the [handoff checklist](../.agents/skills/autonomous-work/handoff-checklist.md) before delivery. Update the run status here when accepted. Keep the scope and status here safe for public review.
+**Engineering in progress.** Baseline [#17](https://github.com/neonwatty/storage-bar/pull/17) at `5f4332b`. The previous run closed 5D–5G on fixtures. Scope recorded in the private [handoff checklist](../.agents/skills/autonomous-work/handoff-checklist.md). Live trials and rollout remain pending.
 
 **One approval covers the full PR lifecycle** in `neonwatty/storage-bar` targeting `main`. It covers the opening plan PR, engineering and isolated verification for 5C.3a, 6–12 and release acceptance, necessary in-scope fixes, and a closing evidence PR. Create branches, commit, push, open and update PRs, run PR Review Toolkit, address findings, monitor and repair CI, refresh branches, merge verified green PRs and verify the result. Continue across the whole list without asking again per PR. Split a large change into smaller reviewed PRs with the same limits.
 
-**Test scope** Use the existing login on each Mac. No separate account is needed. The proposal covers ad hoc signing, installation, registration and rollback of test copies at verified test destinations. Keep everyday installations and jobs untouched. Only create, change or remove resources owned by the test run. Check the actual destinations and worker before writing. If an existing resource conflicts, preserve it and pause only the affected test. Do not create accounts or grant new permissions.
+**Test scope** Use the existing login on each Mac. No separate account is needed. The run covers ad hoc signing, installation, registration and rollback of test copies at verified test destinations. Keep everyday installations and jobs untouched. Only create, change or remove resources owned by the test run. Check the actual destinations and worker before writing. If an existing resource conflicts, preserve it and pause only the affected test. Do not create accounts or grant new permissions.
 
 **Docker tests** Use only the Air's already-running, verified OrbStack engine. [Pull a pinned public image and create disposable containers](#7-preparation--create-docker-test-resources). Starts and restarts apply only to those containers. [Use the Mac app to clean up the containers and then the image](#9c--clean-up-a-pulled-image-and-its-containers-in-the-app). Never start, restart or stop OrbStack or Docker Desktop, switch contexts, change shared settings, migrate data or prune. If the engine is unavailable, pause engine tests and continue independent work.
 
