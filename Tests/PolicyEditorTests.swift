@@ -35,7 +35,15 @@ struct PolicyEditorTests {
             var data = try #require(object as? [String: Any])
             data["reviewPolicy"] = ["configFingerprint": snapshot.configFingerprint, "liveCodex": true]
             let rows = try #require(data["entries"] as? [[String: Any]])
-            data["entries"] = rows.filter { !rules.protectedPaths.contains($0["target"] as? String ?? "") }
+            data["entries"] = rows.map { row in
+                guard let path = row["target"] as? String, rules.protectedPaths.contains(path) else { return row }
+                var held = row
+                held["decision"] = "hold"
+                held["reasons"] = ["Generated path is noncanonical or overlaps protected data or a checkout"]
+                held["estimatedBytes"] = NSNull()
+                held.removeValue(forKey: "approval")
+                return held
+            }
             return try JSONSerialization.data(withJSONObject: data)
         }
 
@@ -99,6 +107,7 @@ struct PolicyEditorTests {
         await review.clean(reviewed: prior, delay: .zero)
         await review.scan(delay: .zero)
         #expect(review.ready.map(\.name) == [".next-local"])
+        try expectProtectedCache(original.choices[0], in: review)
         #expect(editor.draft.stoppedDays == 12)
         editor.draft = original.editable
         await editor.save()
@@ -109,6 +118,16 @@ struct PolicyEditorTests {
         #expect(reopened.ready.count == 2)
         await reopened.clean(reviewed: prior, delay: .zero)
         #expect(await worker.attempts == 0)
+    }
+
+    private func expectProtectedCache(_ path: String, in review: CleanupPreview) throws {
+        let reason = "Generated path is noncanonical or overlaps protected data or a checkout"
+        #expect(review.held.map(\.status) == [.held(reason)])
+        let published = try Data(contentsOf: base.appending(component: "status.json"))
+        let result = try #require(JSONSerialization.jsonObject(with: published) as? [String: Any])
+        let held = try #require(result["held"] as? [[String: Any]])
+        #expect(held.compactMap { $0["target"] as? String } == [path])
+        #expect(held.compactMap { $0["reason"] as? String } == [reason])
     }
 
     @Test func aLostSaveReplyNeedsNewEvidenceBeforeShowingRulesOrCandidates() async throws {
@@ -127,6 +146,24 @@ struct PolicyEditorTests {
         #expect(editor.saved?.editable.worktreeDays == 10)
         #expect(!editor.uncertain && !editor.requiresScan && review.canReview)
         #expect(await worker.attempts == 0)
+    }
+
+    @Test func relaunchWithoutWorkerStillRecoversHistory() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let scanner = try RoutineReviewTests.Scanner([RoutineReviewTests().inventory(["build"])])
+        let original = CleanupPreview(routine: CacheRunner(base: base, scanner: scanner, routine: true))
+        await original.loadSample()
+        let approval = try #require(original.review)
+        await original.clean(reviewed: approval, delay: .zero)
+        #expect(original.history.map(\.id) == [approval.id])
+
+        let runner = CacheRunner(base: base, scanner: scanner, routine: true)
+        let reopened = CleanupPreview(routine: runner, policyEnabled: true)
+        await reopened.loadSample()
+        #expect(reopened.sampleUnavailable && !reopened.canReview && reopened.ready.isEmpty)
+        #expect(reopened.history.map(\.id) == [approval.id])
+        await reopened.clean(reviewed: approval, delay: .zero)
+        #expect(await scanner.paths.count == 1)
     }
 
     @Test func ordinaryProjectScannersCannotWritePolicy() async throws {

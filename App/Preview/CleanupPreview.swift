@@ -251,10 +251,10 @@ extension CleanupPreview {
     private func refresh(_ runner: any CleanupRunner, passive: Bool = false) async {
         do {
             let snapshot = try await runner.scan()
+            history = snapshot.history
             try await policy?.refresh(for: snapshot.plan)
             plan = snapshot.plan
             observed = snapshot.space
-            history = snapshot.history
             sampleUnavailable = snapshot.plan == nil
             expiry?.cancel()
             if let plan {
