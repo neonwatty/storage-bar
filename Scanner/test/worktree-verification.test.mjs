@@ -135,6 +135,15 @@ exec /usr/bin/git "$@"
     const recovery = join(base, stage, "recovery");
     fs.renameSync(join(recovery, "second project"), join(recovery, "renamed"));
     assert.equal(verify(second), "unverified");
+    const archive = join(recovery, "archive");
+    fs.mkdirSync(archive);
+    fs.renameSync(join(recovery, "renamed"), join(archive, "renamed"));
+    assert.equal(verify(second), "unverified");
+    assert.equal(verify(first), "verified");
+    assert.equal(
+      fs.readFileSync(join(archive, "renamed", "app.js"), "utf8"),
+      "tracked",
+    );
   });
 });
 
@@ -164,7 +173,7 @@ test("a failed staging slot does not invalidate an earlier verified sibling", (t
   });
 });
 
-test("empty recovery after a late failure belongs only to the affected checkout", (t) => {
+test("a late failure belongs to the affected checkout even with stray recovery contents", (t) => {
   exercise(t, ({ assert, prepare, verify, fs, join, first, second, base }) => {
     const batch = prepare([first, second]);
     assert.equal(batch.first(), "removed");
@@ -188,7 +197,14 @@ exec /usr/bin/git "$@"
       .find((n) => n.startsWith(".storagebar-worktree-"));
     const root = join(base, name);
     assert.deepEqual(fs.readdirSync(join(root, "recovery")), []);
+    const stray = join(root, "recovery", "unexpected");
+    fs.mkdirSync(stray);
+    assert.equal(verify(second), "unverified");
+    assert.equal(verify(first), "verified");
     fs.writeFileSync(join(root, "slot"), "foreign");
+    assert.equal(verify(first), "unverified");
+    assert.equal(verify(second), "unverified");
+    fs.rmdirSync(stray);
     assert.equal(verify(first), "unverified");
     assert.equal(verify(second), "unverified");
   });

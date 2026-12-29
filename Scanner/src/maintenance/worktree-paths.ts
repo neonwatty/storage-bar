@@ -31,7 +31,7 @@ export function recoveryMarker(stage: Stage, target: string, original: string) {
   return seal(stage.root, stage.recovery, digest(target) + digest(original));
 }
 
-function unrelatedEmptyRecovery(
+function unrelatedRecovery(
   root: string,
   recovery: string,
   target: string,
@@ -62,13 +62,13 @@ export function pendingWorktree(target: string, rootId?: string) {
     const recovery = join(root, "recovery");
     const folder = absent(recovery) ? join(root, "slot") : recovery;
     if (!canonicalDir(folder)) return true;
+    // The marker follows the attempted checkout even if its contents move
+    // or new children arrive. Never infer ownership from a stray entry.
+    const parked = folder === recovery;
+    if (parked && !unrelatedRecovery(root, recovery, target, rootId))
+      return true;
     const names = readdirSync(folder);
-    if (
-      folder === recovery &&
-      !names.length &&
-      unrelatedEmptyRecovery(root, recovery, target, rootId)
-    )
-      continue;
+    if (!names.length && parked) continue;
     if (
       names.length !== 1 ||
       names[0] === basename(target) ||
