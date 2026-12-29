@@ -1,4 +1,10 @@
 export const dayMs = 86_400_000;
+export const imageReviewDays = 30;
+export const automatedFloor = 7;
+
+export function generatedMinimum(days: number, automated: boolean): number {
+  return Math.max(days, automated ? automatedFloor : 14);
+}
 
 export interface Entry {
   approval?: {

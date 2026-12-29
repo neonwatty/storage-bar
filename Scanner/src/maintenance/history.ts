@@ -1,5 +1,5 @@
 import { type Command } from "./system.js";
-import { dayMs, type Entry } from "./model.js";
+import { dayMs, imageReviewDays, type Entry } from "./model.js";
 import { object } from "./config.js";
 
 interface Sample {
@@ -21,7 +21,7 @@ export interface DockerHistory {
 // Newest first. A standalone plan provides exactly one observation.
 export type HistorySource = Iterable<DockerHistory> | DockerHistory;
 const imageId = /^sha256:[a-f0-9]{64}$/;
-const minimumDays = 30;
+const minimumDays = imageReviewDays;
 export const shortHistory = `Less than ${minimumDays} days continuously unreferenced`;
 const maxGap = 36 * 3_600_000;
 

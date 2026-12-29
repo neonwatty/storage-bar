@@ -791,10 +791,18 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 
 #### 10a — Unify effective policy and validation
 
-- [ ] **Work** Compare manual, daily, worker and legacy CLI policy resolution. Preserve the configured seven-day worktree value and distinguish it from the unconfigured default. Validate the worktree floor against the generated-output rule.
-- [ ] **Verify** Use a private fixture store. Round-trip thresholds and protections. Test invalid values, partial writes, stale versions and recovery. Cover automated activity and the human or unknown activity floor.
-- [ ] **Done** All consumers resolve the same effective values and fingerprint. An invalid write preserves the previous usable policy. If the existing interface suffices, record the contract tests in 10b.
+- [x] **Work** Compare manual, daily, worker and legacy CLI policy resolution. Preserve the configured seven-day worktree value and distinguish it from the unconfigured default. Validate the worktree floor against the generated-output rule.
+- [x] **Verify** Use a private fixture store. Round-trip thresholds and protections. Test invalid values, partial writes, stale versions and recovery. Cover automated activity and the human or unknown activity floor.
+- [x] **Done** All consumers resolve the same effective values and fingerprint from a saved fixture policy. An invalid write preserves the previous usable policy.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 10a and link the final checks.
+
+**10a fixture proof**
+
+- [x] [Saved policy tests](../Scanner/test/saved-policy.test.mjs) preserve the standard 30-day default and the machine’s seven-day override. The private copy starts from the effective values. It restores custom protections without changing the built-in paths. A partial write, interrupted rename, competing writer, stale revision or malformed edit leaves the previous settings usable.
+- [x] [Workflow tests](../Scanner/test/policy-workflow.test.mjs) compare saved values, fingerprints and eligibility across the manual CLI, dated publisher and both worker modes. A nine-day automation rule keeps the 14-day human and unknown floor. The tests cover one millisecond below, at and above each limit. Old reviews stay held after restoring the rules. Fresh worker and legacy adapter rechecks agree when a fixture cache is already absent.
+- [x] At `21904d4`, `make scanner-check` passed formatting, lint, type checks, build and 165 tests on Node 24.16.0. The PR owner will record the integrated app check, independent review and macOS CI before merge.
+
+**Rollout constraint.** The [policy interface](../Scanner/src/maintenance/policy.ts) produces a versioned document. Only the [fixture store](../Scanner/test/policy-fixture.mjs) writes it. The installed launchers still adjust the raw config for scans. The legacy CLI needs the effective config supplied explicitly, while the pilot and batch workers apply the override on every legacy read. Consolidating those installed paths requires separate approval.
 
 #### 10b — Make Settings reflect scanner rules
 
