@@ -4,7 +4,7 @@ import Testing
 @testable import StorageBar
 
 struct CacheRunnerTests {
-    private actor Scanner: CacheScanner {
+    actor Scanner: CacheScanner {
         let plan: SamplePlan
         let disconnect: Bool
         private(set) var dispatched: [String] = []
@@ -30,7 +30,7 @@ struct CacheRunnerTests {
         }
     }
 
-    private let base = FileManager.default.temporaryDirectory.appending(component: UUID().uuidString)
+    let base = FileManager.default.temporaryDirectory.appending(component: UUID().uuidString)
 
     private func report(observedAt: Date) throws -> Data {
         let url = try #require(Bundle.main.url(forResource: "SamplePlan", withExtension: "json"))
@@ -50,11 +50,11 @@ struct CacheRunnerTests {
         return try JSONSerialization.data(withJSONObject: json)
     }
 
-    private func plan(observedAt: Date = .now) throws -> SamplePlan {
+    func plan(observedAt: Date = .now) throws -> SamplePlan {
         try SamplePlan(cacheReport: report(observedAt: observedAt), now: observedAt.addingTimeInterval(1))
     }
 
-    private func approval(_ plan: SamplePlan, skipFirst: Bool = false) -> SampleApproval {
+    func approval(_ plan: SamplePlan, skipFirst: Bool = false) -> SampleApproval {
         SampleApproval(
             id: UUID(), session: UUID(), plan: plan, scannedAt: plan.report.observedAt, rules: SampleRules(),
             items: plan.candidates.dropFirst(skipFirst ? 1 : 0).map(\.item))

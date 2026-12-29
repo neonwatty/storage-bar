@@ -83,6 +83,12 @@ A later scan in the same session can confirm removal only for the same approval,
 4. Check Daily Reports and the read-only preview. Record the exact path, estimate and effect privately for separate owner approval. A new selection or changed evidence requires review.
 5. To roll back, let any active attempt finish, quit the pilot, withdraw its registration and reopen the previous build. Preserve the journal, `cache-pilot.used` and any staging directory. Recheck the report workflow. Rolling back the app cannot restore removed files.
 
+## Repeatable batches on test projects
+
+`scripts/stage-cache-pilot --batch-test` gives a disposable copy a separate signed flag and registration. The pilot keeps its single attempt. The routine worker claims the approval ID once, before the first step, with a digest covering the scanner token and complete ordered selection. Every later step must match that same scanner session, approval ID, token, selection and next index. The claim must still match at recheck. Rescanning invalidates the previous cursor.
+
+The app checks for new journal entries under the lock before starting a batch. An interrupted attempt stays unverified and the same target remains held for reconciliation. After a successful batch a fresh scan and approval can select other items. Neither a report refresh nor reconnecting the worker retries a removal. Routine results refer to the worker’s immediate filesystem checks. A later inventory by itself cannot establish removal.
+
 ## Rollout
 
 The current app calls the installed `storage-maintenance` command and reads the existing report archive. Both installed entry points now use the scanner from this repo at `5332ad4`. For future updates, stage a package built from the tested revision. Confirm both entry points use the same effective config, including the seven-day worktree setting, before switching the live job. Switch the manual and scheduled entry points together after both prior scan processes are idle. Carry forward the report history and keep a rollback point for both previous executables and the job settings. [Phase 2 delivery checklist](remaining-plan.md#phase-2--coordinate-manual-and-scheduled-scans).

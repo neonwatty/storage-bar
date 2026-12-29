@@ -4,15 +4,18 @@ actor CacheRunner: CleanupRunner {
     private let base: URL
     private let scanner: any CacheScanner
     private let singleUse: Bool
+    private let routine: Bool
     private var reviewed: SamplePlan?
+    private var reviewedHistory = Set<UUID>()
 
     init(
         base: URL = URL.applicationSupportDirectory.appending(path: "StorageBar/CacheProjects"),
-        scanner: any CacheScanner, singleUse: Bool = false
+        scanner: any CacheScanner, singleUse: Bool = false, routine: Bool = false
     ) {
         self.base = base
         self.scanner = scanner
         self.singleUse = singleUse
+        self.routine = routine
     }
 
     func scan() async throws -> FixtureRunner.Snapshot {
@@ -22,7 +25,10 @@ actor CacheRunner: CleanupRunner {
         // replace the scanner's observation while this one is being installed.
         defer { withExtendedLifetime(journal) {} }
         let history = try recover(journal)
-        if let plan = try? await scanner.scan(), isReviewable(plan) { reviewed = plan }
+        if let plan = try? await scanner.scan(), isReviewable(plan) {
+            reviewedHistory = Set(history.map(\.id))
+            reviewed = routine ? available(plan, history: history) : plan
+        }
         return FixtureRunner.Snapshot(plan: reviewed, space: FixtureSpace.measure(at: base), history: history)
     }
 
@@ -32,13 +38,7 @@ actor CacheRunner: CleanupRunner {
     ) async throws -> SampleReceiptRecord {
         let journal = try ReceiptJournal<CacheBatch>(base: base)
         let history = try recover(journal)
-        if singleUse {
-            guard history.isEmpty else { throw ApprovalDiagnostic.Reason.duplicate }
-            guard approval.targets.count == 1, let target = approval.targets.first,
-                PilotPermit.accepts(path: target.target)
-            else { throw ApprovalDiagnostic.Reason.invalidTarget }
-        }
-        guard !history.contains(where: { $0.id == approval.id }) else { throw ApprovalDiagnostic.Reason.duplicate }
+        try checkHistory(approval, history: history)
         try validate(approval, current: current)
         var batch = CacheBatch(approval, base: base)
         try journal.begin(batch)
@@ -69,6 +69,45 @@ actor CacheRunner: CleanupRunner {
         batch.complete(at: base, pending: pending)
         try journal.update(batch)
         return batch.receipt
+    }
+
+    private func checkHistory(_ approval: SampleApproval, history: [SampleReceiptRecord]) throws {
+        if singleUse {
+            guard history.isEmpty else { throw ApprovalDiagnostic.Reason.duplicate }
+            guard approval.targets.count == 1, let target = approval.targets.first,
+                PilotPermit.accepts(path: target.target)
+            else { throw ApprovalDiagnostic.Reason.invalidTarget }
+        }
+        guard !history.contains(where: { $0.id == approval.id }) else { throw ApprovalDiagnostic.Reason.duplicate }
+        // A second process can finish (or lose a reply) after this review.
+        // Check again while owning the same lock used to publish the new batch.
+        if routine {
+            guard reviewedHistory == Set(history.map(\.id)),
+                available(approval.plan, history: history).candidates == approval.plan.candidates
+            else { throw ApprovalDiagnostic.Reason.reportChanged }
+        }
+    }
+
+    private func available(_ plan: SamplePlan, history: [SampleReceiptRecord]) -> SamplePlan {
+        let uncertain = Set(
+            history.flatMap(\.results).compactMap { result -> String? in
+                if case .unverified = result.status { return result.id }
+                return nil
+            })
+        var held = plan.held
+        let choices = plan.candidates.filter { target in
+            let reason: String
+            if uncertain.contains(target.item.id) {
+                reason = "Check previous attempt"
+            } else if !PilotPermit.accepts(path: target.target) || target.item.gigabytes == nil {
+                reason = "Unavailable for cleanup"
+            } else {
+                return true
+            }
+            held.append(CleanupOutcome(item: target.item, status: .held(reason)))
+            return false
+        }
+        return SamplePlan(disposable: plan, candidates: choices, held: held)
     }
 
     private func isReviewable(_ plan: SamplePlan) -> Bool {

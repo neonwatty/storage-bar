@@ -2,7 +2,7 @@
 
 **Outcome.** Quick Review shows what can be cleaned, lets the owner approve a specific batch, and keeps a durable receipt. The daily scan and Scan Now feed the same planner. App and CLI callers use the same policy and verification.
 
-**Current checkpoint** Phases 1–4 and [PRs #6–8](#phase-5--enable-real-cache-cleanup) merged. [PR #9](https://github.com/neonwatty/storage-bar/pull/9) passed independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52401072100) at `a585832`. Its rehearsal used disposable projects. The ordinary app and morning job remain report-only. [5C.3](#5c3--pilot-one-real-cache) records the remaining live work.
+**Current checkpoint** Phases 1–4 and [PRs #6–8](#phase-5--enable-real-cache-cleanup) merged. [PR #9](https://github.com/neonwatty/storage-bar/pull/9) passed independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52401072100) at `a585832` and merged at `39d96c0`. [PR #10](https://github.com/neonwatty/storage-bar/pull/10) merged the longer plan at `3c32f6f`. The pilot rehearsal used disposable projects. The ordinary app and morning job remain report-only. [5C.3](#5c3--pilot-one-real-cache) records the remaining live work.
 
 [Mac-first roadmap](roadmap.md) · [Approval gates](#when-the-run-can-continue) · [PR receipts](#checklist-for-every-pr) · [Approved UX](fixture-ux-plan.md)
 
@@ -409,16 +409,16 @@ Prove one real cache removal, then turn the rehearsal into an everyday workflow.
 
 **If the pilot stops** Before dispatch, a missing candidate can wait for a later read-only scan. After a recorded attempt, even a hold spends the pilot. A new click cannot reopen it. Preserve the claim and journal. Reconcile the outcome, then either defer live enablement or seek approval for a separately registered pilot with its own history, followed by a new preview and exact target decision.
 
-**Receipt** Pending. The test package passed on disposable projects. Owner decisions on installation and the exact real cache are separate.
+**Receipt** In progress. The [merged tree](https://github.com/neonwatty/storage-bar/actions/runs/52413710086) passed CI. A clean package from `39d96c0` passed local `make check`, nested signature, sandbox, registration and component comparisons. The previous build passed signature verification. The exact candidate still needs an authorized isolated installation and rollback rehearsal. No live installation or removal.
 
 ### 5D — Approve each batch once
 
 **Scope and dependencies** One worker and journal PR after 5C.2. Develop on disposable projects while 5C.3 is pending. Keep the pilot’s one-attempt limit intact for pilot installations.
 
-- [ ] **Work** Add a routine mode that binds each approval to a fresh observation, effective policy, engine, ordered targets and actions. Persist the claim before dispatch. Recheck and record each target. Retain older receipts.
-- [ ] **Done** A fresh approval can start a second batch. Replaying the first approval, racing two callers or relaunching after a lost reply cannot repeat an action. Cancellation preserves finished results.
-- [ ] **Verify** Run `make check`. Use two separate batches, duplicate requests, a replacement cache and a forced disconnect after the first effect. Inspect original paths and journal entries. Reopen the app and confirm no automatic retry.
-- **Receipt** Pending. Record both batch outcomes and recovery evidence. Keep live use gated on 5C.3 and the reviewed rollout.
+- [x] **Work** Add a routine mode that binds each approval to a fresh observation, effective policy, engine, ordered targets and actions. Persist the claim before dispatch. Recheck and record each target. Retain older receipts.
+- [x] **Done** A fresh approval can start a second batch. Replaying the first approval, racing two callers or relaunching after a lost reply cannot repeat an action. Cancellation preserves finished results.
+- [x] **Verify** Run `make check`. Use two separate batches, duplicate requests, a replacement cache and a forced disconnect after the first effect. Inspect original paths and journal entries. Reopen the app and confirm no automatic retry.
+- **Receipt** Implementation `8fc8224` on `3c32f6f` passed isolated `make check` with 96 scanner and 92 Swift tests, strict lint, Release and Periphery. Two approvals removed distinct temporary caches. Changed order, the wrong approval ID, missing claims and replay were refused. Review found a second caller could retain a stale selection after a lost reply. The journal is now rechecked under the lock and the second caller cannot dispatch. Unknown outcomes remain held. See the [batch PR](https://github.com/neonwatty/storage-bar/pull/11) for final review and CI. Live use remains gated on 5C.3 and a reviewed rollout.
 
 ### 5E — Use Quick Review and History every day
 
@@ -667,7 +667,23 @@ Use the [PR checklist](#checklist-for-every-pr) for each slice below and split c
 - [ ] **Work** Map the shared models, local reader, service, web assets, menu, packaging, release pipelines and ownership. Identify the current and previous supported phone clients. Record fixture inputs and expected API responses.
 - [ ] **Done** Every component has a source revision, destination, compatibility check and rollback owner. Each product can be tested independently before any transfer.
 - [ ] **Verify** Compare the source against the recorded revision before each import. Reproduce the baseline with synthetic data. Preserve both the combined and production dead-code checks until replacement audits pass.
-- **Receipt** Initial [source comparison](https://github.com/neonwatty/codex-automation-browser/compare/609be42b73a7a1917276fa87b60bd6cdc51f5ae9...a305671a2bbec65a6aa6fec0dc2f35d30fe27573) found only README and CI changes. Recheck before import. Component map and compatibility fixtures pending.
+**B0 receipt · source inspection only.** At review, [Codex Automation Browser main](https://github.com/neonwatty/codex-automation-browser/tree/a305671a2bbec65a6aa6fec0dc2f35d30fe27573) was `a305671`. [Two commits since `609be42`](https://github.com/neonwatty/codex-automation-browser/compare/609be42b73a7a1917276fa87b60bd6cdc51f5ae9...a305671a2bbec65a6aa6fec0dc2f35d30fe27573) changed only the README and CI triggers. StorageBar main was `39d96c0`. Refresh both revisions before import. The table proposes ownership. The existing repo retains each working component until its replacement passes.
+
+| Source at `a305671` | Destination and proposed rollback owner | Proof before switching |
+| --- | --- | --- |
+| `Shared/Sources/BonsaiKit` and `Shared/Tests` | B2 Mac package maintainer. Both [Mac](https://github.com/neonwatty/codex-automation-browser/blob/a305671a2bbec65a6aa6fec0dc2f35d30fe27573/mac/Package.swift) and [iOS](https://github.com/neonwatty/codex-automation-browser/blob/a305671a2bbec65a6aa6fec0dc2f35d30fe27573/ios/project.yml) currently use `../Shared`. | Run the package tests. Compare inventory, scheduling, grouping and run outcomes in both clients. Retain the previous package and phone pin. |
+| `mac/Sources/BonsaiService` readers, `ColdSQLite`, `mac/Package.resolved` and `reader/` reference | B3 Mac reader maintainer | Run [parity fixtures](https://github.com/neonwatty/codex-automation-browser/blob/a305671a2bbec65a6aa6fec0dc2f35d30fe27573/mac/parity.js) with optional thread metadata, time zone changes and closed or active databases. Expect three tasks, two runs, zero mismatches in the base fixture and no source writes. |
+| `BonsaiService`, `Shadow`, launcher and web bundle | B4/B6 service operator | [Package](https://github.com/neonwatty/codex-automation-browser/blob/a305671a2bbec65a6aa6fec0dc2f35d30fe27573/mac/package-origin.sh) the Release executable and launcher with `index.html`, `app.js` and `styles.css`. Keep [web inputs](https://github.com/neonwatty/codex-automation-browser/blob/a305671a2bbec65a6aa6fec0dc2f35d30fe27573/mac/web.sh), npm lockfile, diagnostics and recovery tests. Rehearse restoring the previous Swift package. |
+| `mac/Sources/Companion` and local preview | B5 Mac app maintainer | One menu, local reads with the service down and continued phone refresh after quitting the menu. Keep the previous app available. |
+| `ios/project.yml`, `AutomationBrowser`, `BrowserTests`, `DirectoryTests`, preflight and TestFlight flow | B7 iOS release owner | Clean build with a pinned package, simulator tests, unsigned archive and a verified prior client for recovery. |
+
+**Compatibility checks to run.** Use [synthetic inventory and owner fixtures](https://github.com/neonwatty/codex-automation-browser/blob/a305671a2bbec65a6aa6fec0dc2f35d30fe27573/mac/fixtures.js) against the previous and candidate Swift packages. Compare each supported client with each server.
+
+- [ ] `GET /data` returns the same ordered inventory without prompts or summaries. The owner can read matching task and run keys from `/audit` and the chosen instructions from `/prompt/<task-key>`. Expect 403 without owner access and 404 on the local preview for the two owner routes. Verify fresh reads after a temporary 503.
+- [ ] Repeat the [simulator recovery sequence](https://github.com/neonwatty/codex-automation-browser/blob/a305671a2bbec65a6aa6fec0dc2f35d30fe27573/ios/README.md) with `--owner-recovery-fixture`. Expect titles only, retained inventory on outage, restored reports, then sign-in with private views cleared. Record device results separately.
+- [ ] Preserve [CI](https://github.com/neonwatty/codex-automation-browser/blob/a305671a2bbec65a6aa6fec0dc2f35d30fe27573/.github/workflows/ci.yml) through the split. Reproduce Node 22/24 checks, `npm run check:swift`, combined Debug and production Periphery audits and `Bonsai PR verification`. Keep StorageBar’s own `make check`.
+
+**Pending.** Source declares 0.1.0 (4). The [earlier audit](https://github.com/neonwatty/codex-automation-browser/blob/a305671a2bbec65a6aa6fec0dc2f35d30fe27573/docs/roadmap.md) records internal distribution of build 2. Confirm the current and previous supported builds, rollback owners and tested revisions before claiming compatibility. The [cutover guide](https://github.com/neonwatty/codex-automation-browser/blob/a305671a2bbec65a6aa6fec0dc2f35d30fe27573/mac/CUTOVER.md) records Swift already serving production. Keep Node as a separate metadata fallback. Live routing, rollback and retirement need explicit approval. No runtime verification or transfer occurred in B0.
 
 ### B1 — Establish repository ownership and branding
 

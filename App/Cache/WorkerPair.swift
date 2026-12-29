@@ -15,7 +15,11 @@ struct WorkerPair: Sendable {
     static var testingPilot: Bool { isFixture(Bundle.main.bundleIdentifier ?? "") }
 
     static var pilotAvailable: Bool {
-        pilotDirectory(for: .main) != nil
+        !batches(.main) && pilotDirectory(for: .main) != nil
+    }
+
+    private static func batches(_ bundle: Bundle) -> Bool {
+        bundle.object(forInfoDictionaryKey: "StorageBarCacheBatches") as? Bool == true
     }
 
     private static func isFixture(_ name: String) -> Bool {
@@ -23,7 +27,8 @@ struct WorkerPair: Sendable {
     }
 
     private static func pilotDirectory(for bundle: Bundle) -> URL? {
-        guard bundle.object(forInfoDictionaryKey: "StorageBarCachePilot") as? Bool == true,
+        let pilot = bundle.object(forInfoDictionaryKey: "StorageBarCachePilot") as? Bool == true
+        guard pilot != batches(bundle),
             let id = bundle.bundleIdentifier
         else { return nil }
         let app = bundle.bundleURL.standardizedFileURL
@@ -57,7 +62,8 @@ struct WorkerPair: Sendable {
         let permit = try directory.map { directory in
             let nodeHash = try digest(at: executable, identifier: "node")
             let hashes = [hostHash, workerHash, nodeHash].map(hex).joined(separator: " ")
-            return PilotPermit(directory: directory, registration: "storagebar-cache-pilot-v1 \(hashes)\n")
+            let mode = batches(bundle) ? "batches" : "pilot"
+            return PilotPermit(directory: directory, registration: "storagebar-cache-\(mode)-v1 \(hashes)\n")
         }
         return try Self(
             service: service, hostRequirement: requirement(digest: hostHash),

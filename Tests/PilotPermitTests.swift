@@ -110,6 +110,32 @@ struct PilotPermitTests {
         #expect(try Data(contentsOf: used) == Data(digest.utf8))
     }
 
+    @Test func routineClaimsAreExclusiveAndSeparateFromThePilot() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try createDirectory()
+        try writePin()
+        let registration = "storagebar-cache-batches-v1 fixture\n"
+        let batch = PilotPermit(directory: directory, registration: registration)
+        let pair = ["/project/one/.next", "/project/two/.next-local"]
+        let request = try perform(targets: pair)
+        #expect(throws: WorkerWire.Failure.unavailable) { try batch.prepare(request) }
+        let registrationURL = directory.appending(component: "cache-batches.pin")
+        try Data(registration.utf8).write(to: registrationURL)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: registrationURL.path)
+        let duplicate = try perform(targets: [pair[0], pair[0]])
+        #expect(throws: WorkerWire.Failure.incompatible) { try batch.prepare(duplicate) }
+        let bytes = try batch.prepare(request)
+        let fields = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        let identifier = try #require(fields["id"] as? String)
+        let name = "cache-batch-\(identifier.lowercased()).used"
+        let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        #expect(try Data(contentsOf: directory.appending(component: name)) == Data(digest.utf8))
+        let reopened = PilotPermit(directory: directory, registration: registration)
+        #expect(throws: WorkerWire.Failure.unavailable) { try reopened.prepare(request) }
+        _ = try reopened.prepare(perform(targets: [pair[1]]))
+        #expect(!FileManager.default.fileExists(atPath: used.path))
+    }
+
     private func createDirectory() throws {
         try FileManager.default.createDirectory(
             at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
