@@ -144,9 +144,7 @@ final class CleanupPreview {
 
     func usesCaches(for item: CleanupItem) -> Bool { cachesOnly.contains(item.id) }
 
-    func hasCaches(for item: CleanupItem) -> Bool {
-        candidates.contains { item.includes.contains($0.id) }
-    }
+    func hasCaches(for item: CleanupItem) -> Bool { candidates.contains { item.includes.contains($0.id) } }
 
     func useCaches(for item: CleanupItem) {
         guard ready.contains(item), hasCaches(for: item) else { return }
