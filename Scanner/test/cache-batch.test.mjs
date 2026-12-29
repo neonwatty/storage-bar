@@ -15,7 +15,7 @@ import process from "node:process";
 import { test } from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { URL } from "node:url";
-import { fixture } from "./cache-fixture.mjs";
+import { fixture, generatedFile } from "./cache-fixture.mjs";
 
 // Load the scanner only in a fresh process with a synthetic HOME and commands.
 // The program comes from the test body. All paths and JSON travel on stdin.
@@ -104,7 +104,7 @@ test("a missing cache is recognized without claiming a removal", (t) => {
   exercise(f, ({ assert, prepare, targets }) => {
     assert.equal(prepare().next(targets[0]).status, "alreadyRemoved");
   });
-  assert.ok(existsSync(join(original, "generated")));
+  assert.ok(existsSync(join(original, "example/generated")));
 });
 
 test("false success leaves an unverified outcome and stops the next attempt", (t) => {
@@ -120,7 +120,7 @@ test("false success leaves an unverified outcome and stops the next attempt", (t
       assert.equal(batch.next(targets[1]).status, "held");
     },
   );
-  assert.ok(existsSync(join(f.targets[1], "generated")));
+  assert.ok(existsSync(generatedFile(f.targets[1])));
 });
 
 function addBind(f) {
@@ -147,8 +147,8 @@ const changes = {
   "same-timestamp replacement"(f) {
     const old = statSync(f.target);
     renameSync(f.target, join(f.env.HOME, "saved"));
-    mkdirSync(f.target);
-    writeFileSync(join(f.target, "generated"), "disposable");
+    mkdirSync(join(f.target, "example"), { recursive: true });
+    writeFileSync(generatedFile(f.target), "disposable");
     utimesSync(f.target, old.atime, old.mtime);
   },
   "active process"(f) {
@@ -158,7 +158,7 @@ const changes = {
     );
   },
   "newly tracked file"(f) {
-    f.git("-C", f.path, "add", "-f", "--", join(f.target, "generated"));
+    f.git("-C", f.path, "add", "-f", "--", generatedFile(f.target));
   },
   "linked target"(f) {
     const original = join(f.env.HOME, "saved");
@@ -208,10 +208,7 @@ for (const [name, change] of Object.entries(changes)) {
       const result = prepare().next(targets[0]);
       assert.equal(result.status, "held");
     });
-    assert.equal(
-      readFileSync(join(f.target, "generated"), "utf8"),
-      "disposable",
-    );
+    assert.equal(readFileSync(generatedFile(f.target), "utf8"), "disposable");
   });
 }
 
@@ -267,7 +264,7 @@ test("an interrupted move cannot look like success on retry or verification", (t
   assert.equal(check.status, 2, check.stderr);
   assert.equal(JSON.parse(check.stdout).results[0].status, "unverified");
   assert.ok(existsSync(join(pending, "pending", "generated")));
-  assert.ok(existsSync(join(f.targets[1], "generated")));
+  assert.ok(existsSync(generatedFile(f.targets[1])));
 });
 
 test("removing the first sibling invalidates the checkout observation for the second", (t) => {
@@ -278,5 +275,5 @@ test("removing the first sibling invalidates the checkout observation for the se
     assert.equal(batch.next(targets[1]).status, "held");
   });
   assert.ok(!existsSync(f.targets[0]));
-  assert.ok(existsSync(join(f.targets[1], "generated")));
+  assert.ok(existsSync(generatedFile(f.targets[1])));
 });

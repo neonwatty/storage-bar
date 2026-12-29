@@ -17,6 +17,7 @@ import { inventoryWorktrees } from "../dist/maintenance/worktree-plan.js";
 import { readActivity } from "../dist/maintenance/activity.js";
 import { loadConfig } from "../dist/maintenance/config.js";
 import { dayMs } from "../dist/maintenance/model.js";
+import { npmInputs, npmPaths } from "./cache-fixture.mjs";
 import { command } from "../dist/maintenance/system.js";
 
 const now = Date.parse("2026-12-04T12:00:00Z");
@@ -34,8 +35,7 @@ function ageTree(path, time) {
     path,
     join(path, ".gitignore"),
     join(path, "app.js"),
-    join(path, "node_modules"),
-    join(path, "node_modules/package.js"),
+    ...npmPaths(path),
     join(path, ".env"),
     join(gd, "HEAD"),
     join(gd, "index"),
@@ -56,6 +56,7 @@ function setup(t) {
   git(project, "config", "user.email", "fixture@example.test");
   writeFileSync(join(project, ".gitignore"), "node_modules/\n.next/\n.env\n");
   writeFileSync(join(project, "app.js"), "fixture");
+  npmInputs(project);
   git(project, "add", ".");
   git(project, "commit", "-m", "fixture");
   const publishedRef = "refs/remotes/origin/main";
@@ -72,7 +73,7 @@ function setup(t) {
     const checkout = join(base, name);
     git(project, "worktree", "add", "--detach", checkout, source);
     mkdirSync(join(checkout, "node_modules"));
-    writeFileSync(join(checkout, "node_modules/package.js"), "rebuildable");
+    npmInputs(checkout, true);
     ageTree(checkout, now - days * dayMs);
     return checkout;
   }
@@ -99,7 +100,7 @@ test("registered worktrees can qualify at 30 days and keep primary checkouts", (
   assert.equal(cache.decision, "candidate");
   assert.ok(cache.estimatedBytes > 0);
   assert.equal(f.inspect(f.project)[0].reasons[0], "Primary worktree");
-  assert.equal(existsSync(join(path, "node_modules/package.js")), true);
+  assert.equal(existsSync(join(path, "node_modules/example/generated")), true);
 
   const mid = f.add("between-limits", 14);
   const [middle, generated] = f.inspect(mid);
@@ -263,7 +264,7 @@ test("cache eligibility uses the latest activity across both exact idle boundari
       assert.equal(cache.lastActivityAt, new Date(time).toISOString());
     }
     assert.equal(inspect(null).decision, "hold");
-    for (const name of ["app.js", "node_modules/package.js"]) {
+    for (const name of ["app.js", "node_modules/example/generated"]) {
       const file = join(path, name);
       const recent = new Date(boundary + 1000);
       utimesSync(file, recent, recent);
@@ -278,9 +279,9 @@ test("duplicate links within one cache hold before any file can be removed", (t)
   const f = setup(t);
   const path = f.add("linked", 20);
   const folder = join(path, "node_modules");
-  const source = join(folder, "package.js");
+  const source = join(folder, "example/generated");
   linkSync(source, join(f.base, "store"));
-  assert.equal(f.inspect(path)[1].decision, "candidate");
+  assert.equal(f.inspect(path)[1].decision, "hold");
   const second = join(folder, "other.js");
   linkSync(source, second);
   ageTree(path, now - 20 * dayMs);

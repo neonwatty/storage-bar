@@ -437,7 +437,10 @@ Prove one real cache removal, then turn the rehearsal into an everyday workflow.
 - [ ] **Work** Verify the exact ignored dependency directory, checkout identity, rebuild inputs and use. Hold tracked, active, ambiguous or protected data. Explain the reinstall cost in details. Keep other cache names outside this allowlist.
 - [ ] **Done** A selected dependency directory can be removed and rebuilt in a disposable checkout. Source, manifest, lockfile and skipped cache survive. Neither an approved Next.js cache nor a prior batch grants approval for dependencies.
 - [ ] **Verify** Run `make scanner-check` and `make check`. Test both activity classes and the time boundaries. Change the lockfile or introduce a tracked file after review. Confirm the hold. Rebuild the unchanged fixture and verify its tests pass.
-- **Receipt** Pending. Record qualification, the app selection and rebuild separately. Obtain exact approval for the first real dependency directory.
+- [x] **Scanner** Require an ignored standalone npm installation with a complete byte-for-byte rebuild proof. Recheck before staging. Hold ambiguous contents and the enclosing worktree.
+- [x] **Scanner verification** Remove and rebuild the disposable installation offline. Verify the package result, skipped Next.js output and tracked files. Change an input or add an unexpected file and expect a hold.
+- [ ] **App** Connect only proven dependencies to batch selection and show the reinstall cost. Obtain separate approval before any real trial.
+- **Scanner receipt** Implementation `308d811` passed isolated `make check` with 119 scanner and 89 Swift tests, Release and Periphery. The first review found a matching install marker could hide unrelated files. The revised scanner compares every installed file and directory with verified local archives. Edited contents, missing or extra files, mismatched declarations and a late lockfile edit all held. The disposable package ran again after offline reinstall. See [supported installs](scanner.md#dependency-proof). Ordinary registry installs and workspaces remain held.
 
 ### 5G — Let agents read storage status
 

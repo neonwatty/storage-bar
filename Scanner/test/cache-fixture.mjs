@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   mkdtempSync,
   realpathSync,
+  readFileSync,
   mkdirSync,
   rmSync,
   writeFileSync,
@@ -11,7 +12,7 @@ import {
   utimesSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
@@ -72,7 +73,86 @@ esac
   );
 }
 
-function project(base, env) {
+// Generate one real offline npm package per test process. All source,
+// generated archives, npm state and installs live in a disposable HOME.
+let sample;
+function packageFiles(root) {
+  const home = mkdtempSync(join(dirname(root), "offline-fixture-"));
+  const source = join(home, "source");
+  const options = {
+    cwd: home,
+    timeout: 30_000,
+    stdio: ["ignore", "pipe", "pipe"],
+    env: {
+      HOME: home,
+      PATH: dirname(process.execPath) + ":/usr/bin:/bin",
+      npm_config_cache: join(home, "npm-cache"),
+    },
+  };
+  const npm = (...args) =>
+    execFileSync(
+      "npm",
+      [...args, "--offline", "--ignore-scripts", "--no-audit", "--no-fund"],
+      options,
+    );
+  try {
+    mkdirSync(join(source, "cache"), { recursive: true });
+    writeFileSync(
+      join(source, "package.json"),
+      JSON.stringify({ name: "example", version: "1.0.0" }),
+    );
+    writeFileSync(join(source, "generated"), "disposable");
+    writeFileSync(join(source, "cache/build.js"), "module.exports = 42");
+    npm("pack", "./source");
+    const dependencies = { example: "file:example-1.0.0.tgz" };
+    writeFileSync(
+      join(home, "package.json"),
+      JSON.stringify({ name: "fixture", version: "1.0.0", dependencies }),
+    );
+    npm("install");
+    const files = [
+      "package.json",
+      "package-lock.json",
+      "example-1.0.0.tgz",
+      "node_modules/.package-lock.json",
+      "node_modules/example/package.json",
+      "node_modules/example/generated",
+      "node_modules/example/cache/build.js",
+    ];
+    return files.map((name) => [name, readFileSync(join(home, name))]);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+}
+
+export function npmInputs(root, installed = false) {
+  sample ??= packageFiles(root);
+  for (const [name, bytes] of sample) {
+    if (installed !== name.startsWith("node_modules/")) continue;
+    const path = join(root, name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, bytes);
+  }
+}
+
+export function npmPaths(path) {
+  if (!sample) return [];
+  return [
+    "node_modules",
+    "node_modules/example",
+    "node_modules/example/cache",
+    ...sample.map(([name]) => name),
+  ].map((name) => join(path, name));
+}
+
+export function generatedFile(target) {
+  return join(
+    target,
+    target.endsWith("/node_modules") ? "example/generated" : "generated",
+  );
+}
+
+function project(base, env, dependencies) {
   const repo = join(base, "repo");
   mkdirSync(repo);
   const git = (...args) =>
@@ -90,6 +170,7 @@ function project(base, env) {
     "node_modules/\n.next/\n.next-local/\n",
   );
   writeFileSync(join(repo, "app.js"), "tracked");
+  if (dependencies) npmInputs(repo);
   git("add", ".");
   git("commit", "-m", "fixture");
   return git;
@@ -101,6 +182,7 @@ function checkout(git, path, names) {
   const outputs = names.map((name) => join(path, name));
   const old = new Date(Date.now() - 16 * dayMs);
   for (const output of outputs) {
+    if (output.endsWith("/node_modules")) continue;
     mkdirSync(output);
     writeFileSync(join(output, "generated"), "disposable");
     utimesSync(join(output, "generated"), old, old);
@@ -111,7 +193,9 @@ function checkout(git, path, names) {
     utimesSync(nested, old, old);
     utimesSync(output, old, old);
   }
+  if (names.includes("node_modules")) npmInputs(path, true);
   for (const p of [
+    ...npmPaths(path),
     path,
     join(path, ".gitignore"),
     join(path, "app.js"),
@@ -137,7 +221,7 @@ export function fixture(t, siblings = false) {
     GIT_CONFIG_NOSYSTEM: "1",
     GIT_TERMINAL_PROMPT: "0",
   };
-  const git = project(base, env);
+  const git = project(base, env, siblings !== "separate");
   const path = join(base, "fixture");
   const names = siblings === "separate" ? [".next"] : ["node_modules"];
   if (siblings === true) names.push(".next");

@@ -5,7 +5,7 @@ import { basename, join } from "node:path";
 import process from "node:process";
 import { test } from "node:test";
 import { URL } from "node:url";
-import { fixture } from "./cache-fixture.mjs";
+import { fixture, generatedFile } from "./cache-fixture.mjs";
 
 // Load modules after isolating HOME, the inventory lock, Git and Docker.
 // Only the test body is code. All fixture paths travel separately on stdin.
@@ -53,7 +53,7 @@ function exercise(f, check) {
 }
 
 function unchanged(target) {
-  assert.equal(readFileSync(join(target, "generated"), "utf8"), "disposable");
+  assert.equal(readFileSync(generatedFile(target), "utf8"), "disposable");
 }
 
 test("the pilot retains inventory but rejects dependencies and altered requests", (t) => {

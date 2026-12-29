@@ -1,3 +1,4 @@
+import { dependencyHold, trackedDependencies } from "./dependencies.js";
 import { bindCheckout, entry } from "./entry.js";
 import { identity, inspectFiles } from "./identity.js";
 import { activityForTree, type Activity } from "./activity.js";
@@ -85,6 +86,8 @@ function wholeReasons(
       "Local changes, files outside the build allowlist, or submodules",
     );
   }
+  if (!reasons.length && trackedDependencies(scan.run, tree.path))
+    reasons.push("Tracked or unknown dependency files");
   if (!published(scan.run, project.path, tree.head, project.publishedRef)) {
     reasons.push(
       "HEAD reachability on the configured remote-tracking ref is unverified",
@@ -98,12 +101,11 @@ function nested(path: string, allPaths: string[]): boolean {
 }
 
 function generatedEntry(
+  tree: Worktree,
   path: string,
   project: Repository,
   scan: Inspection,
-  last: number | null,
-  activity: string[],
-  days: number,
+  { last, activity, days }: ReturnType<typeof assess>,
 ): Entry {
   const reasons = [...activity];
   if (!atLeastDaysOld(last, days, scan.now)) {
@@ -121,7 +123,8 @@ function generatedEntry(
     );
   }
   if (!reasons.length) {
-    const hold = generatedContentsHold(path);
+    const hold =
+      generatedContentsHold(path) ?? dependencyHold(scan.run, tree, path);
     if (hold) reasons.push(hold);
   }
   return entry(
@@ -179,12 +182,9 @@ function inspect(
   if (preflight.length)
     return [entry(tree.path, project, "worktree", preflight, null)];
   const facts = inspectCheckout(scan.run, tree.path);
-  const { observed, activity, last, days, fingerprint } = assess(
-    tree,
-    facts,
-    scan,
-  );
-  facts.lastActivity = last;
+  const assessment = assess(tree, facts, scan);
+  const { observed, activity, fingerprint } = assessment;
+  facts.lastActivity = assessment.last;
   const whole = activity.length
     ? [...activity]
     : wholeReasons(tree, project, scan, facts);
@@ -196,7 +196,7 @@ function inspect(
   )
     activity.push("Worktree contains a nested checkout or protected path");
   const generated = facts.generated.map((path) => {
-    const row = generatedEntry(path, project, scan, last, activity, days);
+    const row = generatedEntry(tree, path, project, scan, assessment);
     row.activityKind = observed.automated
       ? "automated"
       : "human-or-unattributed";

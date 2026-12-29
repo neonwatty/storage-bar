@@ -10,7 +10,7 @@ import {
 import { join } from "node:path";
 import { spawnSync, spawn } from "node:child_process";
 import { test } from "node:test";
-import { fixture } from "./cache-fixture.mjs";
+import { fixture, generatedFile } from "./cache-fixture.mjs";
 
 // Simulate terminal input only inside a disposable subprocess with a private HOME.
 function answer(f, approve) {
@@ -65,7 +65,7 @@ test("a nested change after the plan holds the directory and preserves links", a
   const result = await answer(f, true);
   assert.equal(result.status, 2, result.prompt);
   assert.equal(JSON.parse(result.output).results[0].status, "held");
-  assert.ok(existsSync(join(f.target, "generated")));
+  assert.ok(existsSync(generatedFile(f.target)));
 });
 
 test("an active schedule protects a path with no matching chat", async (t) => {
@@ -88,7 +88,7 @@ test("a sibling that changes during removal is held", async (t) => {
     file,
     `#!/bin/sh
 echo n/unrelated
-if [ ! -d "${f.path}/.next" ]; then echo changed > "${f.target}/generated"; fi
+if [ ! -d "${f.path}/.next" ]; then echo changed > "${generatedFile(f.target)}"; fi
 `,
   );
   const result = await answer(f, true);
@@ -139,7 +139,7 @@ test("changing effective settings invalidates approval even if the cache still q
   const result = await answer(f, true);
   assert.equal(result.status, 2, result.prompt);
   assert.equal(JSON.parse(result.output).results[0].status, "held");
-  assert.ok(f.targets.every((p) => existsSync(join(p, "generated"))));
+  assert.ok(f.targets.every((p) => existsSync(generatedFile(p))));
 });
 
 test("ambiguous and invalid options never fall back to a whole-report prompt", async (t) => {
@@ -153,6 +153,6 @@ test("ambiguous and invalid options never fall back to a whole-report prompt", a
     const result = await answer({ ...f, args: [...f.args, ...options] }, false);
     assert.equal(result.status, 1, result.prompt);
     assert.doesNotMatch(result.prompt, /REMOVE [0-9]+ /);
-    assert.ok(f.targets.every((p) => existsSync(join(p, "generated"))));
+    assert.ok(f.targets.every((p) => existsSync(generatedFile(p))));
   }
 });
