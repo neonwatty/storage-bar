@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   mkdtempSync,
   realpathSync,
+  readFileSync,
   mkdirSync,
   rmSync,
   writeFileSync,
@@ -11,7 +12,7 @@ import {
   utimesSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
@@ -72,40 +73,82 @@ esac
   );
 }
 
-// Keep Next.js-only projects free of dependency setup. Other tests use
-// matching npm metadata without downloading or installing any package.
-export function npmInputs(root, installed = false) {
-  const manifest = {
-    name: "fixture",
-    version: "1.0.0",
-    dependencies: { example: "1.0.0" },
-  };
-  const packages = {
-    "node_modules/example": {
-      version: "1.0.0",
-      integrity: "sha512-" + "A".repeat(86) + "==",
-      resolved: "https://registry.example.invalid/example-1.0.0.tgz",
+// Generate one real offline npm package per test process. All source,
+// generated archives, npm state and installs live in a disposable HOME.
+let sample;
+function packageFiles(root) {
+  const home = mkdtempSync(join(dirname(root), "offline-fixture-"));
+  const source = join(home, "source");
+  const options = {
+    cwd: home,
+    timeout: 30_000,
+    stdio: ["ignore", "pipe", "pipe"],
+    env: {
+      HOME: home,
+      PATH: dirname(process.execPath) + ":/usr/bin:/bin",
+      npm_config_cache: join(home, "npm-cache"),
     },
   };
-  if (installed) {
-    mkdirSync(join(root, "node_modules/example"));
+  const npm = (...args) =>
+    execFileSync(
+      "npm",
+      [...args, "--offline", "--ignore-scripts", "--no-audit", "--no-fund"],
+      options,
+    );
+  try {
+    mkdirSync(join(source, "cache"), { recursive: true });
     writeFileSync(
-      join(root, "node_modules/example/package.json"),
+      join(source, "package.json"),
       JSON.stringify({ name: "example", version: "1.0.0" }),
     );
+    writeFileSync(join(source, "generated"), "disposable");
+    writeFileSync(join(source, "cache/build.js"), "module.exports = 42");
+    npm("pack", "./source");
+    const dependencies = { example: "file:example-1.0.0.tgz" };
     writeFileSync(
-      join(root, "node_modules/.package-lock.json"),
-      JSON.stringify({ lockfileVersion: 3, packages }),
+      join(home, "package.json"),
+      JSON.stringify({ name: "fixture", version: "1.0.0", dependencies }),
     );
-    return;
+    npm("install");
+    const files = [
+      "package.json",
+      "package-lock.json",
+      "example-1.0.0.tgz",
+      "node_modules/.package-lock.json",
+      "node_modules/example/package.json",
+      "node_modules/example/generated",
+      "node_modules/example/cache/build.js",
+    ];
+    return files.map((name) => [name, readFileSync(join(home, name))]);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
   }
-  writeFileSync(join(root, "package.json"), JSON.stringify(manifest));
-  writeFileSync(
-    join(root, "package-lock.json"),
-    JSON.stringify({
-      lockfileVersion: 3,
-      packages: { "": manifest, ...packages },
-    }),
+}
+
+export function npmInputs(root, installed = false) {
+  sample ??= packageFiles(root);
+  for (const [name, bytes] of sample) {
+    if (installed !== name.startsWith("node_modules/")) continue;
+    const path = join(root, name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, bytes);
+  }
+}
+
+export function npmPaths(path) {
+  if (!sample) return [];
+  return [
+    "node_modules",
+    "node_modules/example",
+    "node_modules/example/cache",
+    ...sample.map(([name]) => name),
+  ].map((name) => join(path, name));
+}
+
+export function generatedFile(target) {
+  return join(
+    target,
+    target.endsWith("/node_modules") ? "example/generated" : "generated",
   );
 }
 
@@ -139,6 +182,7 @@ function checkout(git, path, names) {
   const outputs = names.map((name) => join(path, name));
   const old = new Date(Date.now() - 16 * dayMs);
   for (const output of outputs) {
+    if (output.endsWith("/node_modules")) continue;
     mkdirSync(output);
     writeFileSync(join(output, "generated"), "disposable");
     utimesSync(join(output, "generated"), old, old);
@@ -151,12 +195,7 @@ function checkout(git, path, names) {
   }
   if (names.includes("node_modules")) npmInputs(path, true);
   for (const p of [
-    join(path, "package.json"),
-    join(path, "package-lock.json"),
-    join(path, "node_modules/.package-lock.json"),
-    join(path, "node_modules/example"),
-    join(path, "node_modules/example/package.json"),
-    join(path, "node_modules"),
+    ...npmPaths(path),
     path,
     join(path, ".gitignore"),
     join(path, "app.js"),

@@ -6,10 +6,12 @@ import {
   lstatSync,
   openSync,
   readFileSync,
+  readdirSync,
   realpathSync,
 } from "node:fs";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { npmArchive } from "./npm-tar.js";
 import { object } from "./config.js";
 import { git, type Worktree } from "./git-inventory.js";
 import { beneath, canonicalDir, type Command } from "./system.js";
@@ -19,7 +21,7 @@ function requireInput(valid: unknown): asserts valid {
 }
 
 function readInput(path: string) {
-  requireInput(realpathSync(path) === path);
+  requireInput(lstatSync(path).isFile() && realpathSync(path) === path);
   const file = openSync(
     path,
     constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
@@ -73,6 +75,8 @@ const otherManagers = [
   "pnpm-lock.yaml",
   "pnpm-workspace.yaml",
   "npm-shrinkwrap.json",
+  ".npmrc",
+  "binding.gyp",
 ];
 
 function standalone(root: string, project: string) {
@@ -96,97 +100,114 @@ function json(data: Buffer) {
   );
 }
 
-function matchesManifest(
-  manifest: Record<string, unknown>,
-  source: Record<string, unknown>,
-  pins: Record<string, unknown>,
-) {
-  requireInput(typeof manifest.name === "string" && manifest.name.length > 0);
-  requireInput(!("workspaces" in manifest) && !("workspaces" in source));
-  if ("packageManager" in manifest) {
-    requireInput(
-      typeof manifest.packageManager === "string" &&
-        /^npm@\d/.test(manifest.packageManager),
-    );
-  }
-  requireInput(
-    manifest.name === source.name && manifest.version === source.version,
-  );
-  let direct = 0;
-  for (const field of [
+// Deliberately narrow offline subset. Only direct, unscoped dependencies
+// supplied as tracked tarballs in this project can be proven rebuildable.
+function directDependencies(manifest: Record<string, unknown>) {
+  const { name, version, dependencies } = manifest;
+  requireInput(typeof name === "string" && name.length > 0);
+  requireInput(typeof version === "string" && /^\d+\.\d+\.\d+$/.test(version));
+  const supported = [
+    "name",
+    "version",
+    "private",
+    "type",
+    "description",
     "dependencies",
-    "devDependencies",
-    "optionalDependencies",
-    "peerDependencies",
-  ]) {
-    requireInput(isDeepStrictEqual(manifest[field], source[field]));
-    if (manifest[field] === undefined) continue;
-    for (const [name, spec] of Object.entries(object(manifest[field]))) {
-      requireInput(typeof spec === "string" && spec.length > 0);
-      if (field === "peerDependencies") continue;
-      requireInput(Object.hasOwn(pins, "node_modules/" + name));
-      direct++;
+  ];
+  requireInput(Object.keys(manifest).every((key) => supported.includes(key)));
+  const entries = Object.entries(object(dependencies));
+  requireInput(entries.length > 0 && entries.length <= 16);
+  return entries;
+}
+
+// Check the inventory in both directions, including empty directories. All
+// paths originate in the strict archive reader, never from the install.
+function comparePackage(path: string, files: Map<string, Buffer>) {
+  const expected = new Map<string, Set<string>>();
+  for (const [name, data] of files) {
+    const file = join(path, name);
+    requireInput(readInput(file).equals(data));
+    for (let child = file; child !== path; child = dirname(child)) {
+      const dir = dirname(child);
+      const names = expected.get(dir) ?? new Set<string>();
+      names.add(basename(child));
+      expected.set(dir, names);
     }
   }
-  requireInput(direct > 0);
-}
-
-function verifyPins(
-  run: Command,
-  root: string,
-  project: string,
-  pins: Record<string, unknown>,
-) {
-  for (const [key, value] of Object.entries(pins)) {
-    if (key === "") continue;
-    const { version, resolved, integrity, link } = object(value);
-    requireInput(
-      /^(?:node_modules\/(?:@[a-zA-Z0-9._-]+\/)?[a-zA-Z0-9_-][a-zA-Z0-9._-]*\/)*node_modules\/(?:@[a-zA-Z0-9._-]+\/)?[a-zA-Z0-9_-][a-zA-Z0-9._-]*$/.test(
-        key,
-      ) && !link,
-    );
-    requireInput(
-      typeof version === "string" && version && typeof resolved === "string",
-    );
-    requireInput(
-      typeof integrity === "string" &&
-        /^sha512-[a-zA-Z0-9+/]{86}==$/.test(integrity),
-    );
-    if (resolved.startsWith("https://")) continue;
-    // A local tarball must itself survive cleanup and match the lock.
-    requireInput(/^file:[^%?#]+\.tgz$/.test(resolved));
-    const input = resolve(project, resolved.slice(5));
-    requireInput(
-      beneath(input, project) &&
-        !relative(project, input).split("/").includes("node_modules"),
-    );
-    const data = tracked(run, root, input);
-    requireInput(
-      "sha512-" + createHash("sha512").update(data).digest("base64") ===
-        integrity,
-    );
+  for (const [dir, names] of expected) {
+    requireInput(canonicalDir(dir));
+    requireInput(isDeepStrictEqual(readdirSync(dir).sort(), [...names].sort()));
   }
 }
 
-function verifyInstall(path: string, pins: Record<string, unknown>) {
-  const installed = json(readInput(join(path, ".package-lock.json")));
-  requireInput(installed.lockfileVersion === 3);
-  const entries = Object.entries(object(installed.packages));
-  requireInput(entries.length > 0);
-  for (const [key, value] of entries) {
-    const pin = object(pins[key]);
-    const actual = object(value);
-    requireInput(key !== "" && Object.hasOwn(pins, key));
-    const location = join(dirname(path), key);
-    requireInput(beneath(location, path) && canonicalDir(location));
-    const pkg = json(readInput(join(location, "package.json")));
-    requireInput(
-      pkg.version === pin.version &&
-        !actual.link &&
-        actual.version === pin.version &&
-        actual.integrity === pin.integrity &&
-        actual.resolved === pin.resolved,
-    );
+function verifyPackage(
+  run: Command,
+  root: string,
+  path: string,
+  name: string,
+  spec: unknown,
+  pin: Record<string, unknown>,
+) {
+  requireInput(/^[a-z0-9][a-z0-9._-]*$/.test(name) && name !== "node_modules");
+  requireInput(
+    typeof spec === "string" &&
+      /^file:[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.tgz$/.test(spec),
+  );
+  const input = join(dirname(path), spec.slice(5));
+  const bytes = tracked(run, root, input);
+  const integrity =
+    "sha512-" + createHash("sha512").update(bytes).digest("base64");
+  const { version } = pin;
+  requireInput(typeof version === "string" && /^\d+\.\d+\.\d+$/.test(version));
+  requireInput(isDeepStrictEqual(pin, { version, resolved: spec, integrity }));
+  const files = npmArchive(bytes);
+  const pkg = json(files.get("package.json")!);
+  requireInput(pkg.name === name && pkg.version === version);
+  const supported = [
+    "name",
+    "version",
+    "private",
+    "main",
+    "description",
+    "type",
+    "files",
+  ];
+  requireInput(Object.keys(pkg).every((key) => supported.includes(key)));
+  const location = join(path, name);
+  requireInput(canonicalDir(location));
+  comparePackage(location, files);
+}
+
+function verifyInstall(run: Command, root: string, path: string) {
+  const project = dirname(path);
+  standalone(root, project);
+  const manifest = json(tracked(run, root, join(project, "package.json")));
+  const lock = json(tracked(run, root, join(project, "package-lock.json")));
+  const entries = directDependencies(manifest);
+  const { name, version, dependencies } = manifest;
+  const { "": source, ...pins } = object(lock.packages);
+  const metadata = { name, version, lockfileVersion: 3, requires: true };
+  requireInput(
+    isDeepStrictEqual(lock, { ...metadata, packages: lock.packages }),
+  );
+  requireInput(isDeepStrictEqual(source, { name, version, dependencies }));
+  requireInput(Object.keys(pins).length === entries.length);
+  const names = entries.map(([key]) => key);
+  requireInput(canonicalDir(path));
+  requireInput(
+    isDeepStrictEqual(
+      readdirSync(path).sort(),
+      [".package-lock.json", ...names].sort(),
+    ),
+  );
+  // Reject unaccounted-for bytes even in the generated hidden lock.
+  const marker = readInput(join(path, ".package-lock.json"));
+  const expected =
+    JSON.stringify({ ...metadata, packages: pins }, null, 2) + "\n";
+  requireInput(marker.equals(Buffer.from(expected)));
+  for (const [key, spec] of entries) {
+    const pin = object(pins["node_modules/" + key]);
+    verifyPackage(run, root, path, key, spec, pin);
   }
 }
 
@@ -209,15 +230,7 @@ export function dependencyHold(
     requireInput(commit.status === 0 && commit.output.trim() === head);
     requireInput(indexed.status === 0 && !indexed.output);
     requireInput(git(run, root, "check-ignore", "-q", "--", path).status === 0);
-    const project = dirname(path);
-    standalone(root, project);
-    const manifest = json(tracked(run, root, join(project, "package.json")));
-    const lock = json(tracked(run, root, join(project, "package-lock.json")));
-    requireInput(lock.lockfileVersion === 2 || lock.lockfileVersion === 3);
-    const pins = object(lock.packages);
-    matchesManifest(manifest, object(pins[""]), pins);
-    verifyPins(run, root, project, pins);
-    verifyInstall(path, pins);
+    verifyInstall(run, root, path);
     return null;
   } catch {
     return "Cannot verify a standalone npm install and its tracked rebuild inputs";

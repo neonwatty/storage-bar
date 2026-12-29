@@ -2,12 +2,8 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
-  mkdirSync,
   readFileSync,
   readdirSync,
-  renameSync,
-  symlinkSync,
-  unlinkSync,
   lutimesSync,
   writeFileSync,
 } from "node:fs";
@@ -16,6 +12,7 @@ import process from "node:process";
 import { test } from "node:test";
 import { URL } from "node:url";
 import { dayMs } from "../dist/maintenance/model.js";
+import { missing } from "./npm-invalid.mjs";
 import { fixture } from "./cache-fixture.mjs";
 
 function age(f) {
@@ -95,54 +92,6 @@ function assertHeld(f) {
   assert.equal(next.decision, "candidate");
 }
 
-const missing = {
-  "no tracked lockfile"(f) {
-    unlinkSync(join(f.path, "package-lock.json"));
-  },
-  "a conflicting package manager"(f) {
-    writeFileSync(join(f.path, "pnpm-lock.yaml"), "fixture");
-  },
-  "an ambiguous workspace"(f) {
-    const path = join(f.path, "package.json");
-    const manifest = JSON.parse(readFileSync(path, "utf8"));
-    manifest.workspaces = ["packages/*"];
-    writeFileSync(path, JSON.stringify(manifest));
-  },
-  "a mismatched lockfile"(f) {
-    const path = join(f.path, "package-lock.json");
-    const lock = JSON.parse(readFileSync(path, "utf8"));
-    lock.packages[""].dependencies.example = "1.0.1";
-    writeFileSync(path, JSON.stringify(lock));
-  },
-  "a missing npm install marker"(f) {
-    unlinkSync(join(f.target, ".package-lock.json"));
-  },
-  "a stale lock with a missing package"(f) {
-    renameSync(join(f.target, "example"), join(f.env.HOME, "saved"));
-  },
-  "a linked dependency"(f) {
-    const saved = join(f.env.HOME, "saved");
-    renameSync(join(f.target, "example"), saved);
-    symlinkSync(saved, join(f.target, "example"));
-  },
-  "a different installed version"(f) {
-    writeFileSync(
-      join(f.target, "example/package.json"),
-      JSON.stringify({ name: "example", version: "2.0.0" }),
-    );
-  },
-  "an unrelated install marker"(f) {
-    const path = join(f.target, ".package-lock.json");
-    const lock = JSON.parse(readFileSync(path, "utf8"));
-    lock.packages["node_modules/example"].version = "2.0.0";
-    writeFileSync(path, JSON.stringify(lock));
-  },
-  "a symlink in place of the manifest"(f) {
-    renameSync(join(f.path, "package.json"), join(f.path, "saved.json"));
-    symlinkSync("saved.json", join(f.path, "package.json"));
-  },
-};
-
 for (const [reason, change] of Object.entries(missing)) {
   test(reason + " holds dependencies and their worktree only", (t) => {
     const f = fixture(t, true);
@@ -173,7 +122,7 @@ test("assume-unchanged cannot hide an edited rebuild input", (t) => {
   age(f);
   assertHeld(f);
   assert.equal(attempt(f, original), "held");
-  assert.ok(existsSync(join(f.target, "generated")));
+  assert.ok(existsSync(join(f.target, "example/generated")));
 });
 
 test("committed dependencies cannot be removed indirectly with the checkout", (t) => {
@@ -191,7 +140,10 @@ test("the final staging guard sees a late change to the tracked lockfile", (t) =
   const f = fixture(t, true);
   assert.equal(attempt(f, f.scan(), true), "held");
   assert.equal(readFileSync(join(f.path, "package-lock.json"), "utf8"), "{}");
-  assert.equal(readFileSync(join(f.target, "generated"), "utf8"), "disposable");
+  assert.equal(
+    readFileSync(join(f.target, "example/generated"), "utf8"),
+    "disposable",
+  );
   assert.ok(
     !readdirSync(f.path).some((name) => name.startsWith(".storagebar-")),
   );
@@ -216,27 +168,13 @@ function offlineProject(f) {
       [...args, "--offline", "--ignore-scripts", "--no-audit", "--no-fund"],
       options,
     );
-  const source = join(f.env.HOME, "local-module");
-  mkdirSync(source);
-  writeFileSync(
-    join(source, "package.json"),
-    JSON.stringify({ name: "test-module", version: "1.0.0" }),
-  );
-  writeFileSync(join(source, "index.js"), "module.exports = 42");
-  npm("pack", source);
-  renameSync(f.target, join(f.env.HOME, "old-modules"));
-  unlinkSync(join(f.path, "package-lock.json"));
-  const dependencies = { "test-module": "file:test-module-1.0.0.tgz" };
-  writeFileSync(
-    join(f.path, "package.json"),
-    JSON.stringify({ name: "test-project", version: "1.0.0", dependencies }),
-  );
-  npm("install");
-  commit(f);
   const testModule = () =>
     execFileSync(
       process.execPath,
-      ["-e", "require('node:assert/strict').equal(require('test-module'),42)"],
+      [
+        "-e",
+        "require('node:assert/strict').equal(require('example/cache/build.js'),42)",
+      ],
       options,
     );
   testModule();
@@ -253,7 +191,7 @@ test("one selected npm install can be rebuilt and tested offline", (t) => {
     "app.js",
     "package.json",
     "package-lock.json",
-    "test-module-1.0.0.tgz",
+    "example-1.0.0.tgz",
     ".next/generated",
   ];
   const snapshot = () => saved.map((name) => readFileSync(join(f.path, name)));
