@@ -1,0 +1,160 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { inventoryDocker } from "../dist/maintenance/docker.js";
+import { historyFromPlan } from "../dist/maintenance/history.js";
+import { dayMs } from "../dist/maintenance/model.js";
+import { imageSelections } from "../dist/maintenance/review-plan.js";
+
+const start = Date.parse("2026-10-01T12:00:00Z");
+const boundary = start + 30 * dayMs;
+const image = "sha256:" + "a".repeat(64);
+const other = "sha256:" + "b".repeat(64);
+const container = "c".repeat(64);
+const iso = (time) => new Date(time).toISOString();
+
+// Replay only read commands. Duplicate IDs simulate multiple tags.
+function inventory(now, previous, options = {}) {
+  const { ids = [image, other, image], stopped = false } = options;
+  const engine = options.engine ?? "original-engine";
+  const row = [
+    container,
+    "/fixture",
+    "exited",
+    iso(start),
+    {},
+    [],
+    "no",
+    1,
+    image,
+  ];
+  const outputs = new Map([
+    ["context inspect", JSON.stringify("unix:///tmp/fixture.sock")],
+    ["container ls", stopped ? container : ""],
+    ["container inspect", row.map((field) => JSON.stringify(field)).join("\t")],
+    ["image ls", ids.join("\n")],
+    [
+      "system df",
+      JSON.stringify({ Type: "Images", Size: "1GB", Reclaimable: "1GB" }),
+    ],
+  ]);
+  let reads = 0;
+  const unexpected = [];
+  const run = (program, args) => {
+    const command = args.slice(2, 4).join(" ");
+    const output =
+      command === "info --format"
+        ? ++reads === 1
+          ? engine
+          : (options.finalEngine ?? engine)
+        : outputs.get(command);
+    if (program !== "docker" || output === undefined) unexpected.push(args);
+    return { status: 0, output };
+  };
+  const result = inventoryDocker(
+    { orbStack: true, stoppedDays: 7 },
+    run,
+    now,
+    previous,
+  );
+  assert.deepEqual(unexpected, []);
+  return result;
+}
+
+function scan(now, previous, options) {
+  const result = inventory(now, previous, options);
+  assert.deepEqual(result.issues, []);
+  const plan = {
+    ...result,
+    observedAt: iso(now),
+    mode: "plan",
+    schemaVersion: 2,
+  };
+  return historyFromPlan(JSON.parse(JSON.stringify(plan)));
+}
+
+function daily(days) {
+  let prior;
+  for (let day = 0; day <= days; day++) {
+    prior = scan(start + day * dayMs, prior);
+  }
+  return prior;
+}
+
+function selection(dockerHistory) {
+  return imageSelections({ dockerHistory }, dockerHistory.observedAt);
+}
+
+test("review uses elapsed time for each distinct image at the 30-day boundary", () => {
+  const prior = daily(29);
+  for (const offset of [-1, 0, 1]) {
+    const { selected, held } = selection(scan(boundary + offset, prior));
+    assert.deepEqual(
+      selected.map((item) => item.target),
+      offset < 0 ? [] : [image, other],
+    );
+    assert.equal(
+      held["Less than 30 days continuously unreferenced"],
+      offset < 0 ? 2 : 0,
+    );
+    for (const item of selected) {
+      assert.match(item.reason, /2026-10-01T12:00:00.000Z/);
+      assert.equal(item.estimatedBytes, null);
+    }
+  }
+});
+
+test("a stopped container restarts only its own image clock after detachment", () => {
+  const prior = daily(29);
+  const referenced = scan(boundary, prior, { stopped: true });
+  assert.equal(selection(referenced).held.referenced, 1);
+  const detached = scan(boundary + dayMs, referenced);
+  const row = detached.objects.find((entry) => entry.id === image);
+  assert.equal(row.firstSeen, iso(start));
+  assert.equal(row.lastUsed, iso(boundary));
+  assert.equal(row.since, iso(boundary + dayMs));
+  assert.deepEqual(
+    selection(detached).selected.map((item) => item.target),
+    [other],
+  );
+});
+
+test("a missing image loses its previous interval even on the same engine", () => {
+  const missing = scan(boundary, daily(29), { ids: [other] });
+  const restored = scan(boundary + dayMs, missing);
+  assert.deepEqual(
+    selection(restored).selected.map((item) => item.target),
+    [other],
+  );
+  const row = restored.objects.find((entry) => entry.id === image);
+  assert.equal(row.firstSeen, restored.observedAt);
+  assert.equal(row.since, restored.observedAt);
+});
+
+test("non-advancing time, a gap over 36 hours or an unknown engine break continuity", () => {
+  const prior = daily(30);
+  const interval = 36 * 3_600_000;
+  assert.equal(selection(scan(boundary + interval, prior)).selected.length, 2);
+  for (const current of [
+    scan(boundary + 1),
+    scan(boundary, prior),
+    scan(boundary - 1, prior),
+    scan(boundary + interval + 1, prior),
+    scan(boundary + 1, prior, { engine: "replacement-engine" }),
+    scan(boundary + 1, { ...prior, engineId: undefined }),
+  ]) {
+    assert.deepEqual(selection(current).selected, []);
+    for (const row of current.objects)
+      assert.equal(row.since, current.observedAt);
+  }
+});
+
+test("an engine switch during inventory or a missing referenced image invalidates history", () => {
+  const prior = daily(30);
+  for (const result of [
+    inventory(boundary + 1, prior, { finalEngine: "replacement-engine" }),
+    inventory(boundary + 1, prior, { ids: [other], stopped: true }),
+  ]) {
+    assert.ok(result.issues.length);
+    assert.equal(result.dockerHistory, undefined);
+  }
+});
