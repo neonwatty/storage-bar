@@ -3,40 +3,45 @@ import SwiftUI
 
 struct StorageMenu: View {
     @Environment(\.openWindow) private var openWindow
-    @Binding var showsSample: Bool
-
-    let fixtureOnly: Bool
+    let workspace: ReviewWorkspace
     let reports: LiveStorageReports
-    let preview: CleanupPreview
 
     var body: some View {
-        if showsSample {
-            sampleActions
+        if let preview = workspace.active {
+            reviewActions(preview)
         } else {
             reportActions
         }
+        if workspace.routine != nil, workspace.source != .routine {
+            Button("Back to Cleanup", action: returnToCleanup)
+                .disabled(workspace.active?.isBusy == true || reports.isScanning)
+        }
         Divider()
-        if preview.fixtures == nil {
+        if workspace.sample.runner == nil {
             Menu("Sample Data") {
                 ForEach(PreviewScenario.allCases) { scenario in
                     Button(scenario.rawValue) { openSample(scenario) }
                 }
             }
-            .disabled(preview.isBusy)
+            .disabled(workspace.active?.isBusy == true)
         }
         Button("Quit StorageBar", action: quit)
             .keyboardShortcut("q")
     }
 
-    private var sampleActions: some View {
+    private func reviewActions(_ preview: CleanupPreview) -> some View {
         Group {
-            let source =
-                preview.usesProjects ? "Test Projects" : preview.fixtures == nil ? "Sample Data" : "Test Caches"
-            Text("\(source) · \(preview.available) available")
+            if let available = preview.available {
+                Text("\(preview.title) · \(available) available")
+            } else {
+                Text(preview.title)
+            }
             if let activity = preview.activity {
                 Text(activity.label)
             } else if preview.sampleUnavailable {
                 Text("Scan unavailable")
+            } else if preview.plan == nil {
+                Text("Scan needed")
             } else if preview.rulesChanged {
                 Text("Rules changed")
             } else if !preview.scenario.canReview {
@@ -45,24 +50,24 @@ struct StorageMenu: View {
                 Text("Scanned \(preview.scannedAt.formatted(date: .omitted, time: .shortened))")
             }
             Divider()
-            Button("Review Cleanup…") { showSamplePage(.review) }
+            Button("Review Cleanup…") { showReviewPage(.review) }
             Button("Scan Now") {
-                showSamplePage(.review)
+                showReviewPage(.review)
                 Task { await preview.scan() }
             }
             .disabled(preview.isBusy)
-            Button("History…") { showSamplePage(.history) }
+            Button("History…") { showReviewPage(.history) }
             if !preview.usesProjects {
-                Button("Settings…") { showSamplePage(.settings) }
+                Button("Settings…") { showReviewPage(.settings) }
                     .keyboardShortcut(",")
             }
-            if !fixtureOnly {
+            if !workspace.sampleLaunch {
                 Divider()
                 Button("Show Daily Report") {
-                    preview.leaveSample()
-                    showsSample = false
+                    workspace.show(.reports)
                     showWindow()
                 }
+                .disabled(preview.isBusy)
             }
         }
     }
@@ -80,7 +85,7 @@ struct StorageMenu: View {
                 Text("Scanned \(observedAt.formatted(date: .abbreviated, time: .shortened))")
             }
             Divider()
-            Button(reports.hasFolder ? "Review Cleanup…" : "Connect Daily Reports…", action: showWindow)
+            Button(reportActionTitle, action: showWindow)
             if reports.supportsManualScan {
                 Button("Scan Now", action: scanNow)
                     .disabled(reports.isScanning)
@@ -92,14 +97,23 @@ struct StorageMenu: View {
         }
     }
 
+    private var reportActionTitle: String {
+        guard reports.hasFolder else { return "Connect Daily Reports…" }
+        return workspace.routine == nil ? "Review Cleanup…" : "Show Daily Report"
+    }
+
     private func openSample(_ scenario: PreviewScenario) {
-        preview.select(scenario)
-        showsSample = true
+        workspace.showSample(scenario)
         showWindow()
     }
 
-    private func showSamplePage(_ page: CleanupPreview.Page) {
-        preview.show(page)
+    private func showReviewPage(_ page: CleanupPreview.Page) {
+        workspace.active?.show(page)
+        showWindow()
+    }
+
+    private func returnToCleanup() {
+        workspace.show(.routine)
         showWindow()
     }
 

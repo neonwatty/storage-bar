@@ -16,6 +16,38 @@ extension CleanupPreview {
         var label: String { self == .scanning ? "Scanning…" : "Cleaning…" }
     }
 
+    var usesProjects: Bool { runner is CacheRunner }
+    var isBusy: Bool { activity != nil }
+
+    var title: String {
+        if isRoutine { return WorkerPair.testingRoutine ? "Test Projects" : "Caches" }
+        if usesProjects { return "Test Projects" }
+        return runner == nil ? "Sample Data" : "Test Caches"
+    }
+
+    var unavailableTitle: String {
+        if isRoutine { return "Cache review unavailable" }
+        return runner == nil ? "Sample unavailable" : "Test caches unavailable"
+    }
+
+    var readOnlyItems: [ReportEntry] {
+        guard isRoutine, canReview, let plan else { return [] }
+        return plan.report.entries.filter { $0.kind != .cache }
+    }
+
+    func latestScanWarning(for receipt: SampleReceiptRecord) -> String? {
+        guard isRoutine else { return nil }
+        guard canReview, let plan else { return "Latest scan unavailable" }
+        let paths = Set(plan.report.entries.filter { $0.kind == .cache }.map(\.target))
+        let present = receipt.results.contains { outcome in
+            guard outcome.status == .removed || outcome.status == .alreadyRemoved,
+                let path = outcome.cachePath
+            else { return false }
+            return paths.contains(path)
+        }
+        return present ? "A folder is present again in the latest scan." : nil
+    }
+
     func expireAfterReviewWindow() -> Task<Void, Never> {
         let interval = max(0, scannedAt.addingTimeInterval(86_400.01).timeIntervalSinceNow)
         return Task { [weak self] in

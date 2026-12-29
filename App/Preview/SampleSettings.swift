@@ -7,13 +7,13 @@ struct SampleSettings: View {
         Form {
             Section("Minimum idle time") {
                 days("Caches", value: $preview.rules.caches)
-                if preview.fixtures == nil {
+                if preview.runner == nil {
                     days("Worktrees", value: $preview.rules.worktrees)
                     days("Stopped containers", value: $preview.rules.containers)
                     days("Unused images", value: $preview.rules.images)
                 }
             }
-            if preview.fixtures == nil {
+            if preview.runner == nil {
                 Section("Keep") {
                     Toggle("Atlas worktrees", isOn: $preview.rules.keepsAtlasWorktrees)
                         .accessibilityLabel("Keep Atlas worktrees")

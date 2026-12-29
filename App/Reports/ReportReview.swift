@@ -16,6 +16,7 @@ struct ReportReview: View {
 
     let reports: LiveStorageReports
     let showSample: () -> Void
+    var showRoutine: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,7 +24,10 @@ struct ReportReview: View {
                 Label("Daily Reports", systemImage: "internaldrive")
                     .font(.headline)
                 Spacer()
-                if WorkerPair.pilotAvailable {
+                if let showRoutine {
+                    Button("Review Cleanup…", action: showRoutine)
+                        .disabled(reports.isScanning)
+                } else if WorkerPair.pilotAvailable {
                     Button("Review Cache…") { detail = .pilot }
                         .disabled(reports.isScanning)
                 }

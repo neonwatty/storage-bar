@@ -95,6 +95,21 @@ open -n "$app"
 
 The [installation gate](scanner.md#proposed-installation-and-rollback) is separate. Keep live paths, code hashes and receipts outside the repo.
 
+## Everyday cache rehearsal
+
+Use the pinned Node runtime in an isolated build directory. Start from `make check`. Never connect real projects or the report archive to a rehearsal.
+
+```sh
+app=$(scripts/stage-cache-pilot --batch-test)
+codesign --verify --deep --strict "$app"
+open -n "$app"
+```
+
+1. Confirm **Test Projects** and two caches. Open **Edit Selection** and compare the paths with the temporary plan. Verify generated contents and tracked source as in the [worker rehearsal](#private-worker-rehearsal). Skip the second folder.
+2. Choose **Clean 1 item**. Verify one result in History, one claim, only the first output missing and the second still available after rescan. Compare the estimate and volume readings separately.
+3. Review the remaining path again. Approve it and check both original paths, tracked files, claims and receipts. Expect **Nothing to clean**. Quit this copy, reopen the same app and confirm History still contains both entries. The worker creates new test projects on launch. Neither prior approval should run again.
+4. In a new rehearsal edit only the generated test file in the second folder after review. Approve just that folder. Expect a hold, the edited bytes intact and the other cache untouched. Use the automated cancellation, disconnected worker and daily refresh tests for deterministic timing. A passive refresh must never replace a skipped or changed path with a selected one.
+
 ## Second-Mac acceptance
 
 Use an authorized Mac and record its macOS and Xcode versions and the exact app revision in a private receipt. Run `make check`, launch the built app, and exercise the menu bar affordance, quit and relaunch. Use the Release app to select a folder of synthetic dated reports, then quit and relaunch to confirm the bookmark works. Verify an empty report, a candidate report, and stale, incomplete, or unavailable input. Add manual scan concurrency testing when the scan service is connected. Check light and dark appearance.

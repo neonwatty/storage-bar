@@ -17,8 +17,15 @@ struct CleanupOutcomeRow: View {
                 }
             }
         } label: {
-            Text(result.item.name)
-            Text(result.item.location)
+            if let path = result.cachePath {
+                Text(verbatim: path)
+                    .monospaced()
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            } else {
+                Text(result.item.name)
+                Text(result.item.location)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)

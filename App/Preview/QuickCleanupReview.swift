@@ -2,6 +2,7 @@ import SwiftUI
 
 struct QuickCleanupReview: View {
     @State private var detail: CleanupDetail?
+    @State private var showsReadOnly = false
 
     let preview: CleanupPreview
 
@@ -17,10 +18,14 @@ struct QuickCleanupReview: View {
                     Text(headline)
                         .font(.title2.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)
-                    if preview.fixtures != nil && !preview.usesProjects {
+                    if preview.runner != nil && !preview.usesProjects {
                         Text("Empty test folders · Sample sizes").foregroundStyle(.secondary)
                     }
                     CleanupBatchSummary(items: preview.included)
+                    if preview.isRoutine, !preview.included.isEmpty {
+                        Text("Permanently removes the selected folders.")
+                            .font(.callout)
+                    }
                     if !preview.ready.isEmpty {
                         Button("Edit Selection…") { detail = .selection }
                     }
@@ -28,15 +33,25 @@ struct QuickCleanupReview: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 4)
             }
-            if !preview.held.isEmpty {
+            if !preview.held.isEmpty || !preview.readOnlyItems.isEmpty {
                 Section {
-                    ReviewHeldRow(count: preview.held.count) { detail = .held }
+                    if !preview.held.isEmpty {
+                        ReviewHeldRow(count: preview.held.count) { detail = .held }
+                    }
+                    if !preview.readOnlyItems.isEmpty {
+                        LabeledContent("Other items · Read only") {
+                            Button("View…") { showsReadOnly = true }
+                        }
+                    }
                 }
             }
         }
         .formStyle(.grouped)
         .sheet(item: $detail) { detail in
             CleanupDetailSheet(detail: detail, preview: preview)
+        }
+        .sheet(isPresented: $showsReadOnly) {
+            ReportItemList(title: "Other Items · Read Only", entries: preview.readOnlyItems)
         }
     }
 

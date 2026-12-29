@@ -18,6 +18,14 @@ struct WorkerPair: Sendable {
         !batches(.main) && pilotDirectory(for: .main) != nil
     }
 
+    static var routineAvailable: Bool {
+        batches(.main) && pilotDirectory(for: .main) != nil
+    }
+
+    static var testingRoutine: Bool {
+        routineAvailable && isFixture(Bundle.main.bundleIdentifier ?? "")
+    }
+
     private static func batches(_ bundle: Bundle) -> Bool {
         bundle.object(forInfoDictionaryKey: "StorageBarCacheBatches") as? Bool == true
     }

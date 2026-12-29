@@ -9,7 +9,8 @@ struct StorageBarApp: App {
         ProcessInfo.processInfo.arguments.contains("--worker-projects")
         && WorkerPair.isRehearsal(Bundle.main.bundleIdentifier ?? "")
     private static let sampleLaunch =
-        workerProjects || projects || disposable || ProcessInfo.processInfo.arguments.contains("--sample")
+        projects || disposable || ProcessInfo.processInfo.arguments.contains("--worker-projects")
+        || ProcessInfo.processInfo.arguments.contains("--sample")
 
     private static func runner() -> (any CleanupRunner)? {
         if workerProjects {
@@ -20,13 +21,13 @@ struct StorageBarApp: App {
         return disposable ? FixtureRunner() : nil
     }
 
-    @State private var preview = CleanupPreview(fixtures: Self.runner())
+    @State private var workspace = ReviewWorkspace.configured(
+        sample: CleanupPreview(fixtures: Self.runner()), sampleLaunch: Self.sampleLaunch)
     @State private var reports = LiveStorageReports()
-    @State private var showsSample = Self.sampleLaunch
 
     var body: some Scene {
         MenuBarExtra {
-            StorageMenu(showsSample: $showsSample, fixtureOnly: Self.sampleLaunch, reports: reports, preview: preview)
+            StorageMenu(workspace: workspace, reports: reports)
         } label: {
             Image(nsImage: indicator.image)
                 .accessibilityLabel(indicator.accessibilityLabel)
@@ -43,34 +44,35 @@ struct StorageBarApp: App {
 
     private var indicator: MenuBarIndicator {
         let liveCount = reports.canShowOpportunity ? reports.report?.ready.count ?? 0 : 0
-        return MenuBarIndicator(eligibleCount: showsSample ? preview.ready.count : liveCount)
+        return MenuBarIndicator(eligibleCount: workspace.eligibleCount(reportCount: liveCount))
     }
 
     @ViewBuilder
     private var reviewWindow: some View {
-        if showsSample {
-            CleanupReview(preview: preview, showDailyReport: dailyReportAction)
+        if let active = workspace.active {
+            CleanupReview(preview: active, showDailyReport: dailyReportAction)
+                .id(workspace.source)
         } else {
-            ReportReview(reports: reports, showSample: openSample)
+            ReportReview(reports: reports, showSample: openSample, showRoutine: routineAction)
         }
     }
 
     private var dailyReportAction: (() -> Void)? {
-        if Self.sampleLaunch { return nil }
-        return { openReport() }
+        if workspace.sampleLaunch { return nil }
+        return { workspace.show(.reports) }
+    }
+
+    private var routineAction: (() -> Void)? {
+        guard workspace.routine != nil else { return nil }
+        return { workspace.show(.routine) }
     }
 
     private func startMonitoring() {
-        if !Self.sampleLaunch { reports.startMonitoring() }
+        guard !Self.sampleLaunch else { return }
+        reports.startMonitoring { [weak workspace] date in
+            workspace?.receiveReport(at: date)
+        }
     }
 
-    private func openReport() {
-        preview.leaveSample()
-        showsSample = false
-    }
-
-    private func openSample() {
-        preview.show(.review)
-        showsSample = true
-    }
+    private func openSample() { workspace.show(.sample) }
 }

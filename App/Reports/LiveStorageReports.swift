@@ -7,6 +7,7 @@ final class LiveStorageReports {
     private static let bookmarkKey = "dailyReportFolder"
     private var bookmark = UserDefaults.standard.data(forKey: bookmarkKey)
     private var monitor: Task<Void, Never>?
+    @ObservationIgnored private var onFreshReport: ((Date) -> Void)?
     private var request = UUID()
     private var requestedScan = false
     private var scanFailure: String?
@@ -49,8 +50,10 @@ final class LiveStorageReports {
         return nil
     }
 
-    func startMonitoring() {
+    func startMonitoring(onFreshReport: @escaping (Date) -> Void) {
         guard monitor == nil else { return }
+        self.onFreshReport = onFreshReport
+        // The menu bar continues to observe new reports after the review window closes.
         monitor = Task { [weak self] in
             while self != nil && !Task.isCancelled {
                 await self?.reload()
@@ -136,6 +139,7 @@ final class LiveStorageReports {
             manualStatus = result.snapshot.manual
             supportsManualScan = result.snapshot.supportsManualScan
             failure = result.snapshot.failure
+            if let date = result.snapshot.refreshDate { onFreshReport?(date) }
         } catch {
             guard request == token else { return }
             failure = (error as? ReportReadError)?.message ?? "Could not read the latest report."
