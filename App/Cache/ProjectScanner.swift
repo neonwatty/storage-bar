@@ -37,29 +37,44 @@ actor ProjectScanner: CacheScanner {
         let token: String?
         let target: String?
         let status: String?
+        var detail: String?
     }
 
     private var review: (token: String, observation: UUID)?
     private let containers: Bool
+    private let imageClock: ImageReviewClock?
     private let exchange: @Sendable (Request) async throws -> Reply
 
+    static func paired(_ worker: WorkerLink) -> ProjectScanner {
+        ProjectScanner(containers: WorkerPair.testingContainers, imageClock: ReviewClock.imageClock) {
+            try await worker.exchange($0)
+        }
+    }
+
     init(
-        containers: Bool = WorkerPair.testingContainers,
+        containers: Bool = false, imageClock: ImageReviewClock? = nil,
         exchange: @escaping @Sendable (Request) async throws -> Reply = ProjectPipe.exchange
     ) {
         self.containers = containers
+        self.imageClock = containers ? imageClock : nil
         self.exchange = exchange
     }
 
     func scan() async throws -> SamplePlan {
         review = nil
         let request = Request(operation: .scan)
+        let requested = Date.now
         let reply = try await exchange(request)
         guard request.requestID == reply.requestID, reply.error != true, let data = reply.report,
             let token = reply.token, UUID(uuidString: token) != nil
         else { throw ReportReadError.unsupported }
-        let plan = try SamplePlan(
-            cacheReport: data, now: ReviewClock.now, worktrees: WorkerPair.testingWorktrees, containers: containers)
+        let plan: SamplePlan
+        if let imageClock {
+            plan = try imageClock.plan(data, requested: requested, received: .now)
+        } else {
+            plan = try SamplePlan(
+                cacheReport: data, now: ReviewClock.now, worktrees: WorkerPair.testingWorktrees, containers: containers)
+        }
         review = (token, plan.report.observationID)
         return plan
     }
@@ -68,13 +83,29 @@ actor ProjectScanner: CacheScanner {
         let targets = approval.targets.map(\.target)
         guard let review, approval.plan.report.observationID == review.observation, targets.indices.contains(index)
         else { throw ApprovalDiagnostic.Reason.reportChanged }
+        let image = approval.targets[index].item.kind == .image
+        guard !image || (imageClock != nil && targets.count == 1) else {
+            throw ApprovalDiagnostic.Reason.invalidTarget
+        }
         let request = Request(
             operation: .perform(token: review.token, id: approval.id, targets: targets, index: index))
         let reply = try await exchange(request)
         guard request.requestID == reply.requestID, reply.error != true,
             reply.target?.utf8.elementsEqual(targets[index].utf8) == true
         else { throw ReportReadError.unsupported }
-        return outcome(for: reply)
+        return image ? imageOutcome(reply) : outcome(for: reply)
+    }
+
+    private func imageOutcome(_ reply: Reply) -> CleanupOutcome.Status {
+        switch (reply.status, reply.detail) {
+        case ("removed", nil): .removed
+        case ("held", "requiresForce"): .held("Removal requires force")
+        case ("held", nil): .held("Scan again to review this image")
+        case ("unverified", "partialImageRequiresForce"):
+            .unverified("Some tags were removed. Docker refused to continue without force.")
+        case ("unverified", "partialImage"): .unverified("Partial removal. Check remaining tags and digests.")
+        default: .unverified("Check the image and references on the original engine")
+        }
     }
 
     private func outcome(for reply: Reply) -> CleanupOutcome.Status {

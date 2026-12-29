@@ -65,6 +65,9 @@ if [[ "${1:-}" != --candidate ]]; then
         cp Scanner/scripts/docker-fixtures/reader.mjs "$scanner/test/pilot-projects.mjs"
         cp "$engine_binding" "$scanner/test/binding.json"
         plutil -insert StorageBarContainerTest -bool YES "$app/Contents/Info.plist"
+        if [[ $(plutil -extract imageHistory raw -expect bool "$scanner/test/binding.json" 2>/dev/null) == true ]]; then
+            plutil -insert StorageBarImageTest -bool YES "$app/Contents/Info.plist"
+        fi
     else
         cp Scanner/test/{cache-fixture,pilot-projects}.mjs "$scanner/test/"
     fi

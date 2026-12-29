@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct CleanupReview: View {
+    @State private var imageReview: SampleApproval?
     let preview: CleanupPreview
     let showDailyReport: (() -> Void)?
 
@@ -16,6 +17,9 @@ struct CleanupReview: View {
         .frame(minWidth: 490, minHeight: 430)
         .tint(PrototypePalette.plum)
         .task { await preview.loadSample() }
+        .sheet(item: $imageReview) { review in
+            ImageConfirmation(preview: preview, approval: review)
+        }
     }
 
     private var header: some View {
@@ -110,16 +114,22 @@ struct CleanupReview: View {
                 Button("Scan Now") { Task { await preview.scan() } }
                     .disabled(preview.isBusy)
                 Spacer()
-                if preview.included.count < preview.ready.count {
+                if preview.canIncludeAll, preview.included.count < preview.ready.count {
                     Button("Include All", action: preview.includeAll)
                         .disabled(preview.isBusy)
                 }
                 if preview.canReview, !preview.ready.isEmpty, let review = preview.review {
-                    Button(cleanLabel(count: review.items.count)) {
-                        Task { await preview.clean(reviewed: review) }
+                    if review.items.first?.imageReferences != nil {
+                        Button("Review Image…") { imageReview = review }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(preview.isBusy)
+                    } else {
+                        Button(cleanLabel(count: review.items.count)) {
+                            Task { await preview.clean(reviewed: review) }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(preview.included.isEmpty || preview.isBusy)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(preview.included.isEmpty || preview.isBusy)
                 }
             } else if preview.selectedReceipt != nil {
                 Button("All Receipts") { preview.show(.history) }

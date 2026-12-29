@@ -1,7 +1,7 @@
 import Foundation
 
 extension CacheEvidence {
-    /// Only the bound scanner decides eligibility. Running jobs and images remain read-only.
+    /// Only the bound scanner decides eligibility. Running jobs remain read-only.
     func containerReview(in report: DailyStorageReport) throws -> ([SamplePlan.Target], [CleanupOutcome]) {
         var candidates: [SamplePlan.Target] = []
         var held: [CleanupOutcome] = []

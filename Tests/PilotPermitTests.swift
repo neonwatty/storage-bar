@@ -180,6 +180,32 @@ struct PilotPermitTests {
         #expect(throws: WorkerWire.Failure.unavailable) { try worker.prepare(request) }
     }
 
+    @Test func imageWorkerForwardsOnlyOneExactImageWithItsOwnOneUseClaim() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try createDirectory()
+        let registration = "storagebar-cache-batches-v1 fixture\n"
+        let regular = PilotPermit(directory: directory, registration: registration, containers: true)
+        let fixture = ImageFixture()
+        let worker = PilotPermit(
+            directory: directory, registration: registration, containers: true, binding: fixture.binding)
+        let file = directory.appending(component: "cache-batches.pin")
+        try Data(registration.utf8).write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        let message = try perform(targets: [fixture.base])
+        #expect(throws: WorkerWire.Failure.incompatible) { try regular.prepare(message) }
+        for selection in [
+            [fixture.base, fixture.sibling], [fixture.container, fixture.base], [String(fixture.base.prefix(15))],
+            [fixture.base.uppercased()], [fixture.binding.run + ":alias"]
+        ] {
+            let invalid = try perform(targets: selection)
+            #expect(throws: WorkerWire.Failure.incompatible) { try worker.prepare(invalid) }
+        }
+        let bytes = try worker.prepare(message)
+        let fields = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        #expect(fields["targets"] as? [String] == [fixture.base])
+        #expect(throws: WorkerWire.Failure.unavailable) { try worker.prepare(message) }
+    }
+
     private func createDirectory() throws {
         try FileManager.default.createDirectory(
             at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])

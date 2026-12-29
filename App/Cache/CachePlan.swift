@@ -25,7 +25,10 @@ struct CacheEvidence: Decodable {
 
 /// A report can never opt a worker into another type of cleanup.
 extension SamplePlan {
-    init(cacheReport data: Data, now: Date, worktrees: Bool = false, containers: Bool = false) throws {
+    init(
+        cacheReport data: Data, now: Date, worktrees: Bool = false, containers: Bool = false,
+        imageBinding: WorkerPair.Binding? = nil
+    ) throws {
         let report = try DailyStorageReport.decode(data)
         let evidence = try JSONDecoder().decode(CacheEvidence.self, from: data)
         let policy = evidence.reviewPolicy
@@ -40,7 +43,7 @@ extension SamplePlan {
         fingerprint = policy.configFingerprint
         engine = evidence.dockerHistory.engineId
         if containers {
-            (candidates, held) = try evidence.containerReview(in: report)
+            (candidates, held) = try evidence.engineReview(report, data: data, binding: imageBinding)
             return
         }
         var candidates = [Target]()

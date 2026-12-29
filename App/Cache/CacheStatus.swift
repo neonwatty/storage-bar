@@ -6,23 +6,26 @@ import Foundation
 struct CacheStatus: Encodable {
     private static func resource(for item: CleanupItem) -> String? {
         switch item.kind {
-        case .container, .worktree: item.kind.rawValue
+        case .container, .worktree, .image: item.kind.rawValue
         default: nil
         }
     }
 
-    private enum ReadyKeys: CodingKey { case resource, target, estimatedBytes, idleDays }
+    private enum ReadyKeys: CodingKey { case resource, target, estimatedBytes, idleDays, tags, digests }
 
     private struct Ready: Encodable {
         let resource: String?
         let target: String
         let estimatedBytes: Int64?
         let idleDays: Int
+        let references: CleanupItem.ImageReferences?
 
         func encode(to encoder: Encoder) throws {
             var container = encoder.container(keyedBy: ReadyKeys.self)
             try container.encodeIfPresent(resource, forKey: .resource)
             try container.encode(target, forKey: .target)
+            try container.encodeIfPresent(references?.tags, forKey: .tags)
+            try container.encodeIfPresent(references?.digests, forKey: .digests)
             try container.encode(estimatedBytes, forKey: .estimatedBytes)
             try container.encode(idleDays, forKey: .idleDays)
         }
@@ -64,16 +67,20 @@ struct CacheStatus: Encodable {
         }
     }
 
-    private enum ResultKeys: CodingKey { case resource, target, status, detail }
+    private enum ResultKeys: CodingKey { case resource, target, status, detail, tags, digests }
 
     private struct Result: Encodable {
         let resource: String?
         let target: String
         let status: String
         let detail: String?
+        let references: CleanupItem.ImageReferences?
 
         init(_ result: CleanupOutcome) throws {
             resource = CacheStatus.resource(for: result.item)
+            references = result.item.imageReferences
+            guard resource != "image" || (result.item.imageID != nil && references != nil)
+            else { throw CocoaError(.fileReadCorruptFile) }
             let prefix = (resource ?? "generated-output") + ":remove:"
             guard result.id.hasPrefix(prefix), resource != "container" || result.item.containerID != nil
             else { throw CocoaError(.fileReadCorruptFile) }
@@ -94,6 +101,8 @@ struct CacheStatus: Encodable {
             var container = encoder.container(keyedBy: ResultKeys.self)
             try container.encodeIfPresent(resource, forKey: .resource)
             try container.encode(target, forKey: .target)
+            try container.encodeIfPresent(references?.tags, forKey: .tags)
+            try container.encodeIfPresent(references?.digests, forKey: .digests)
             try container.encode(status, forKey: .status)
             try container.encode(detail, forKey: .detail)
         }
@@ -121,10 +130,12 @@ struct CacheStatus: Encodable {
         ready = try plan.candidates.filter { !covered.contains($0.item.id) }.map { candidate in
             guard let entry = entries[candidate.item.id]?.first,
                 entry.estimatedBytes != nil || candidate.item.kind == .container
+                    || candidate.item.imageReferences != nil
             else { throw CocoaError(.fileReadCorruptFile) }
             return Ready(
                 resource: Self.resource(for: candidate.item),
-                target: candidate.target, estimatedBytes: entry.estimatedBytes, idleDays: candidate.idleDays)
+                target: candidate.target, estimatedBytes: entry.estimatedBytes, idleDays: candidate.idleDays,
+                references: candidate.item.imageReferences)
         }
         held = try plan.held.map { item in
             guard let path = entries[item.id]?.first?.target, let reason = item.status.detail else {
@@ -141,7 +152,7 @@ struct CacheStatus: Encodable {
         let resources =
             ready.compactMap(\.resource) + held.compactMap(\.resource)
             + receipts.flatMap { $0.results.compactMap(\.resource) }
-        let version = resources.contains("container") ? 3 : resources.isEmpty ? 1 : 2
+        let version = resources.contains("image") ? 4 : resources.contains("container") ? 3 : resources.isEmpty ? 1 : 2
         try container.encode(version, forKey: .schemaVersion)
         try container.encode(observedAt, forKey: .observedAt)
         try container.encode(freeBytes, forKey: .freeBytes)

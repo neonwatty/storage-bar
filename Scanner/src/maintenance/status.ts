@@ -9,11 +9,11 @@ import {
   type BigIntStats,
 } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { object } from "./config.js";
 import { checkStatusScope } from "./status-scope.js";
-import { check, fields, parseJSON } from "./status-json.js";
+import { check, fields, parseJSON, text, unique } from "./status-json.js";
+import { requiredVersion, targets, type Version } from "./status-targets.js";
 import { dayMs } from "./model.js";
 
 const defaultPath = join(
@@ -30,15 +30,6 @@ const outcomes = new Set([
   "notRun",
 ]);
 
-type Version = 1 | 2 | 3;
-
-function text(value: unknown): string {
-  check(
-    typeof value === "string" && value.trim() && !/[\p{Cc}\p{Cs}]/u.test(value),
-  );
-  return value;
-}
-
 function integer(value: unknown): number {
   check(typeof value === "number" && Number.isSafeInteger(value) && value >= 0);
   return value;
@@ -49,52 +40,6 @@ function timestamp(value: unknown, now: number) {
   const time = Date.parse(stamp);
   check(time <= now && new Date(time).toISOString() === stamp);
   return stamp;
-}
-
-function unique(seen: Set<string>, key: string) {
-  check(!seen.has(key));
-  seen.add(key);
-}
-
-function targets<T>(
-  version: Version,
-  rows: unknown,
-  seen: Set<string>,
-  names: string[],
-  parse: (row: Record<string, unknown>) => T,
-  held = false,
-) {
-  check(Array.isArray(rows));
-  return rows.map((value) => {
-    const resource = object(value).resource;
-    const worktree = version >= 2 && resource === "worktree";
-    const container = version === 3 && resource === "container";
-    const row = fields(
-      value,
-      worktree || container
-        ? ["resource", "target", ...names]
-        : ["target", ...names],
-    );
-    const target = held ? row.target : text(row.target);
-    // Keep exact Held paths as escaped JSON data. They carry no authority.
-    check(typeof target === "string" && !/[\0\p{Cs}]/u.test(target));
-    if (container) check(/^[a-f0-9]{64}$/.test(target));
-    else
-      check(
-        resolve(target) === target &&
-          (worktree
-            ? target !== "/"
-            : [".next", ".next-local", "node_modules"].includes(
-                basename(target),
-              )),
-      );
-    unique(seen, target);
-    return {
-      ...(worktree || container ? { resource } : {}),
-      target,
-      ...parse(row),
-    };
-  });
 }
 
 function parseReceipts(version: Version, rows: unknown, now: number) {
@@ -114,7 +59,8 @@ function parseReceipts(version: Version, rows: unknown, now: number) {
       (item) => {
         const status = text(item.status);
         check(outcomes.has(status));
-        if (item.resource === "container") check(status !== "alreadyRemoved");
+        if (item.resource === "container" || item.resource === "image")
+          check(status !== "alreadyRemoved");
         const detail = item.detail === null ? null : text(item.detail);
         check(
           (detail === null) ===
@@ -128,9 +74,13 @@ function parseReceipts(version: Version, rows: unknown, now: number) {
   });
 }
 
-function requiredVersion(rows: { resource?: unknown }[]): Version {
-  if (rows.some((row) => row.resource === "container")) return 3;
-  return rows.some((row) => row.resource === "worktree") ? 2 : 1;
+function estimate({ resource, estimatedBytes }: Record<string, unknown>) {
+  if (resource === "image") {
+    check(estimatedBytes === null);
+    return null;
+  }
+  if (resource === "container" && estimatedBytes === null) return null;
+  return integer(estimatedBytes);
 }
 
 function decode(value: unknown, now: number) {
@@ -143,7 +93,7 @@ function decode(value: unknown, now: number) {
     "receipts",
   ]);
   const version = row.schemaVersion;
-  check(version === 1 || version === 2 || version === 3);
+  check(version === 1 || version === 2 || version === 3 || version === 4);
   const receipts = parseReceipts(version, row.receipts, now);
   const seen = new Set<string>();
   const ready = targets(
@@ -152,10 +102,7 @@ function decode(value: unknown, now: number) {
     seen,
     ["estimatedBytes", "idleDays"],
     (item) => ({
-      estimatedBytes:
-        item.resource === "container" && item.estimatedBytes === null
-          ? null
-          : integer(item.estimatedBytes),
+      estimatedBytes: estimate(item),
       idleDays: integer(item.idleDays),
     }),
   );

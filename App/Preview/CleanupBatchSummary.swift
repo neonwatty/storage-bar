@@ -12,7 +12,9 @@ struct CleanupBatchSummary: View {
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
-            if routine, items.contains(where: { $0.kind == .container }) {
+            if routine, let image = items.first, image.imageReferences != nil {
+                ImageEffectLabel(item: image, showReferences: false)
+            } else if routine, items.contains(where: { $0.kind == .container }) {
                 Text("Removes selected containers permanently. Images stay.")
                     .font(.callout)
                 ForEach(items) { item in
@@ -42,6 +44,7 @@ struct CleanupBatchSummary: View {
     }
 
     private var estimate: String {
+        if items.first?.imageReferences != nil { return "Space reclaimed depends on shared layers." }
         let sizes = items.compactMap(\.gigabytes)
         let unknownCount = items.count - sizes.count
         let total = CleanupItem.estimate(sizes.reduce(0, +))

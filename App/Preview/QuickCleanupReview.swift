@@ -22,6 +22,9 @@ struct QuickCleanupReview: View {
                         Text("Empty test folders · Sample sizes").foregroundStyle(.secondary)
                     }
                     CleanupBatchSummary(items: preview.included, routine: preview.isRoutine)
+                    if !preview.canIncludeAll {
+                        Text("Review one image at a time.").font(.callout)
+                    }
                     if !preview.ready.isEmpty {
                         Button("Edit Selection…") { detail = .selection }
                     }

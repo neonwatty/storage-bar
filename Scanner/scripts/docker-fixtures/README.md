@@ -82,6 +82,28 @@ node --test 'Scanner/test/docker-image-*.test.mjs'
 
 The setup case holds both fresh stops, advances seven days, then removes each separately. The first complete scan without references starts the new image interval. Daily observations through day 29 and checks immediately before and at 30 days establish the boundary. The controls case adds a reference after review. The images case keeps a shared-layer sibling intact. No Docker access or elapsed-time claim is involved.
 
-Do not stage an `image-history` binding with the fixed-offset container app. That app rejects advanced observations as future reports. Signed app testing requires the [9b interface](../../../docs/remaining-plan.md#9b--review-image-effects-and-receipts) and its matching worker. Keep the fixed-offset container rehearsal separate.
+### Signed app walkthrough
+
+Build both parts from the same revision with the [9b interface](../../../docs/remaining-plan.md#9b--review-image-effects-and-receipts). The signed test app takes its offset from a fresh matching worker scan. Earlier fixed-offset builds reject the advanced report. Keep each case in a fresh private run and reserve the test engine exclusively throughout.
+
+- Use `setup` for the pulled image and two stopped containers.
+- Use `controls` for a referenced multi-tag base and an unreferenced sibling. Adding `reference` after a sibling review must prevent that removal.
+- Use `images` for the same multi-tag base and sibling without either container. Review one image at a time. Verify the other image, its tags and the shared layer survive.
+
+Generate the binding once after setup and before any controlled scans. Keep it in the private run. Stage the dedicated pair with that binding. Keep the same app and registration throughout the walkthrough.
+
+```sh
+umask 077
+node Scanner/scripts/docker-binding.mjs --macbook-air --context orbstack "$run" image-history > "$run/binding.json"
+```
+
+1. **Scan Now** records an independent dated observation at offset zero. The authenticated report's `fixtureFingerprint` must match the sealed binding's fingerprint. Its `fixtureOffset` is added to the actual time in milliseconds. The host clock and engine timestamps stay unchanged.
+2. To advance the private clock and save one fresh inventory, run the operator command below. Supply an absolute offset, strictly larger than the previous offset, at most 45 days. No app request can advance it. For `setup`, use `604800000` for seven days, scan again, then review and remove each stopped container separately. The image must remain held until both are gone.
+3. Start the image interval with the first complete zero-reference scan. Advance one day per operator invocation through day 29. For each desired observation, subtract the actual current time from the desired controlled time. Check just before day 30 with enough margin for the scan, then at the threshold. Confirm the observed times in the results. Use **Scan Now** before approving. Do not move the offset between review and execution.
+4. Preserve all `observation-YYYY-MM-DD-UUID.json` files and the manifest. The scanner reconstructs the interval using complete, consecutively dated Phoenix observations, including same-day references. Missing evidence, a gap over 36 hours, a non-advancing time or changed engine cannot extend it. This replay does not establish real elapsed time.
+
+```sh
+node Scanner/scripts/docker-observe.mjs --macbook-air --context orbstack "$run" "$offset_ms"
+```
 
 A qualified row binds the full image ID, tags, repository digests, layers, engine, run, binding fingerprint, empty container references and observed start. The reclaim estimate is unknown. The worker rechecks each reference before its exact non-forced removal with `--no-prune`. It verifies the ID and every reference are absent and compares all survivors. An explicit force conflict with a verified unchanged inventory is held. A partial result or lost response stays unverified. Preserve the journal and use `recover` only to inspect unresolved effects. A bare public digest left after interruption stays held. Never resume a reviewed removal or count an operator scan as an approval.

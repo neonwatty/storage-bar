@@ -1,4 +1,4 @@
-type Target = { target: string };
+type Target = { target: string; resource?: unknown };
 
 function pathKey(row: Target) {
   // Include the separator so /topic-other never sorts inside /topic/.
@@ -36,6 +36,8 @@ export function checkStatusScope(
   const unverified: Target[] = [];
   for (const { results } of receipts) {
     // Two different batches may legitimately reference the same subtree.
+    if (results.length > 1 && results.some((row) => row.resource === "image"))
+      throw new Error("Invalid status snapshot");
     checkBatch(results);
     for (const result of results) {
       if (result.status === "unverified") unverified.push(result);

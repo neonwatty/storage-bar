@@ -137,10 +137,10 @@ final class CleanupPreview {
 
     func toggle(_ item: CleanupItem) {
         guard ready.contains(item) else { return }
-        if skipped.remove(item.id) == nil { skipped.insert(item.id) }
+        skipped = toggling(item, skipping: skipped)
     }
 
-    func includeAll() { skipped.removeAll() }
+    func includeAll() { if canIncludeAll { skipped.removeAll() } }
 
     func usesCaches(for item: CleanupItem) -> Bool { cachesOnly.contains(item.id) }
 
@@ -211,6 +211,7 @@ final class CleanupPreview {
         showReceipt(receipt)
     }
 
+    func cancelImageReview(_ id: UUID) { if revision == id { revision = UUID() } }
     func cancel() { cancelling = true }
 }
 
@@ -263,6 +264,7 @@ extension CleanupPreview {
                 }
             }
             (skipped, cachesOnly) = dailyRefresh.restore(in: plan, passive: passive)
+            if skipped.isEmpty { skipped = initialExclusions }
         } catch {
             plan = nil
             sampleUnavailable = true
@@ -290,7 +292,7 @@ extension CleanupPreview {
     }
 
     private func clearSelection() {
-        skipped = []
         cachesOnly = []
+        skipped = initialExclusions
     }
 }

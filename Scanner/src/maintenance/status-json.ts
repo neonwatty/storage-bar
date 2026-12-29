@@ -4,6 +4,18 @@ export function check(condition: unknown): asserts condition {
   if (!condition) throw new Error("Invalid status snapshot");
 }
 
+export function text(value: unknown): string {
+  check(
+    typeof value === "string" && value.trim() && !/[\p{Cc}\p{Cs}]/u.test(value),
+  );
+  return value;
+}
+
+export function unique(seen: Set<string>, key: string) {
+  check(!seen.has(key));
+  seen.add(key);
+}
+
 export function fields(value: unknown, names: string[]) {
   const row = object(value);
   check(

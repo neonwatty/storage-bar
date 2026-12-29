@@ -708,8 +708,8 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 - [x] **Synthetic checks** Use disposable multi-tag and shared-layer fixtures. Recheck immediately before acting. Add a stopped-container reference, change a tag or replace an image after approval. Simulate an engine change. Record partial effects if removal stops between references.
 - [x] **Late changes** Move an approved alias to a sibling or add a stopped reference during the last checks. Expect zero removal attempts. Reassign a tag after survivor inspection or interrupt a digest lookup. Expect an unverified receipt and a pending intent.
 - [x] **Engine checks** Recreate the [test images](#7-preparation--create-docker-test-resources) for each independent case. Inspect each approved operation and the surviving image directly on the original engine.
-- [ ] **Done** Changed cases hold. If removal would require force, hold and report it. Verify absence of the original ID and every approved reference on the same reachable engine. A removed tag alone, an unavailable engine or a remaining image never counts as verified removal.
-- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 9a and link the final checks.
+- [x] **Done** Changed cases hold. If removal would require force, hold and report it. Verify absence of the original ID and every approved reference on the same reachable engine. A removed tag alone, an unavailable engine or a remaining image never counts as verified removal.
+- [x] **Receipt** Add the [PR evidence](#pr-receipt-template) for 9a and link the final checks.
 
 **9a engine reply check** At `440d1cc`, the empty test engine returned an exact missing-image error for each of four separate inspections covering an ID, a tag and two digest references. The test worker’s parser accepted each reply. The engine ID and host settings matched before and after. This checks the parser only. The signed app check below covers an actual test removal.
 
@@ -721,12 +721,24 @@ From `Scanner/`, `npm run format:check`, `npm run lint` and `node --test 'test/d
 
 **9a engine verification** The signed test app at `fe4f6cb` exercised this adapter with two independent sets of fixtures and a simulated clock. A new stopped reference held the selected image before dispatch. Direct inspection confirmed both images and both stopped containers remained. A fresh case removed only the selected multi-tag image. Each of its two tags, two repository digests and full image ID returned an explicit miss on the same engine. The sibling retained its identity, references and shared layer. The operator separately retired the survivors and verified the empty baseline after each case. A later change limits recovery to complete setup observations. Both cases began from complete setups. No live cleanup or real elapsed time is claimed.
 
+**9a delivery** [#28](https://github.com/neonwatty/storage-bar/pull/28) landed as `6a912de` with the reviewed tree. [PR checks](https://github.com/neonwatty/storage-bar/actions/runs/52570804984) passed. The [main check](https://github.com/neonwatty/storage-bar/actions/runs/52572463797) is tracked in the PR receipt. Local checks passed 318 scanner and 132 Swift tests with zero failures or skips, strict lint, Release and Periphery. Independent validation confirmed the fixed-offset app could not use the advanced clock. The revised worker instructions passed all 24 image tests. Five independent reviewers cleared the updated diff. The matching signed interface follows below.
+
 #### 9b — Review image effects and receipts
 
-- [ ] **Work** After 9a show tag consequences and unknown reclaim estimates. Keep unproven images out of executable batches.
-- [ ] **Verify** Test selection, a late reference, lost response and a fresh scan. Compare image and tag inspection to History and confirm other images sharing layers survive.
-- [ ] **Done** The receipt distinguishes verified absence from uncertainty and never promises the sum of shared layer sizes.
+- [x] **Work** After 9a show tag consequences and unknown reclaim estimates. Keep unproven images out of executable batches.
+- [x] **Verify** Test selection, a late reference, lost response and a fresh scan. Compare image and tag inspection to History and confirm other images sharing layers survive.
+- [x] **Done** The receipt distinguishes verified absence from uncertainty and never promises the sum of shared layer sizes.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 9b and link the final checks.
+
+**9b scan receipt** At `eb0580e` the signed native test app ran `--check-test-scan` on the MacBook Air at zero offset and on either side of 30 days. The private record contains 34 independent engine scans, including 29 daily observations, for two images with three tags and a shared layer. The checks matched the binding, engine, IDs, tags, digests, layers, absence of container references and dated history. Both images stayed held 118,505 ms and 110,758 ms before their thresholds. Both qualified for review 1,509 ms and 17,860 ms after their thresholds. Only the test clock advanced. Real elapsed time remains unproven.
+
+**9b partial removal** The History test first reproduced a missing explanation for a force refusal after a tag was already removed. At `055cead`, all 138 Swift tests passed. History now reports the earlier tag change and explains why removal stopped. This remains an unverified result. A new attempt requires a new review.
+
+**9b signed app verification** With the paired app at `fe4f6cb`, adding a stopped reference after review held the selected image. The app showed that a fresh scan was unavailable after the fixture changed. Direct inspection confirmed both images and both references remained. On a new run, the test app showed two eligible images and an unknown estimate. One approval removed the selected image with two tags and two digests. The receipt and a fresh scan agreed with direct inspection of the missing references and surviving shared layer. Both runs used a simulated clock. The operator separately retired the surviving fixtures.
+
+The [signed app walkthrough](../Scanner/scripts/docker-fixtures/README.md#signed-app-walkthrough) requires this interface. A scan with an invalid fingerprint, reversed offset or stale timestamp cannot advance the app clock. Live image cleanup stays disabled.
+
+**9b recovery and status checks** A simulated relaunch reproduced a journal completion date before the interrupted start. Recovery now uses the latest recorded batch event as a lower bound when the fixture clock has yet to refresh. The attempted item stays unverified. The CLI rejects conflicting tag or digest ownership in a single inventory and rejects a receipt that combines an image with another item. A held approval after a late reference now has a separate unavailable-rescan test from the ordinary referenced-image display case. All 24 focused Swift and 20 status tests passed.
 
 #### 9c — Clean up a pulled image and its containers in the app
 
@@ -753,7 +765,7 @@ From `Scanner/`, `npm run format:check`, `npm run lint` and `node --test 'test/d
 
 - [ ] Run the app and scanner checks. Use disposable images sharing a layer, a multi-tag fixture, and a stopped-container reference. Add a reference or change a tag after approval and verify the hold. Compare the reported result with direct image inspection.
 
-**Receipt.** Planned. Live enablement depends on image history evidence, isolated engine verification, and owner approval.
+**Receipt.** The scan-only exercise created no claim. The two signed selection checks above used separate runs with independent teardown. Record the full 9c walkthrough separately. Live trials still require owner approval and real elapsed time.
 
 ## Phase 10 — Edit cleanup rules in Settings
 
