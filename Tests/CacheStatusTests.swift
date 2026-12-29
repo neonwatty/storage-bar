@@ -17,7 +17,7 @@ extension CacheRunnerTests {
             let source = String(format: "2026-12-29T03:46:00.%03dZ", millisecond)
             return try CacheStatus.observationStamp(parser.parse(source)) != source
         }
-        #expect(mismatches.count == 0)
+        #expect(mismatches.isEmpty)
     }
 
     @Test func projectionMatchesRoutineReviewAndHidesReadyBeforeDispatch() async throws {
