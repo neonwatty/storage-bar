@@ -915,7 +915,7 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 - [x] **Work** Extend 5G for each verified adapter. Version the proposal schema and include the exact ordered selection, covered items, observation, policy and expected effects.
 - [x] **Verify** Compare app and CLI for fresh, stale, incomplete, offline and partial data. Snapshot the journal, approvals, schedule and targets around a read-only check-in.
 - [x] **Done** A caller can inspect or propose the same selection. Read-only commands have no effects. A proposal alone cannot consume a claim or execute. The app shows exact targets for owner review without a dedicated agent button.
-- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 12a and link the final checks.
+- [x] **Receipt** Add the [PR evidence](#pr-receipt-template) for 12a and link the final checks.
 
 **Isolated proof at `6dd7f7f`**
 
@@ -923,6 +923,8 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 - [x] Private headless checks fed Swift `CacheStatus` output to the built CLI. Ready counted a whole worktree once. Its two outputs, a separate cache, two containers and two images each matched the observed choices. Proposals expired one millisecond after 24 hours. An offline inventory refused proposals and preserved the partial receipt.
 - [x] [CLI fixtures](../Scanner/test/proposal.test.mjs) reject changed observations, invalid arguments, unknown, held, duplicate, reordered or overlapping targets and mixed image batches. Success and refusal preserved the synthetic journal, claims, schedule, policy and target contents, identities and timestamps. A signed image fixture can reopen offline with its test clock reset and still show prior receipts.
 - [x] The [signed walkthrough](testing.md#read-only-proposal-rehearsal) at `128da5c` matched whole-checkout and cache choices to the app. Overlap, reversed order and a superseded observation were refused. Forty file snapshots matched across read-only requests. The worktree list and both backups were unchanged. No claim, receipt or schedule change occurred. The PR tracks integrated checks, review and CI. Reverting to the prior build requires a fresh scan to restore its private snapshot format. Keep Phase 12b execution separate.
+
+**12a delivery** [#35](https://github.com/neonwatty/storage-bar/pull/35) landed as `9ae33f0` with the reviewed tree. [PR checks](https://github.com/neonwatty/storage-bar/actions/runs/52597395688) passed. The [main check](https://github.com/neonwatty/storage-bar/actions/runs/52598434108) is tracked in the PR receipt. Local checks passed 338 scanner and 175 Swift tests with zero failures or skips, strict lint, Release and Periphery. Independent review reproduced a proposal for two nested outputs covered by the same checkout in a malformed snapshot. The decoder now checks the alternatives before collapsing them into one Ready item. The regression failed before repair, then all 27 focused tests passed including the valid sibling case. No execution occurred. The PR records independent review and the native model limitation.
 
 #### 12b — Share approval and execution
 
@@ -941,7 +943,7 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 
 **Policy integration** The first combined check exposed an older test of the retired status key. A new regression then reproduced a policy save leaving the prior request reader open and publishing an older schema. At `84f8117`, all 162 Swift tests passed. With the signed combined test app at `af8155f`, protecting the requested cache cleared the suggestion and cleanup action. The private status retained version 6 with no observation, candidates or receipts. An independent check found the request channel closed. A new scan held the requested cache. The waiting CLI returned `observationChanged`. Reverting the rule and rescanning restored two eligible caches but the old request still failed. Both projects matched their backups. No claim, receipt or removal occurred.
 
-**Pending** Record the integrated check, independent review and required CI for this PR. The compatibility entry point follows in 12c.
+**12b integration** At `bba3e85` competing requests left both outputs intact until one in-app decision on the second. Only that output disappeared. The winner received the same receipt as History. The competing request returned `selectionChanged` and replay returned `observationChanged`. Relaunch preserved one spent claim and one journal entry. An unanswered request expired and another was withdrawn on rescan, each with no effect. The compatibility entry point follows in 12c.
 
 #### 12c — Close the legacy execution path
 
