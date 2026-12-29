@@ -18,6 +18,8 @@ format:
 
 lint: tools
 	xcrun swiftc -swift-version 6 -warnings-as-errors -typecheck Scheduling/*.swift scripts/schedule-fixture/Driver/*.swift scripts/schedule-fixture/main.swift
+	xcrun swiftc -swift-version 6 -warnings-as-errors -parse-as-library -typecheck Scheduling/*.swift scripts/schedule-fixture/Driver/*.swift scripts/schedule-fixture/Settings/*.swift
+	bash -n scripts/stage-schedule-settings
 	xcrun swift-format lint --strict --recursive App ScanWorker CacheWorker Scheduling scripts/schedule-fixture Tests
 	.tools/bin/swiftlint lint --strict --no-cache
 

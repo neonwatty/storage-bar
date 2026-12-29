@@ -1,0 +1,19 @@
+import Foundation
+
+struct ScheduleEdit: Sendable {
+    let previous: DailySchedule
+    let requested: DailySchedule
+}
+
+struct ScheduleReading: Equatable, Sendable {
+    enum Outcome: Equatable, Sendable {
+        case disabled, waiting, pending, missed, late, complete, failed, incomplete, unavailable
+    }
+
+    let schedule: DailySchedule
+    let observedAt: Date
+    let lastSuccess: Date?
+    let outcome: Outcome
+
+    var next: Date? { schedule.nextScan(after: observedAt) }
+}

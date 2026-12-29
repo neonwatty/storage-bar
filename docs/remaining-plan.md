@@ -863,10 +863,21 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 
 #### 11b — Wire scheduling controls and missed scans
 
-- [ ] **Work** After scheduler proof, use the existing morning time as the initial value. Bind **Scan daily**, **Time** and **Next scan** to verified job state, including time zone and last success.
+**Scope** Following the 11a trigger and rollback proof, use reusable SwiftUI Settings in a private test app. Keep the driver and its registration out of the shipped app. The only writable job is the staged UUID under the current login.
+
+- [x] Bind the native controls to verified readback. Separate unsaved choices from the active trigger and require an explicit save.
+- [x] Read the independent dated reports. Refresh on wake and relaunch. Distinguish missed, incomplete and unavailable results from a verified success.
+- [x] Run `make lint` and `make test` with a synthetic registry, private reports and a fixed clock. Expect one trigger across edits, no writes after identity or readback failure and no false miss before the first deadline.
+- [x] On the authorized Mac, compare the staged controls, registered trigger and private reports. Restore the disabled baseline and verify readback. Keep real evidence in the private record.
+
+- [x] **Work** After scheduler proof, use the existing morning time as the initial value. Bind **Scan daily**, **Time** and **Next scan** to verified job state, including time zone and last success.
 - [ ] **Verify** Relaunch after edits. Exercise sleep, wake, a missed run and an unavailable scheduler on the isolated installation. Restore the original test job.
 - [ ] **Done** Displayed time and state match scheduler readback. A missed or failed run is visible. No test touches the live morning job.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 11b and link the final checks.
+
+**Local receipt** At `76273f1`, `make lint` passed and `make test` passed all 138 Swift tests with no skips, including 14 schedule tests. The driver and isolated Settings app compiled with Swift 6 in optimized mode for macOS 15. Synthetic checks covered relaunch, wake, a changed scanner, unavailable registration, stale edits, an unsuccessful exit and a damaged newest report. The [Settings section](../Scheduling/ScheduleSettings.swift) uses verified Phoenix time. It waits five minutes for publication before showing a missed scan. A later valid report updates the result. The [staging script](../scripts/stage-schedule-settings) keeps the scanner and registration separate from the ordinary app. Real sleep and wake behavior, integration checks, independent review and CI remain pending.
+
+**Signed Settings rehearsal** At `3253ede`, the private job on the development Mac started disabled at 09:30 Phoenix. An unsaved edit left the active time unchanged. Saved enablement survived relaunch. Moving the trigger to 06:40 changed the sole calendar entry. Its one successful run produced one empty report five seconds after the deadline. Settings agreed with the last success and the following day’s trigger. After disabling and restoring 09:30, the original definition and configuration matched byte for byte, the registration was absent and the completed report stayed intact. The installed morning job was outside this test.
 
 ### Phase 11 acceptance
 

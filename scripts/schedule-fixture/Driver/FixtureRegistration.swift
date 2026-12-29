@@ -5,6 +5,16 @@ struct FixtureRegistration {
     let status: Int32
     let output: String
 
+    var failed: Bool {
+        output.split(separator: "\n").contains { line in
+            let field = line.trimmingCharacters(in: .whitespaces)
+            if field.hasPrefix("last terminating signal = ") { return true }
+            let prefix = "last exit code = "
+            guard field.hasPrefix(prefix), let code = Int(field.dropFirst(prefix.count)) else { return false }
+            return code != 0
+        }
+    }
+
     func isLoaded(_ job: FixtureJob, uid: uid_t, time: DailyScanTime) throws -> Bool {
         let lines = output.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         if status != 0 {

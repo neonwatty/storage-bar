@@ -21,7 +21,9 @@ struct FixtureStore: ScheduleStore {
         try job.definition(time).write(to: URL(filePath: job.plist), options: .withoutOverwriting)
     }
 
-    func read() throws -> DailySchedule {
+    func read() throws -> DailySchedule { try observe().schedule }
+
+    func observe() throws -> (schedule: DailySchedule, failed: Bool) {
         try checkScanner()
         for name in ["home", "reports", "locks"] {
             try check(job.root + "/" + name, directory: true, privateDirectory: true)
@@ -32,7 +34,9 @@ struct FixtureStore: ScheduleStore {
             throw ScheduleError.unverifiedJob
         }
         let time = try job.savedTime(in: Data(contentsOf: URL(filePath: job.plist)), systemZone: zone())
-        return try DailySchedule(time: time, enabled: loaded(time))
+        let registration = try run(["print", service])
+        let enabled = try registration.isLoaded(job, uid: uid, time: time)
+        return (DailySchedule(time: time, enabled: enabled), enabled && registration.failed)
     }
 
     func step(from previous: DailySchedule, to next: DailySchedule) throws {

@@ -1,0 +1,106 @@
+import Foundation
+
+/// Only the isolated daily publisher writes this directory. No manual report counts as a scheduled run.
+struct FixtureHistory {
+    private struct Monitoring: Decodable {
+        let day: String
+        let timezone: String
+    }
+    private struct Activity: Decodable { let available: Bool }
+    private struct Disk: Decodable { let freeBytes: Int64 }
+    private struct Archive: Decodable {
+        let mode: String
+        let schemaVersion: Int
+        let observedAt: String
+        let monitoring: Monitoring
+        let activity: Activity
+        let disk: Disk
+        let issues: [String]
+        let entries: [String]
+
+        func success(day: String, at now: Date) throws -> Date {
+            let date = try Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(observedAt)
+            guard mode == "plan", schemaVersion == 2, day == monitoring.day, monitoring.timezone == DailySchedule.zone,
+                activity.available, disk.freeBytes >= 0, issues.isEmpty, entries.isEmpty, date <= now,
+                day == FixtureHistory.day(date) || day == FixtureHistory.day(date.addingTimeInterval(-86_400))
+            else { throw ScheduleError.unverifiedJob }
+            return date
+        }
+    }
+
+    let job: FixtureJob
+
+    func read(schedule: DailySchedule, enabledAt: Date?, failed: Bool, now: Date) -> ScheduleReading {
+        let due = enabledAt.flatMap { schedule.latestDue(since: $0, at: now) }
+        let target = due.map(Self.day)
+        let evidence = evidence(target: target, now: now)
+        let outcome: ScheduleReading.Outcome
+        if failed {
+            outcome = .failed
+        } else if evidence.invalid {
+            outcome = .incomplete
+        } else if !schedule.enabled {
+            outcome = .disabled
+        } else if enabledAt == nil || !evidence.available {
+            outcome = .unavailable
+        } else if let due {
+            outcome = Self.result(due: due, published: evidence.scheduled, now: now)
+        } else {
+            outcome = .waiting
+        }
+        return ScheduleReading(schedule: schedule, observedAt: now, lastSuccess: evidence.lastSuccess, outcome: outcome)
+    }
+
+    private struct Evidence {
+        var available = true
+        var lastSuccess: Date?
+        var scheduled: Date?
+        var invalid = false
+    }
+
+    private func evidence(target: String?, now: Date) -> Evidence {
+        var result = Evidence()
+        let folder = job.root + "/reports"
+        guard let files = try? FileManager.default.contentsOfDirectory(atPath: folder) else {
+            return Evidence(available: false)
+        }
+        let dated = files.filter { $0.wholeMatch(of: /[0-9]{4}-[0-9]{2}-[0-9]{2}\.json/) != nil }
+        for name in dated.sorted(by: >) {
+            let day = String(name.dropLast(5))
+            let success = try? archive(at: folder + "/" + name).success(day: day, at: now)
+            if result.lastSuccess == nil && success == nil { result.invalid = true }
+            if day == target {
+                result.scheduled = success
+                if success == nil { result.invalid = true }
+            }
+            result.lastSuccess = result.lastSuccess ?? success
+            if result.lastSuccess != nil && day <= (target ?? day) { break }
+        }
+        return result
+    }
+
+    private static func result(due: Date, published: Date?, now: Date) -> ScheduleReading.Outcome {
+        let grace: TimeInterval = 300
+        if let published { return published.timeIntervalSince(due) > grace ? .late : .complete }
+        return now.timeIntervalSince(due) > grace ? .missed : .pending
+    }
+
+    private static func day(_ date: Date) -> String {
+        let format = Date.ISO8601FormatStyle(timeZone: DailySchedule.calendar.timeZone).year().month().day()
+        return date.formatted(format)
+    }
+
+    private func archive(at path: String) throws -> Archive {
+        let descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard descriptor >= 0 else { throw ScheduleError.unverifiedJob }
+        defer { close(descriptor) }
+        var info = stat()
+        let limit = 1_048_576
+        guard fstat(descriptor, &info) == 0, info.st_uid == getuid(), info.st_mode & S_IFMT == S_IFREG,
+            info.st_nlink == 1, info.st_mode & 0o022 == 0, info.st_size <= limit,
+            let bytes = try FileHandle(fileDescriptor: descriptor, closeOnDealloc: false).read(upToCount: limit + 1),
+            bytes.count == info.st_size
+        else { throw ScheduleError.unverifiedJob }
+        return try JSONDecoder().decode(Archive.self, from: bytes)
+    }
+}

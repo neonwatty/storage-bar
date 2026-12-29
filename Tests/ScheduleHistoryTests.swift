@@ -1,0 +1,68 @@
+import Foundation
+import Testing
+
+struct ScheduleHistoryTests {
+    let job = FixtureJob(id: UUID(), sandboxed: true)
+    let files = FileManager.default
+
+    private func publish(day: String, observed: String, issues: String = "[]") throws {
+        let report = """
+            {"mode":"plan","schemaVersion":2,"observedAt":"\(observed)","activity":{"available":true},
+             "disk":{"freeBytes":100},"issues":\(issues),"entries":[],
+             "monitoring":{"day":"\(day)","timezone":"America/Phoenix"}}
+            """
+        try Data(report.utf8).write(to: URL(filePath: job.root + "/reports/\(day).json"))
+    }
+
+    @Test func wakeDistinguishesPendingMissedLateAndFailedWithoutLosingTheLastSuccess() throws {
+        try files.createDirectory(atPath: job.root + "/reports", withIntermediateDirectories: true)
+        defer { try? files.removeItem(atPath: job.root) }
+        let due = try Date("2026-12-31T16:30:00Z", strategy: .iso8601)
+        let schedule = try DailySchedule(time: DailyScanTime(hour: 9, minute: 30), enabled: true)
+        let history = FixtureHistory(job: job)
+        func read(_ seconds: TimeInterval) -> ScheduleReading {
+            history.read(
+                schedule: schedule, enabledAt: due.addingTimeInterval(-100), failed: false,
+                now: due.addingTimeInterval(seconds))
+        }
+        try publish(day: "2026-12-30", observed: "2026-12-30T16:30:00.000Z")
+        #expect(read(-0.01).outcome == .waiting)
+        #expect(read(0).outcome == .pending)
+        #expect(read(300).outcome == .pending)
+        #expect(read(301).outcome == .missed)
+        #expect(read(301).lastSuccess == due.addingTimeInterval(-86_400))
+        try publish(day: "2026-12-31", observed: "2026-12-31T16:40:00.000Z")
+        #expect(read(601).lastSuccess == due.addingTimeInterval(600))
+        #expect(read(601).outcome == .late)
+        try publish(day: "2026-12-31", observed: "2026-12-31T16:30:04.000Z")
+        #expect(read(601).outcome == .complete)
+        try publish(day: "2026-12-31", observed: "2026-12-31T16:30:04.000Z", issues: #"["failed"]"#)
+        #expect(read(601).outcome == .incomplete)
+        #expect(read(601).lastSuccess == due.addingTimeInterval(-86_400))
+        try Data().write(to: URL(filePath: job.root + "/reports/2026-12-31.json"))
+        #expect(read(601).outcome == .incomplete)
+        #expect(read(601).lastSuccess == due.addingTimeInterval(-86_400))
+    }
+
+    @Test func phoenixMidnightAcceptsAQueuedPublicationButRejectsFutureAndLinkedFiles() throws {
+        try files.createDirectory(atPath: job.root + "/reports", withIntermediateDirectories: true)
+        defer { try? files.removeItem(atPath: job.root) }
+        let due = try Date("2027-01-01T06:59:00Z", strategy: .iso8601)
+        let schedule = try DailySchedule(time: DailyScanTime(hour: 23, minute: 59), enabled: true)
+        let history = FixtureHistory(job: job)
+        func read(_ seconds: TimeInterval) -> ScheduleReading {
+            history.read(
+                schedule: schedule, enabledAt: due.addingTimeInterval(-10), failed: false,
+                now: due.addingTimeInterval(seconds))
+        }
+        try publish(day: "2026-12-31", observed: "2027-01-01T07:00:02.000Z")
+        #expect(read(60).outcome == .incomplete)
+        #expect(read(63).outcome == .complete)
+        #expect(read(63).next == due.addingTimeInterval(86_400))
+        let path = job.root + "/reports/2026-12-31.json"
+        try files.moveItem(atPath: path, toPath: path + ".original")
+        try files.createSymbolicLink(atPath: path, withDestinationPath: path + ".original")
+        #expect(read(63).outcome == .incomplete)
+        #expect(read(63).lastSuccess == nil)
+    }
+}
