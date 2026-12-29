@@ -732,7 +732,7 @@ From `Scanner/`, `npm run format:check`, `npm run lint` and `node --test 'test/d
 - [x] **Work** After 9a show tag consequences and unknown reclaim estimates. Keep unproven images out of executable batches.
 - [x] **Verify** Test selection, a late reference, lost response and a fresh scan. Compare image and tag inspection to History and confirm other images sharing layers survive.
 - [x] **Done** The receipt distinguishes verified absence from uncertainty and never promises the sum of shared layer sizes.
-- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 9b and link the final checks.
+- [x] **Receipt** Add the [PR evidence](#pr-receipt-template) for 9b and link the final checks.
 
 **9b scan receipt** At `eb0580e` the signed native test app ran `--check-test-scan` on the MacBook Air at zero offset and on either side of 30 days. The private record contains 34 independent engine scans, including 29 daily observations, for two images with three tags and a shared layer. The checks matched the binding, engine, IDs, tags, digests, layers, absence of container references and dated history. Both images stayed held 118,505 ms and 110,758 ms before their thresholds. Both qualified for review 1,509 ms and 17,860 ms after their thresholds. Only the test clock advanced. Real elapsed time remains unproven.
 
@@ -743,6 +743,8 @@ From `Scanner/`, `npm run format:check`, `npm run lint` and `node --test 'test/d
 The [signed app walkthrough](../Scanner/scripts/docker-fixtures/README.md#signed-app-walkthrough) requires this interface. A scan with an invalid fingerprint, reversed offset or stale timestamp cannot advance the app clock. Live image cleanup stays disabled.
 
 **9b recovery and status checks** A simulated relaunch reproduced a journal completion date before the interrupted start. Recovery now uses the latest recorded batch event as a lower bound when the fixture clock has yet to refresh. The attempted item stays unverified. The CLI rejects conflicting tag or digest ownership in a single inventory and rejects a receipt that combines an image with another item. A held approval after a late reference now has a separate unavailable-rescan test from the ordinary referenced-image display case. All 24 focused Swift and 20 status tests passed.
+
+**9b delivery** [#29](https://github.com/neonwatty/storage-bar/pull/29) landed as `026c4f6` with the reviewed tree. [PR checks](https://github.com/neonwatty/storage-bar/actions/runs/52574216286) passed. The [main check](https://github.com/neonwatty/storage-bar/actions/runs/52576429348) is tracked in the PR receipt. Local checks passed 323 scanner and 142 Swift tests with zero failures or skips, strict lint, Release and Periphery. Five independent reviewers cleared the recovery, reference and receipt changes.
 
 #### 9c — Clean up a pulled image and its containers in the app
 
@@ -778,6 +780,8 @@ The [signed app walkthrough](../Scanner/scripts/docker-fixtures/README.md#signed
 | Cancel image review, then review the same ID, tag and two digests and confirm once. | Cancellation left all four names intact and two receipts. After confirmation all four returned explicit missing-image replies. The app reported one removal with unknown reclaimed space. |
 
 The private archive retained 42 observations. Daily checks continued through day 29. The image stayed held 118,590 ms before the threshold and qualified 1,421 ms after it. Only the test clock advanced. Relaunch showed nothing to clean and three separate single-item removals in History. CLI status agreed, the three claims remained spent and no operation repeated. Read-only inspection closed the run with zero containers, images or volumes and unchanged routing. There was no scripted teardown. The separate shared-layer controls used their own inventories and teardown. Real elapsed time and all live cleanup remain pending.
+
+At `57be155` a replay of the final Air status at its recorded observation time matched all three separate outcomes. This checked the updated reader against the original evidence.
 
 ## Phase 10 — Edit cleanup rules in Settings
 
