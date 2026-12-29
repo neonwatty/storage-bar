@@ -5,6 +5,11 @@ struct ScheduleHistoryTests {
     let job = FixtureJob(id: UUID(), sandboxed: true)
     let files = FileManager.default
 
+    // The fixed calendar examples simulate immediate publication at the observation time.
+    private var simulatedHistory: FixtureHistory {
+        FixtureHistory(job: job, completion: { observed, _ in observed })
+    }
+
     private func publish(day: String, observed: String, issues: String = "[]") throws {
         let report = """
             {"mode":"plan","schemaVersion":2,"observedAt":"\(observed)","activity":{"available":true},
@@ -19,7 +24,7 @@ struct ScheduleHistoryTests {
         defer { try? files.removeItem(atPath: job.root) }
         let due = try Date("2026-12-31T16:30:00Z", strategy: .iso8601)
         let schedule = try DailySchedule(time: DailyScanTime(hour: 9, minute: 30), enabled: true)
-        let history = FixtureHistory(job: job)
+        let history = simulatedHistory
         func read(_ seconds: TimeInterval) -> ScheduleReading {
             history.read(
                 schedule: schedule, enabledAt: due.addingTimeInterval(-100), failed: false,
@@ -50,7 +55,7 @@ struct ScheduleHistoryTests {
         let earlier = try Date("2026-12-31T16:30:00Z", strategy: .iso8601)
         try publish(day: "2026-12-31", observed: "2026-12-31T16:30:00.000Z")
         let schedule = try DailySchedule(time: DailyScanTime(hour: 10, minute: 30), enabled: true)
-        let reading = FixtureHistory(job: job).read(
+        let reading = simulatedHistory.read(
             schedule: schedule, enabledAt: earlier.addingTimeInterval(60), failed: false,
             now: earlier.addingTimeInterval(4000))
         #expect(reading.lastSuccess == earlier)
@@ -62,7 +67,7 @@ struct ScheduleHistoryTests {
         defer { try? files.removeItem(atPath: job.root) }
         let due = try Date("2027-01-01T06:59:00Z", strategy: .iso8601)
         let schedule = try DailySchedule(time: DailyScanTime(hour: 23, minute: 59), enabled: true)
-        let history = FixtureHistory(job: job)
+        let history = simulatedHistory
         func read(_ seconds: TimeInterval) -> ScheduleReading {
             history.read(
                 schedule: schedule, enabledAt: due.addingTimeInterval(-10), failed: false,
@@ -87,7 +92,7 @@ struct ScheduleHistoryTests {
         try publish(day: "2026-12-29", observed: "2026-12-29T16:30:00.000Z")
         try Data().write(to: URL(filePath: job.root + "/reports/2026-12-30.json"))
         func read(_ enabled: Bool) -> ScheduleReading {
-            FixtureHistory(job: job).read(
+            simulatedHistory.read(
                 schedule: DailySchedule(time: clock, enabled: enabled), enabledAt: due.addingTimeInterval(-60),
                 failed: false, now: due.addingTimeInterval(301))
         }
@@ -101,7 +106,7 @@ struct ScheduleHistoryTests {
         defer { try? files.removeItem(atPath: job.root) }
         let due = try Date("2027-01-01T06:59:00Z", strategy: .iso8601)
         let schedule = try DailySchedule(time: DailyScanTime(hour: 23, minute: 59), enabled: true)
-        let history = FixtureHistory(job: job)
+        let history = simulatedHistory
         func read(_ seconds: TimeInterval) -> ScheduleReading {
             history.read(
                 schedule: schedule, enabledAt: due.addingTimeInterval(-60), failed: false,
@@ -120,7 +125,7 @@ struct ScheduleHistoryTests {
         defer { try? files.removeItem(atPath: job.root) }
         let due = try Date("2026-12-31T16:30:00Z", strategy: .iso8601)
         let schedule = try DailySchedule(time: DailyScanTime(hour: 9, minute: 30), enabled: true)
-        let history = FixtureHistory(job: job)
+        let history = simulatedHistory
         func read() -> ScheduleReading {
             history.read(
                 schedule: schedule, enabledAt: due.addingTimeInterval(-100_000), failed: true,
@@ -130,5 +135,22 @@ struct ScheduleHistoryTests {
         #expect(read().lastExitFailed && read().outcome == .missed)
         try publish(day: "2026-12-31", observed: "2026-12-31T16:31:00.000Z", issues: #"["partial"]"#)
         #expect(read().lastExitFailed && read().outcome == .incomplete)
+    }
+
+    @Test func publicationAfterGraceIsLateEvenWhenInventoryBeganOnTime() throws {
+        try files.createDirectory(atPath: job.root + "/reports", withIntermediateDirectories: true)
+        defer { try? files.removeItem(atPath: job.root) }
+        let calendar = DailySchedule.calendar
+        let due = try #require(calendar.dateInterval(of: .minute, for: .now.addingTimeInterval(-600))?.start)
+        let time = try DailyScanTime(
+            hour: calendar.component(.hour, from: due), minute: calendar.component(.minute, from: due))
+        let schedule = DailySchedule(time: time, enabled: true)
+        let format = Date.ISO8601FormatStyle(timeZone: calendar.timeZone).year().month().day()
+        let observed = due.addingTimeInterval(4).formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+        try publish(day: due.formatted(format), observed: observed)
+        let reading = FixtureHistory(job: job).read(
+            schedule: schedule, enabledAt: due.addingTimeInterval(-60), failed: false, now: .now)
+        #expect(reading.lastSuccess == due.addingTimeInterval(4))
+        #expect(reading.outcome == .late)
     }
 }

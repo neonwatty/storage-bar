@@ -28,7 +28,13 @@ struct FixtureHistory {
         }
     }
 
+    private struct Publication {
+        let observed: Date
+        let finished: Date
+    }
+
     let job: FixtureJob
+    var completion: (Date, Date) -> Date = { _, finished in finished }
 
     func read(schedule: DailySchedule, enabledAt: Date?, failed: Bool, now: Date) -> ScheduleReading {
         let due = enabledAt.flatMap { schedule.latestDue(since: $0, at: now) }
@@ -55,7 +61,7 @@ struct FixtureHistory {
     private struct Evidence {
         var available = true
         var lastSuccess: Date?
-        var scheduled: Date?
+        var scheduled: Publication?
         var invalid = false
     }
 
@@ -68,25 +74,25 @@ struct FixtureHistory {
         let dated = files.filter { $0.wholeMatch(of: /[0-9]{4}-[0-9]{2}-[0-9]{2}\.json/) != nil }
         for name in dated.sorted(by: >) {
             let day = String(name.dropLast(5))
-            let success = try? archive(at: folder + "/" + name).success(day: day, at: now)
+            let success = try? archive(at: folder + "/" + name, day: day, now: now)
             // A job delayed until wake names the archive for its actual start day.
             // Only the scheduled publisher writes here. Older damage cannot mask a new deadline.
             if result.lastSuccess == nil, day >= (target ?? day) {
                 result.scheduled = success
                 if success == nil { result.invalid = true }
             }
-            result.lastSuccess = result.lastSuccess ?? success
+            result.lastSuccess = result.lastSuccess ?? success?.observed
             if result.lastSuccess != nil && day <= (target ?? day) { break }
         }
         return result
     }
 
-    private static func result(due: Date, published: Date?, now: Date) -> ScheduleReading.Outcome {
+    private static func result(due: Date, published: Publication?, now: Date) -> ScheduleReading.Outcome {
         let grace: TimeInterval = 300
         if let published {
             // The publisher keeps one archive per day, even if the trigger moves later.
-            if published < due { return .alreadyPublished }
-            return published.timeIntervalSince(due) > grace ? .late : .complete
+            if published.observed < due { return .alreadyPublished }
+            return published.finished.timeIntervalSince(due) > grace ? .late : .complete
         }
         return now.timeIntervalSince(due) > grace ? .missed : .pending
     }
@@ -96,7 +102,7 @@ struct FixtureHistory {
         return date.formatted(format)
     }
 
-    private func archive(at path: String) throws -> Archive {
+    private func archive(at path: String, day: String, now: Date) throws -> Publication {
         let descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         guard descriptor >= 0 else { throw ScheduleError.unverifiedJob }
         defer { close(descriptor) }
@@ -107,6 +113,14 @@ struct FixtureHistory {
             let bytes = try FileHandle(fileDescriptor: descriptor, closeOnDealloc: false).read(upToCount: limit + 1),
             bytes.count == info.st_size
         else { throw ScheduleError.unverifiedJob }
-        return try JSONDecoder().decode(Archive.self, from: bytes)
+        let archive = try JSONDecoder().decode(Archive.self, from: bytes)
+        let observed = try archive.success(day: day, at: now)
+        // The private publisher links the dated name and unlinks its temporary name.
+        // With a single link remaining, inode change time includes both publication steps.
+        let stamp = info.st_ctimespec
+        let changed = Date(timeIntervalSince1970: Double(stamp.tv_sec) + Double(stamp.tv_nsec) / 1e9)
+        let finished = completion(observed, changed)
+        guard finished <= now else { throw ScheduleError.unverifiedJob }
+        return Publication(observed: observed, finished: max(observed, finished))
     }
 }
