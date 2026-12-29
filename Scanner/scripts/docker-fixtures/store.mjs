@@ -48,8 +48,8 @@ function directory(path) {
 function readJournal(fd) {
   const lines = readFileSync(fd, "utf8").split("\n");
   assert.equal(lines.pop(), "", "Incomplete journal write");
-  let previous = "",
-    state;
+  let previous = "";
+  const records = [];
   for (const line of lines) {
     const { record, checksum } = JSON.parse(line);
     assert.equal(
@@ -58,10 +58,11 @@ function readJournal(fd) {
       "Damaged journal",
     );
     previous = checksum;
-    state = record;
+    records.push(record);
   }
   return {
-    state,
+    state: records.at(-1),
+    records,
     save(record) {
       const checksum = hash(previous + JSON.stringify(record));
       writeFileSync(fd, JSON.stringify({ record, checksum }) + "\n");

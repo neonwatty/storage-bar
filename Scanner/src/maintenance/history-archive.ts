@@ -35,7 +35,9 @@ function sameContainers(entries: unknown[], history: DockerHistory) {
     if (row.resource !== "container") continue;
     const id =
       typeof row.target === "string" &&
-      / \(([a-f0-9]{64})\)$/.exec(row.target)?.[1];
+      (ids.has(row.target)
+        ? row.target
+        : / \(([a-f0-9]{64})\)$/.exec(row.target)?.[1]);
     if (!id || !ids.delete(id)) return false;
   }
   const referenced = new Set(

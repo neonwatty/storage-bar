@@ -61,7 +61,7 @@ if [[ "${1:-}" != --candidate ]]; then
     mkdir "$scanner/test"
     if [[ -n "$engine_binding" ]]; then
         mkdir -p "$scanner/scripts/docker-fixtures"
-        cp Scanner/scripts/docker-fixtures/{bound,host,inspect,store}.mjs "$scanner/scripts/docker-fixtures/"
+        cp Scanner/scripts/docker-fixtures/{bound,bound-removal,host,inspect,store}.mjs "$scanner/scripts/docker-fixtures/"
         cp Scanner/scripts/docker-fixtures/reader.mjs "$scanner/test/pilot-projects.mjs"
         cp "$engine_binding" "$scanner/test/binding.json"
     else

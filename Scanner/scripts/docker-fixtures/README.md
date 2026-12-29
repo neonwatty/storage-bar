@@ -62,3 +62,11 @@ Expect two containers, zero eligible and one image for fresh stops. Expect two e
 The staged engine copy excludes the managed daily scan helper. Confirm that neither the window nor the menu offers Daily Reports. A scheduled report must never refresh the test review. The ordinary status CLI rejects future observations. Compare shifted scans directly with the private test evidence until the fixture-aware reader lands.
 
 The signed app and scanner both read the same embedded binding. A client cannot choose a clock or send a replacement inventory. The ordinary build omits the test entry point and packaged bindings. This scan-only rehearsal does not approve any operation.
+
+## Private container review
+
+Only the separately signed engine-test worker loads the bound provider. Generate its binding after a verified `setup`, before a restart or removal. Its fingerprint covers the original inventory, host pins and selected clock offset. Regenerate bindings created before the offset was included. The seven-day offset exercises the threshold without changing Docker timestamps or the host clock. Keep these observations separate from elapsed-time evidence.
+
+Private reports identify containers by their full ID in `target`, with `containerName` for display and the exact stop in `finishedAt`. Only eligible rows carry `containerIdentity`. The worker requires a fresh, ordered selection and a matching single-use claim. It records each intended removal and verifies exact absence on the same engine. A changed stop stays held for this binding, including after another scan.
+
+If an attempt is unverified, preserve the evidence and inspect the pending intent. The fixture tool's `recover` action compares the engine with the journal without repeating the removal. A new attempt requires another scan and approval. Use `teardown` separately for the remaining unchanged fixture inventory, including the image. Never count that teardown as a reviewed removal.

@@ -59,9 +59,8 @@ test("a bound worker scans current stops and replays seven days with no effects"
     );
     assert.equal(plan.entries.length, 3);
     for (const item of engine.containers) {
-      const row = plan.entries.find((r) =>
-        r.target.endsWith("(" + item.Id + ")"),
-      );
+      const row = plan.entries.find((r) => r.target === item.Id);
+      assert.equal(row.containerName, item.Name);
       assert.equal(row.finishedAt, item.State.FinishedAt);
       assert.equal(row.decision, days ? "candidate" : "hold");
     }
@@ -81,9 +80,13 @@ test("missing clock, foreign binding, endpoint changes and unfamiliar resources 
     provider({ ...binding, ...fields }, engine.connect).inventory();
   assert.throws(() => scan({ offset: undefined }), /test clock/);
   assert.throws(() => scan({ offset: -1 }), /test clock/);
+  assert.throws(() => scan({ offset: 7 * dayMs }), /Foreign run/);
   assert.throws(() => scan({ run: randomUUID() }), /Foreign run/);
   assert.throws(() => scan({ dir: setup(t).dir }), /Foreign run/);
-  assert.throws(() => provider(binding, engine.connect).prepare(), /Read-only/);
+  assert.throws(
+    () => provider(binding, engine.connect).prepare(),
+    /Missing claim/,
+  );
   const endpoint = engine.host.endpoint;
   engine.host.endpoint = "unix:///unexpected.socket";
   assert.throws(() => scan({}), /baseline/);
@@ -131,4 +134,31 @@ test("a container arriving during scanner inventory is never inspected", (t) => 
   assert(!calls.some((args) => args.includes(foreign)));
   assert.equal(engine.effects.length, initial);
   assert(!readdirSync(engine.dir).some((x) => x.startsWith("observation-")));
+});
+
+test("a partial inspection does not replace the first completed setup after recovery", (t) => {
+  const engine = fixture(t);
+  engine.run("preflight");
+  engine.onEffect = ([group, command]) => {
+    if (group === "container" && command === "start") {
+      throw new Error("Lost start response");
+    }
+  };
+  assert.throws(() => engine.run("setup"), /Lost start response/);
+  engine.onEffect = undefined;
+  engine.run("recover");
+  const partial = engine.run("inspect");
+  assert.equal(partial.inventory.containers.length, 1);
+  assert.throws(() => bind(engine.dir, 0, engine.connect));
+  engine.run("resume");
+  const count = engine.effects.length;
+  const plan = review(engine, 0);
+  assert.deepEqual(
+    plan.entries
+      .filter((row) => row.resource === "container")
+      .map((row) => row.target)
+      .sort(),
+    engine.containers.map((item) => item.Id).sort(),
+  );
+  assert.equal(engine.effects.length, count);
 });
