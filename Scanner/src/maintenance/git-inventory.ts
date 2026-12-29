@@ -225,3 +225,14 @@ export function published(
     git(run, project, "merge-base", "--is-ancestor", head, ref).status === 0
   );
 }
+
+export function branchAt(
+  run: Command,
+  project: string,
+  branch: string,
+  head: string,
+) {
+  if (!branch.startsWith("refs/heads/")) return false;
+  const ref = git(run, project, "show-ref", "--verify", "--hash", branch);
+  return ref.status === 0 && ref.output.trim() === head;
+}

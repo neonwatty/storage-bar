@@ -1,0 +1,100 @@
+import { test } from "node:test";
+import { exercise } from "./worktree-harness.mjs";
+
+function bind(path) {
+  const row = [
+    "f".repeat(64),
+    "/test",
+    "running",
+    "",
+    {},
+    [{ Type: "bind", Source: "%s" }],
+    "no",
+    0,
+    "sha256:" + "a".repeat(64),
+  ];
+  return `printf '${row.map((value) => JSON.stringify(value)).join("\\t")}\\n' "${path}" > "$HOME/bind"`;
+}
+
+const revokePublication =
+  '/usr/bin/git -C "$HOME/repo" update-ref -d refs/remotes/origin/main';
+const changes = {
+  "original path mount": bind("$HOME/fixture"),
+  "parent mount": bind("$HOME"),
+  "staging mount": bind("$stage"),
+  "staged descendant mount": bind("$9/.next"),
+  "engine switch": `sed 's/fixture-engine/changed-engine/' "$HOME/docker" > "$HOME/other-engine"
+    chmod 700 "$HOME/other-engine"
+    mv "$HOME/other-engine" "$HOME/docker"`,
+  "process in staging": `printf '#!/bin/sh\\necho "n%s"\\n' "$9/app.js" > "$HOME/lsof"`,
+  "missing chat evidence": 'mv "$HOME/.codex" "$HOME/unavailable"',
+  "active job": `mkdir "$HOME/.codex/automations/resumed"
+    printf 'status = "ACTIVE"\\ncwd = "%s"\\n' "$HOME/fixture" > "$HOME/.codex/automations/resumed/automation.toml"`,
+  "loss of publication": revokePublication,
+  "missing policy": 'mv "$HOME/.config" "$HOME/saved-config"',
+  "revoked approval": 'mv "$HOME/claims"/cache-batch-*.used "$HOME/revoked"',
+};
+
+function holdAfterChange(t, name, script) {
+  exercise(
+    t,
+    `({ assert, fs, git, base, first, second, project, join, registered, prepare }) => {
+    const batch = prepare([first]);
+    fs.writeFileSync(join(base, ${JSON.stringify(name)}), ${JSON.stringify(script)}, { mode: 0o700 });
+    assert.equal(batch.first(), "held");
+    assert.ok(fs.existsSync(join(base, "triggered")));
+    assert.deepEqual(registered(), [project, first, second]);
+    assert.equal(git("-C", first, "symbolic-ref", "HEAD"), "refs/heads/fixture");
+    assert.equal(fs.readFileSync(join(first, ".next/generated"), "utf8"), "disposable");
+    assert.equal(fs.readFileSync(join(first, "app.js"), "utf8"), "tracked");
+    assert.ok(!fs.readdirSync(base).some(name => name.startsWith(".storagebar-worktree-")));
+    assert.throws(batch.first);
+  }`,
+  );
+}
+
+for (const [reason, change] of Object.entries(changes)) {
+  test("the moved checkout returns intact after " + reason, (t) => {
+    holdAfterChange(
+      t,
+      "git",
+      `#!/bin/sh
+if [ "$5 $6" = "worktree move" ] && [ "$8" = "$HOME/fixture" ]; then
+  /usr/bin/git "$@" || exit 1
+  stage=$(dirname "$(dirname "$9")")
+  ${change}
+  touch "$HOME/triggered"
+  exit 0
+fi
+exec /usr/bin/git "$@"
+`,
+    );
+  });
+}
+
+// This callback runs only once Git's registered pathname is shielded.
+// The scanner must undo that private transition as well as the initial move.
+for (const [reason, change] of Object.entries({
+  "a late publication loss": revokePublication,
+  "fresh checkout activity": 'touch "$stage/recovery/fixture"',
+  "fresh registration activity": 'touch "$HOME/repo/.git/worktrees/fixture"',
+  "a new recovery mount": bind("$stage/recovery"),
+  "a claim revoked while parked": changes["revoked approval"],
+  "a policy lost while parked": changes["missing policy"],
+})) {
+  test("the parked checkout returns intact after " + reason, (t) => {
+    holdAfterChange(
+      t,
+      "lsof",
+      `#!/bin/sh
+for stage in "$HOME"/.storagebar-worktree-*; do
+  if [ -f "$stage/slot" ] && [ -d "$HOME/repo/.git/worktrees/fixture" ]; then
+    ${change}
+    touch "$HOME/triggered"
+  fi
+done
+echo n/unrelated
+`,
+    );
+  });
+}

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
-import { URL, pathToFileURL } from "node:url";
+import { URL, fileURLToPath, pathToFileURL } from "node:url";
 
 // Exercise the same fixture payload and bootstrap order as the paired worker.
 // HOME and all external commands point at the disposable project.
@@ -82,6 +82,32 @@ function connection(send, directory) {
   return { prepare, scan };
 }
 
+function verify(base, target) {
+  const cli = fileURLToPath(
+    new URL("../dist/maintenance/cli.js", import.meta.url),
+  );
+  const result = spawnSync(
+    process.execPath,
+    [
+      cli,
+      "verify",
+      "--report",
+      join(base, "plan.json"),
+      "--bucket",
+      "worktree",
+      "--target",
+      target,
+    ],
+    { encoding: "utf8", timeout: 10_000 },
+  );
+  assert.ok([0, 2].includes(result.status), result.stderr);
+  const { results } = JSON.parse(result.stdout);
+  assert.equal(results.length, 1);
+  assert.equal(results[0].target, target);
+  assert.equal(result.status, results[0].status === "verified" ? 0 : 2);
+  return results[0].status;
+}
+
 export async function setup() {
   const file = pathToFileURL(join(process.cwd(), "test/pilot-projects.mjs"));
   const { prepareProjects } = await import(file);
@@ -130,6 +156,7 @@ export async function setup() {
     join,
     connect,
     registered,
+    verify: (target) => verify(base, target),
     ...connect(),
   };
 }

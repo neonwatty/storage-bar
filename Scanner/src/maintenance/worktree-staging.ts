@@ -2,6 +2,7 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   renameSync,
   rmdirSync,
   unlinkSync,
@@ -13,7 +14,7 @@ import { absent, discardInventory } from "./cache-staging.js";
 import { registrationEvidence } from "./entry.js";
 import { git } from "./git-inventory.js";
 import { identity, inspectFiles } from "./identity.js";
-import { activePaths, beneath, type Command } from "./system.js";
+import { canonicalDir, modifiedAt, type Command } from "./system.js";
 
 interface Attempt {
   run: Command;
@@ -21,13 +22,42 @@ interface Attempt {
   directory: string;
   stable: string;
   approved: () => boolean;
-  verified: (expected?: string) => boolean;
+  idle: (stage: string) => boolean;
+  clean: (path: string) => boolean;
+  reachable: () => boolean;
+  verified: (expected?: string, physical?: string) => boolean;
+}
+
+type Moved = Attempt & { registrationId: string };
+
+const prefix = ".storagebar-worktree-";
+
+// An absent original path and even a removed Git registration are compatible
+// with interrupted work. Treat unreadable or ambiguous staging as unresolved.
+export function pendingWorktree(target: string, rootId?: string) {
+  const parent = dirname(target);
+  if (!canonicalDir(parent)) return true;
+  for (const name of readdirSync(parent)) {
+    if (!name.startsWith(prefix)) continue;
+    const root = join(parent, name);
+    const recovery = join(root, "recovery");
+    const folder = absent(recovery) ? join(root, "slot") : recovery;
+    if (!canonicalDir(folder)) return true;
+    const names = readdirSync(folder);
+    if (
+      names.length !== 1 ||
+      names[0] === basename(target) ||
+      identity(join(folder, names[0]!)) === rootId
+    )
+      return true;
+  }
+  return false;
 }
 
 function stagePaths(target: string) {
   const parent = dirname(target);
   const parentId = identity(parent);
-  const root = mkdtempSync(join(parent, ".storagebar-worktree-"));
+  const root = mkdtempSync(join(parent, prefix));
   const stageId = identity(root);
   const slot = join(root, "slot");
   const recovery = join(root, "recovery");
@@ -37,6 +67,7 @@ function stagePaths(target: string) {
     root,
     slot,
     recovery,
+    slotId: identity(slot),
     moved: join(slot, basename(target)),
     data: join(recovery, basename(target)),
     intact: () => identity(parent) === parentId && identity(root) === stageId,
@@ -44,18 +75,11 @@ function stagePaths(target: string) {
 }
 type Stage = ReturnType<typeof stagePaths>;
 
-function idle(attempt: Attempt, stage: Stage) {
-  const open = activePaths(attempt.run);
-  const paths = [attempt.row.target, stage.root, attempt.directory];
-  return (
-    open !== null &&
-    ![...open].some((file) => paths.some((root) => beneath(file, root)))
-  );
-}
-
 function sameData(row: WorktreeTarget, path: string) {
   return (
     identity(path) === row.worktreeIdentity.rootId &&
+    modifiedAt(lstatSync(path, { bigint: true })) <=
+      Date.parse(row.lastActivityAt!) &&
     inspectFiles(path, true, row.target).fingerprint ===
       row.worktreeIdentity.fingerprint
   );
@@ -104,43 +128,81 @@ function fileId(path: string) {
   return [file.dev, file.ino, file.ctimeNs, file.size].join(":");
 }
 
-// Never ask Git to recursively delete the user data. Park the entire tree,
-// then block reuse of the registered name with a private, exclusive file.
-// Git can now only unregister that exact missing worktree.
-function unregister(attempt: Attempt, stage: Stage): CacheStatus {
-  const { run, row, directory, stable, approved, verified } = attempt;
+// Nothing in the registered path may be recursively removed by Git. Park
+// the entire tree and shield the old private name with an exclusive file.
+function park(stage: Stage) {
   renameSync(stage.slot, stage.recovery);
   writeFileSync(stage.slot, "", { flag: "wx", mode: 0o600 });
   const shield = fileId(stage.slot);
   const marker = join(stage.data, ".git");
   const link = fileId(marker);
-  const safe = () =>
+  const intact = () =>
     stage.intact() &&
-    absent(row.target) &&
-    fileId(stage.slot) === shield &&
-    fileId(marker) === link &&
-    sameData(row, stage.data);
+    identity(stage.recovery) === stage.slotId &&
+    fileId(stage.slot) === shield;
+  return { intact, linked: () => intact() && fileId(marker) === link };
+}
+type Parked = ReturnType<typeof park>;
+
+// Both the moved checkout and the parked copy need fresh evidence. Reread
+// the Git proofs after inventory subprocesses, which can take several seconds.
+function current(attempt: Moved, stage: Stage, parked?: Parked) {
+  const { row, directory, registrationId } = attempt;
+  const path = parked ? stage.data : stage.moved;
+  try {
+    return (
+      attempt.idle(stage.root) &&
+      (parked ? parked.linked() : attempt.clean(stage.moved)) &&
+      attempt.reachable() &&
+      attempt.verified(stage.moved, path) &&
+      registrationEvidence(directory, path, stage.moved).id ===
+        registrationId &&
+      stage.intact() &&
+      absent(row.target) &&
+      sameData(row, path) &&
+      attempt.approved()
+    );
+  } catch {
+    return false;
+  }
+}
+
+function unpark(attempt: Attempt, stage: Stage, parked: Parked): CacheStatus {
   if (
-    !idle(attempt, stage) ||
-    registrationEvidence(directory, stage.data, stage.moved).stable !==
-      stable ||
-    !safe() ||
-    !approved()
+    !parked.linked() ||
+    !absent(attempt.row.target) ||
+    registrationEvidence(attempt.directory, stage.data, stage.moved).stable !==
+      attempt.stable ||
+    identity(stage.data) !== attempt.row.worktreeIdentity.rootId
   )
     return "unverified";
+  unlinkSync(stage.slot);
+  if (!absent(stage.slot)) return "unverified";
+  renameSync(stage.recovery, stage.slot);
+  return restore(attempt, stage);
+}
+
+function unregister(attempt: Moved, stage: Stage): CacheStatus {
+  const { run, row, directory, approved, verified, reachable } = attempt;
+  const parked = park(stage);
+  if (!current(attempt, stage, parked)) return unpark(attempt, stage, parked);
   const result = git(run, row.project, "worktree", "remove", "--", stage.moved);
-  if (
-    result.status !== 0 ||
-    !verified() ||
-    !absent(directory) ||
-    !idle(attempt, stage) ||
-    !approved()
-  )
-    return "unverified";
-  // Capture before the final fingerprint comparison. Only unlink those
-  // unchanged entries, child-first. Additions block rmdir and are retained.
-  discardInventory(stage.data, safe);
-  if (!stage.intact() || fileId(stage.slot) !== shield) return "unverified";
+  if (result.status !== 0 || !attempt.idle(stage.root)) return "unverified";
+
+  // Never rely on Git state sampled before lsof or Docker ran. Check it
+  // alongside the final fingerprint and again after the last unlink.
+  const confirmed = () =>
+    reachable() &&
+    verified() &&
+    absent(directory) &&
+    absent(row.target) &&
+    parked.intact() &&
+    approved();
+  discardInventory(
+    stage.data,
+    () => confirmed() && parked.linked() && sameData(row, stage.data),
+  );
+  if (!confirmed() || !absent(stage.data)) return "unverified";
   rmdirSync(stage.recovery);
   unlinkSync(stage.slot);
   rmdirSync(stage.root);
@@ -148,7 +210,7 @@ function unregister(attempt: Attempt, stage: Stage): CacheStatus {
 }
 
 export function stageCheckout(attempt: Attempt): CacheStatus {
-  const { run, row, directory, stable, approved, verified } = attempt;
+  const { run, row, directory, stable } = attempt;
   const stage = stagePaths(row.target);
   try {
     const move = git(
@@ -164,13 +226,14 @@ export function stageCheckout(attempt: Attempt): CacheStatus {
       move.status !== 0 ||
       !stage.intact() ||
       !absent(row.target) ||
-      !verified(stage.moved) ||
-      registrationEvidence(directory, stage.moved).stable !== stable
+      identity(stage.slot) !== stage.slotId
     )
       return "unverified";
-    if (!idle(attempt, stage) || !sameData(row, stage.moved) || !approved())
-      return restore(attempt, stage);
-    return unregister(attempt, stage);
+    const registration = registrationEvidence(directory, stage.moved);
+    if (registration.stable !== stable) return "unverified";
+    const moved = { ...attempt, registrationId: registration.id };
+    if (!current(moved, stage)) return restore(attempt, stage);
+    return unregister(moved, stage);
   } catch {
     // Never retry or recursively retire recovery data on an ambiguous result.
     return "unverified";

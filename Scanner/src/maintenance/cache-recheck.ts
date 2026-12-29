@@ -1,8 +1,6 @@
 import { closeSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { activityForTree } from "./activity.js";
 import type {
   BatchTarget,
   CacheScope,
@@ -10,10 +8,9 @@ import type {
   CacheTarget,
 } from "./cache-selection.js";
 import { absent, pendingCache, removeCache } from "./cache-staging.js";
-import { codexActivity } from "./codex.js";
+import { stillIdle } from "./checkout-idle.js";
 import { type Config, loadConfig } from "./config.js";
 import { dependencyHold } from "./dependencies.js";
-import { inventoryDocker } from "./docker.js";
 import { git, inspectCheckout, worktrees } from "./git-inventory.js";
 import { identity, inspectFiles } from "./identity.js";
 import { dayMs } from "./model.js";
@@ -21,7 +18,6 @@ import { report } from "./report.js";
 import { removeWorktree } from "./worktree-removal.js";
 import { acquireInventoryLock } from "./scan-lock.js";
 import {
-  activePaths,
   canonicalDir,
   beneath,
   type Command,
@@ -60,34 +56,6 @@ function unchangedCheckout(row: CacheTarget, config: Config, run: Command) {
     !facts.operationInProgress &&
     facts.generated.includes(row.target)
   );
-}
-
-function stillIdle(
-  row: BatchTarget,
-  config: Config,
-  run: Command,
-  engine: string,
-) {
-  const root = row.resource === "worktree" ? row.target : row.approval.root;
-  const now = Date.now();
-  const activity = codexActivity(config, join(homedir(), ".codex"), now);
-  const chat = activityForTree(activity, root);
-  if (
-    !activity ||
-    chat.protected ||
-    chat.automated !== (row.activityKind === "automated") ||
-    (chat.lastActivity ?? 0) > Date.parse(row.lastActivityAt!)
-  )
-    return false;
-  const docker = inventoryDocker(config, run, now);
-  if (
-    docker.issues.length ||
-    docker.dockerHistory?.engineId !== engine ||
-    docker.binds.some((b) => beneath(b, root) || beneath(root, b))
-  )
-    return false;
-  const paths = activePaths(run);
-  return paths !== null && ![...paths].some((p) => beneath(p, root));
 }
 
 function authorized(scope: CacheScope) {

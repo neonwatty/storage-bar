@@ -2,8 +2,16 @@ import { lstatSync, statfsSync } from "node:fs";
 import { pendingCache } from "./cache-staging.js";
 import type { Config } from "./config.js";
 import { inventoryDocker } from "./docker.js";
-import { worktrees } from "./git-inventory.js";
+import {
+  branchAt,
+  commonGitDir,
+  published,
+  worktrees,
+} from "./git-inventory.js";
 import { projectIdentity } from "./entry.js";
+import { identity } from "./identity.js";
+import { survivor } from "./worktree-evidence.js";
+import { pendingWorktree } from "./worktree-staging.js";
 import type { ReviewTarget } from "./review.js";
 import type { Command } from "./system.js";
 
@@ -19,20 +27,44 @@ function present(path: string): boolean {
   }
 }
 
-function verifyGit(row: ReviewTarget, run: Command): Result {
+function verifyGit(row: ReviewTarget, run: Command, config: Config): Result {
   if (row.bucket === "cache" && pendingCache(row.target)) return "unverified";
   if (present(row.target)) return "present";
   if (!row.project || !present(row.project)) return "unverified";
+  if (row.bucket !== "worktree") return "verified";
+  const { project, checkout } = row;
   if (
-    row.bucket === "worktree" &&
-    projectIdentity(run, row.project) !== row.projectId
+    projectIdentity(run, project) !== row.projectId ||
+    pendingWorktree(row.target, checkout?.rootId)
   )
     return "unverified";
+  const trees = worktrees(run, project);
+  if (trees.some((tree) => tree.path === row.target)) return "present";
+  // A Git move leaves the reviewed directory and registration alive under
+  // another path. Newer reports also bind the branch that must survive.
   if (
-    row.bucket === "worktree" &&
-    worktrees(run, row.project).some((tree) => tree.path === row.target)
+    !checkout ||
+    trees.some((tree) => identity(tree.path) === checkout.rootId)
   )
-    return "present";
+    return "unverified";
+  const { branch, head } = checkout;
+  if (branch !== undefined) {
+    const shared = commonGitDir(run, project);
+    for (const tree of trees) survivor(run, tree, shared);
+  }
+  if (branch !== undefined && branch !== "detached") {
+    const ref = config.repositories.find(
+      (repo) => repo.path === project,
+    )?.publishedRef;
+    if (
+      trees.some((tree) => tree.branch === branch) ||
+      !published(run, project, head, ref ?? null) ||
+      !branchAt(run, project, branch, head)
+    )
+      return "unverified";
+  }
+  if (present(row.target) || pendingWorktree(row.target, checkout?.rootId))
+    return "unverified";
   return "verified";
 }
 
@@ -62,7 +94,7 @@ export function verify(
     let status: Result = "unverified";
     try {
       if (row.bucket === "cache" || row.bucket === "worktree") {
-        status = verifyGit(row, run);
+        status = verifyGit(row, run, config);
       } else if (states) {
         const state = states.get(row.target);
         status =

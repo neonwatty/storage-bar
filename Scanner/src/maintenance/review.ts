@@ -23,6 +23,7 @@ export interface Selection {
 
 export interface ReviewTarget extends Omit<Selection, "checkpoint"> {
   argv?: string[];
+  checkout?: { rootId: string; head: string; branch?: string };
 }
 
 function countHolds(input: RecordFields[]) {
@@ -268,6 +269,20 @@ export function verificationScope(
   const report = selections(snapshot, bucket);
   const selected = reviewTargets(report, target);
   if (!selected.length) throw new Error("No targets to verify");
+  if (bucket === "worktree") {
+    for (const row of selected) {
+      const source = report.selected.find((item) => item.target === row.target);
+      const proof = object(object(source?.checkpoint).worktreeIdentity);
+      const { branch } = proof;
+      if (branch !== undefined && typeof branch !== "string")
+        throw new Error("Invalid worktree branch");
+      row.checkout = {
+        head: String(proof.head),
+        rootId: String(proof.rootId),
+        ...(branch !== undefined ? { branch } : {}),
+      };
+    }
+  }
   return { targets: selected, engine: report.engine };
 }
 
