@@ -26,6 +26,21 @@ function validReportEntry(input: unknown): boolean {
   );
 }
 
+function sameContainers(entries: unknown[], history: DockerHistory) {
+  const ids = new Set(
+    history.objects.filter((r) => r.kind === "container").map((r) => r.id),
+  );
+  for (const input of entries) {
+    const row = object(input);
+    if (row.resource !== "container") continue;
+    const id =
+      typeof row.target === "string" &&
+      / \(([a-f0-9]{64})\)$/.exec(row.target)?.[1];
+    if (!id || !ids.delete(id)) return false;
+  }
+  return ids.size === 0;
+}
+
 export function completeHistory(
   plan: Record<string, unknown>,
   previous?: HistorySource,
@@ -47,6 +62,7 @@ export function completeHistory(
   // each stopped container's image.
   if (
     !current ||
+    !sameContainers(plan.entries, current) ||
     current.objects.some((row) => row.kind === "container" && !row.image)
   )
     return;
@@ -54,21 +70,29 @@ export function completeHistory(
 }
 
 function read(file: string): DockerHistory | undefined {
-  if (!lstatSync(file).isFile()) return;
+  if (!lstatSync(file).isFile()) throw new Error("Expected a regular report");
   const plan = object(JSON.parse(readFileSync(file, "utf8")));
   const result = completeHistory(plan);
-  if (!result || !dated.test(basename(file))) return result;
+  return result && validDay(file, plan, result.observedAt) ? result : undefined;
+}
+
+function validDay(
+  file: string,
+  plan: Record<string, unknown>,
+  observedAt: string,
+) {
+  if (!dated.test(basename(file))) return true;
   const day = basename(file, ".json");
-  const observed = Date.parse(result.observedAt);
+  const observed = Date.parse(observedAt);
   const request =
     plan.monitoring === undefined ? undefined : object(plan.monitoring);
-  if (request && (request.day !== day || request.timezone !== timezone)) return;
+  if (request && (request.day !== day || request.timezone !== timezone))
+    return false;
   // A queued scan can acquire the lock just after Phoenix midnight.
-  if (
+  return (
     day === date.format(observed) ||
-    (request && day === date.format(observed - dayMs))
-  )
-    return result;
+    (!!request && day === date.format(observed - dayMs))
+  );
 }
 
 function priorFile(file: string) {
@@ -107,10 +131,11 @@ function latest(folder: string) {
 }
 
 export function manualHistory(previous?: string, now = Date.now()) {
+  const folder = process.env.STORAGEBAR_SCAN_REPORT_DIRECTORY;
   try {
-    const folder = process.env.STORAGEBAR_SCAN_REPORT_DIRECTORY;
     const file = folder === undefined ? previous : latest(folder);
     if (!file) return;
+    const prior = previousHistory(file);
     if (dated.test(basename(file))) {
       const day = basename(file, ".json");
       if (day !== date.format(now) && day !== date.format(now - dayMs)) return;
@@ -120,18 +145,40 @@ export function manualHistory(previous?: string, now = Date.now()) {
       )
         return;
     }
-    return previousHistory(file);
-  } catch {
+    return prior;
+  } catch (error) {
+    if (folder === undefined) throw error;
     return undefined;
   }
 }
 
 // Review a saved observation against the archive as it existed at the scan.
 // A detached plan with no dated evidence cannot qualify an image by itself.
-export function reviewHistory(file: string, observedAt: string) {
+export function reviewHistory(
+  file: string,
+  observedAt: string,
+  plan: Record<string, unknown>,
+) {
+  if (!lstatSync(file).isFile() || !validDay(file, plan, observedAt))
+    throw new Error("Invalid observation date or file");
   try {
     if (dated.test(basename(file))) return previousHistory(priorFile(file));
-    return manualHistory(latest(dirname(file)), Date.parse(observedAt));
+    const when = Date.parse(observedAt);
+    const folder =
+      process.env.STORAGEBAR_SCAN_REPORT_DIRECTORY ?? dirname(file);
+    const today = join(folder, date.format(when) + ".json");
+    // Only an independently validated later publication may be skipped. A
+    // malformed current-day file must never bridge a missing observation.
+    try {
+      const sameDay = read(today);
+      if (!sameDay) return;
+      if (Date.parse(sameDay.observedAt) === when) return;
+      if (Date.parse(sameDay.observedAt) < when)
+        return consecutive(today, sameDay);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") return;
+    }
+    return previousHistory(priorFile(today));
   } catch {
     return undefined;
   }

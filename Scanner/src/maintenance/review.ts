@@ -122,7 +122,7 @@ function selections(input: unknown, bucket: Bucket, archiveFile?: string) {
       ...imageSelections(
         data,
         observedAt,
-        archiveFile ? reviewHistory(archiveFile, observedAt) : undefined,
+        archiveFile ? reviewHistory(archiveFile, observedAt, data) : undefined,
       ),
     };
   const resource = bucket === "cache" ? "generated-output" : bucket;

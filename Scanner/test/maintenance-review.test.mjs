@@ -24,6 +24,7 @@ import { identity } from "../dist/maintenance/identity.js";
 const now = Date.parse("2026-12-26T18:00:00Z");
 const container = "a".repeat(64);
 const image = "sha256:" + "b".repeat(64);
+const heldContainer = "e".repeat(64);
 const referenced = "sha256:" + "c".repeat(64);
 
 function imageHistory(stamp) {
@@ -45,6 +46,12 @@ function imageHistory(stamp) {
         review: false,
         since: stamp,
       },
+      ...[container, heldContainer].map((id) => ({
+        id,
+        kind: "container",
+        state: "exited",
+        image: referenced,
+      })),
     ],
   };
 }
@@ -105,7 +112,7 @@ function fixture(t) {
         resource: "container",
         decision: "hold",
         action: "remove",
-        target: "/held",
+        target: "/held (" + heldContainer + ")",
         reasons: ["Container has mounts"],
       },
     ],

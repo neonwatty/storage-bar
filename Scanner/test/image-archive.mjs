@@ -25,7 +25,15 @@ export function writeArchive(folder, current, days = 30) {
       schemaVersion: 2,
       observedAt,
       issues: [],
-      entries: [],
+      entries: objects
+        .filter((r) => r.kind === "container")
+        .map((row) => ({
+          resource: "container",
+          target: "/archived (" + row.id + ")",
+          action: "remove",
+          decision: "hold",
+          reasons: ["Reference"],
+        })),
       disk: { freeBytes: 1024 },
       activity: { available: true },
       dockerHistory: { engineId: current.engineId, observedAt, objects },

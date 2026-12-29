@@ -87,7 +87,15 @@ function selection(dockerHistory, records) {
       mode: "plan",
       schemaVersion: 2,
       issues: [],
-      entries: [],
+      entries: dockerHistory.objects
+        .filter((row) => row.kind === "container")
+        .map((row) => ({
+          resource: "container",
+          target: "/fixture (" + row.id + ")",
+          action: "remove",
+          decision: "hold",
+          reasons: ["Stopped"],
+        })),
       disk: { freeBytes: 1 },
       activity: { available: true },
       dockerHistory,
