@@ -102,13 +102,18 @@ extension RoutineReviewTests {
         #expect(await scanner.paths == [path])
     }
 
-    @Test func passiveRefreshCannotExpandCacheSelectionToItsParent() async throws {
+    @Test(arguments: [true, false])
+    func passiveRefreshCannotExpandCacheSelectionToItsParent(expired: Bool) async throws {
         defer { try? FileManager.default.removeItem(at: base) }
         let scanner = try Scanner([linkedInventory(), linkedInventory()])
         let preview = worktreePreview(scanner)
         await preview.loadSample()
         preview.useCaches(for: try #require(preview.ready.first))
         let caches = try #require(preview.review)
+        if expired {
+            preview.expireIfNeeded(at: .now.addingTimeInterval(86_401))
+            #expect(preview.included.isEmpty)
+        }
         preview.refreshForReport(at: .now.addingTimeInterval(-20))
         try await awaitScan(preview)
         #expect(preview.included == caches.items)

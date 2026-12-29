@@ -81,3 +81,35 @@ test("checkout status rejects conflicting ready and unverified scopes in both di
   assert.equal(snapshotResult(make([checkout], sibling), now).ready.length, 1);
   assert.equal(snapshotResult(make([sibling, checkout]), now).ready.length, 2);
 });
+
+test("a checkout and its cache cannot share one receipt", () => {
+  const now = Date.now();
+  const date = new Date(now).toISOString();
+  const id = "87046601-4635-415A-A69E-C39FD5032C70";
+  const next = "82D3F30D-B637-40BD-8B24-73297BF85E23";
+  const cache = {
+    target: "/fixture/topic/.next",
+    status: "removed",
+    detail: null,
+  };
+  const checkout = { ...cache, resource: "worktree", target: "/fixture/topic" };
+  const snapshot = {
+    schemaVersion: 2,
+    observedAt: null,
+    freeBytes: null,
+    ready: [],
+    held: [],
+    receipts: [
+      { id, date, results: [cache] },
+      { id: next, date, results: [checkout] },
+    ],
+  };
+  assert.equal(snapshotResult(snapshot, now, id).status, "found");
+  for (const results of [
+    [cache, checkout],
+    [checkout, cache],
+  ]) {
+    const invalid = { ...snapshot, receipts: [{ id, date, results }] };
+    assert.throws(() => snapshotResult(invalid, now, id));
+  }
+});

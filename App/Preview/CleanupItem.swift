@@ -24,6 +24,12 @@ struct CleanupItem: Identifiable, Equatable, Codable, Sendable {
         }
     }
 
+    static func visibleScope(_ items: [Self], cachesOnly: Set<ID>) -> [Self] {
+        let parents = items.filter { !cachesOnly.contains($0.id) }
+        let covered = parents.reduce(into: Set<ID>()) { $0.formUnion($1.includes) }
+        return parents.filter { !covered.contains($0.id) }
+    }
+
     static func estimate(_ gigabytes: Double) -> String {
         let bytes = gigabytes * 1_000_000_000
         if bytes > 0, bytes < 100_000_000 {

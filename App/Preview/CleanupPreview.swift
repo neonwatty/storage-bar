@@ -82,11 +82,7 @@ final class CleanupPreview {
 
     var rulesChanged: Bool { rules != appliedRules }
 
-    var ready: [CleanupItem] {
-        let parents = candidates.filter { !cachesOnly.contains($0.id) }
-        let covered = parents.reduce(into: Set<CleanupItem.ID>()) { $0.formUnion($1.includes) }
-        return parents.filter { !covered.contains($0.id) }
-    }
+    var ready: [CleanupItem] { CleanupItem.visibleScope(candidates, cachesOnly: cachesOnly) }
 
     var included: [CleanupItem] { ready.filter { !skipped.contains($0.id) } }
 
@@ -283,7 +279,9 @@ extension CleanupPreview {
         guard isRoutine, let runner,
             dailyRefresh.needsScan(report: date, worker: plan?.report.observedAt, busy: isBusy)
         else { return }
-        dailyRefresh.rememberSelection(in: plan, including: included, cachesOnly: cachesOnly)
+        let scope = CleanupItem.visibleScope(plan?.candidates.map(\.item) ?? [], cachesOnly: cachesOnly)
+        let intent = scope.filter { !skipped.contains($0.id) }
+        dailyRefresh.rememberSelection(in: plan, including: intent, cachesOnly: cachesOnly)
         leaveSample()
         activity = .scanning
         Task {

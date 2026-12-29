@@ -1,35 +1,47 @@
-// Only one selectable target can own a path. A held checkout can have an
-// eligible child, but a ready checkout cannot include a held child.
+type Target = { target: string };
+
+function pathKey(row: Target) {
+  // Include the separator so /topic-other never sorts inside /topic/.
+  return row.target.normalize() + "/";
+}
+
+function checkBatch(rows: Target[]) {
+  const paths = rows.map(pathKey).sort();
+  for (let i = 1; i < paths.length; i++) {
+    if (paths[i]!.startsWith(paths[i - 1]!))
+      throw new Error("Invalid status snapshot");
+  }
+  return paths;
+}
+
+// The sorted Ready paths are disjoint. Only the two neighbors of a path
+// can be its enclosing checkout or the start of a covered subtree.
+function checkConflicts(ready: string[], other: Target[], bothWays: boolean) {
+  let i = 0;
+  for (const path of other.map(pathKey).sort()) {
+    while (i < ready.length && ready[i]! < path) i++;
+    if (i > 0 && path.startsWith(ready[i - 1]!))
+      throw new Error("Invalid status snapshot");
+    if (ready[i] === path || (bothWays && ready[i]?.startsWith(path)))
+      throw new Error("Invalid status snapshot");
+  }
+}
+
 export function checkStatusScope(
-  ready: { target: string }[],
-  held: { target: string }[],
-  receipts: { results: { target: string; status: string }[] }[],
+  ready: Target[],
+  held: Target[],
+  receipts: { results: (Target & { status: string })[] }[],
 ) {
-  const selected = new Set(ready.map(({ target }) => target.normalize()));
-  const parents = new Set<string>();
-  function check(path: string, state: "ready" | "held" | "unverified") {
-    const key = path.normalize();
-    if (state !== "ready" && selected.has(key))
-      throw new Error("Invalid status snapshot");
-    if (state === "unverified" && parents.has(key))
-      throw new Error("Invalid status snapshot");
-    for (
-      let end = key.indexOf("/", 1);
-      end > 0;
-      end = key.indexOf("/", end + 1)
-    ) {
-      const parent = key.slice(0, end);
-      if (selected.has(parent)) throw new Error("Invalid status snapshot");
-      if (state === "ready") parents.add(parent);
-    }
-  }
-  if (selected.size !== ready.length)
-    throw new Error("Invalid status snapshot");
-  for (const { target } of ready) check(target, "ready");
+  const paths = checkBatch(ready);
+  const unverified: Target[] = [];
   for (const { results } of receipts) {
-    for (const { target, status } of results) {
-      if (status === "unverified") check(target, "unverified");
+    // Two different batches may legitimately reference the same subtree.
+    checkBatch(results);
+    for (const result of results) {
+      if (result.status === "unverified") unverified.push(result);
     }
   }
-  for (const { target } of held) check(target, "held");
+  checkConflicts(paths, unverified, true);
+  // A held checkout can still have an independently eligible cache.
+  checkConflicts(paths, held, false);
 }
