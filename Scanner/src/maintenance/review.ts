@@ -5,7 +5,11 @@ import { object } from "./config.js";
 import { dayMs } from "./model.js";
 import { beneath } from "./system.js";
 import { reviewHistory } from "./history-archive.js";
-import { imageSelections, readReviewPlan } from "./review-plan.js";
+import {
+  imageSelections,
+  readReviewPlan,
+  requireImageScope,
+} from "./review-plan.js";
 
 const buckets = ["cache", "worktree", "container", "image"] as const;
 export type Bucket = (typeof buckets)[number];
@@ -283,6 +287,7 @@ export function verificationScope(
   const report = selections(snapshot, bucket, archiveFile);
   const selected = reviewTargets(report, target);
   if (!selected.length) throw new Error("No targets to verify");
+  if (bucket === "image" && !target) requireImageScope(snapshot, selected);
   return { targets: selected, engine: report.engine };
 }
 

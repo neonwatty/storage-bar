@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "node:test";
 import { history } from "../dist/maintenance/history.js";
-import { review } from "../dist/maintenance/review.js";
+import { review, verificationScope } from "../dist/maintenance/review.js";
 import { writeArchive } from "./image-archive.mjs";
 import { dayMs } from "../dist/maintenance/model.js";
 
@@ -252,4 +252,41 @@ test("paused containers retain the last running observation only through a compl
       .objects[0].lastUsed,
     null,
   );
+});
+
+test("a missing archive day cannot silently shrink verification to one surviving image", (t) => {
+  const { root } = sample(t);
+  const second = "sha256:" + "c".repeat(64);
+  const [daily, ...previous] = writeArchive(
+    root,
+    history(now + dayMs, [], [image, second], "same-engine"),
+    32,
+  );
+  const oldest = previous.at(-1);
+  const first = read(oldest);
+  first.dockerHistory.objects = first.dockerHistory.objects.filter(
+    (r) => r.id === second,
+  );
+  writeFileSync(oldest, JSON.stringify(first));
+  const plan = read(daily);
+  for (const row of plan.dockerHistory.objects) {
+    row.review = true;
+    row.firstSeen = row.since = new Date(
+      now - (row.id === image ? 30 : 31) * dayMs,
+    ).toISOString();
+  }
+  writeFileSync(daily, JSON.stringify(plan));
+  const scope = (target) =>
+    verificationScope(plan, "image", target, daily).targets.map(
+      (row) => row.target,
+    );
+  assert.deepEqual(scope().sort(), [image, second]);
+  rmSync(oldest);
+  assert.deepEqual(
+    review(daily, "image", now).targets.map((row) => row.target),
+    [image],
+  );
+  assert.throws(() => scope(), /verification scope changed/);
+  assert.deepEqual(scope(image), [image]);
+  assert.throws(() => scope(second));
 });

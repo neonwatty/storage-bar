@@ -96,3 +96,25 @@ export function readReviewPlan(input: unknown) {
     engine,
   };
 }
+
+// Verification must account for every originally offered ID. Reconstructing
+// review can withdraw a row, but cannot silently narrow a bucket-wide check.
+export function requireImageScope(snapshot: unknown, selected: Selection[]) {
+  const { data, entries } = readReviewPlan(snapshot);
+  const rows = object(data.dockerHistory).objects;
+  if (!Array.isArray(rows)) throw new Error("Invalid Docker history");
+  const expected = new Set([
+    ...rows
+      .map(object)
+      .filter((row) => row.kind === "image" && row.review === true)
+      .map((row) => row.id),
+    ...entries
+      .filter((row) => row.resource === "image" && row.decision === "candidate")
+      .map((row) => row.target),
+  ]);
+  for (const row of selected) {
+    if (!expected.delete(row.target))
+      throw new Error("Image verification scope changed");
+  }
+  if (expected.size) throw new Error("Image verification scope changed");
+}
