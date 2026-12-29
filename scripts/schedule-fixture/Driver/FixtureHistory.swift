@@ -91,8 +91,10 @@ struct FixtureHistory {
         let grace: TimeInterval = 300
         if let published {
             // The publisher keeps one archive per day, even if the trigger moves later.
-            if published.observed < due { return .alreadyPublished }
-            return published.finished.timeIntervalSince(due) > grace ? .late : .complete
+            if published.finished < due { return .alreadyPublished }
+            let late = published.finished.timeIntervalSince(due) > grace
+            if published.observed < due { return .earlierScan(late: late) }
+            return late ? .late : .complete
         }
         return now.timeIntervalSince(due) > grace ? .missed : .pending
     }

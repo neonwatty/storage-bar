@@ -153,4 +153,23 @@ struct ScheduleHistoryTests {
         #expect(reading.lastSuccess == due.addingTimeInterval(4))
         #expect(reading.outcome == .late)
     }
+
+    @Test func anEarlierObservationIsNotAnEarlierPublication() throws {
+        try files.createDirectory(atPath: job.root + "/reports", withIntermediateDirectories: true)
+        defer { try? files.removeItem(atPath: job.root) }
+        let due = try Date("2026-12-31T16:30:00Z", strategy: .iso8601)
+        let schedule = try DailySchedule(time: DailyScanTime(hour: 9, minute: 30), enabled: true)
+        try publish(day: "2026-12-31", observed: "2026-12-31T16:29:00.000Z")
+        func result(_ seconds: TimeInterval) -> ScheduleReading.Outcome {
+            let history = FixtureHistory(job: job, completion: { _, _ in due.addingTimeInterval(seconds) })
+            return history.read(
+                schedule: schedule, enabledAt: due.addingTimeInterval(-100_000), failed: false,
+                now: due.addingTimeInterval(600)
+            ).outcome
+        }
+        #expect(result(-1) == .alreadyPublished)
+        #expect(result(0) == .earlierScan(late: false))
+        #expect(result(300) == .earlierScan(late: false))
+        #expect(result(301) == .earlierScan(late: true))
+    }
 }
