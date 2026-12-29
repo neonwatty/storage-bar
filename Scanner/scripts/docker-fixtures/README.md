@@ -26,3 +26,36 @@ node Scanner/scripts/docker-fixtures.mjs --macbook-air --context orbstack "$run"
 5. In another fresh run use `interrupt` in place of `setup`. It deliberately exits unsuccessfully after the first create succeeds, before recording its ID. Use `recover` to compare the pending operation with direct inspection. This never dispatches a change. Inspect the recorded result before using `resume` for unfinished steps or `teardown` for rollback. The summary’s `nextStep` names the next operation, including during teardown. An unchanged inventory leaves the step unfinished. An unresolved mismatch prohibits both. If reconciliation confirmed the last effect, use `inspect` to complete verification.
 
 Record the hashes, command results and physical observations privately. A failed pull leaves the pull walkthrough open. If an image appears without a recorded successful pull, recovery holds it. An untagged public image cannot be adopted across invocations even with the same digest and a prior success. If interrupted before tagging or after the last tag is dropped, preserve the manifest and hold any remaining bare image for independent inspection. A recovered setup or controls sequence needs a successful `inspect` before `restart` or `reference`. Never count a fixture teardown as proof of app-driven removal.
+
+## Paired read-only scan
+
+After an approved Air setup and inspection, export a binding on that host. Use the checkout copy of this tool and the same private directory. Keep these files outside Git. Each binding records a private run and seals the exact initial inventory and host pins into a separately signed worker.
+
+```sh
+umask 077
+node Scanner/scripts/docker-binding.mjs --macbook-air --context orbstack "$dir" fresh > "$private/fresh.json"
+node Scanner/scripts/docker-binding.mjs --macbook-air --context orbstack "$dir" seven-days > "$private/seven-days.json"
+```
+
+Transfer the bindings privately to the build Mac. Build the dedicated variant, then stage once per binding.
+
+```sh
+make project
+npm --prefix Scanner run build
+xcodebuild -quiet -project StorageBar.xcodeproj -scheme StorageBar \
+  -destination "platform=macOS,arch=$(uname -m)" -configuration Release \
+  -derivedDataPath .build/engine SWIFT_ACTIVE_COMPILATION_CONDITIONS=STORAGEBAR_ENGINE_TEST build
+scripts/stage-cache-pilot --engine-test "$private/fresh.json"
+scripts/stage-cache-pilot --engine-test "$private/seven-days.json"
+```
+
+Keep each returned app with its sibling PilotState folder. Transfer each pair to a fresh private directory on the Air. Compare registration, app, worker, Node and binding checksums to the source. Verify the nested signatures. From each directory run the following commands.
+
+```sh
+codesign --verify --deep --strict StorageBar.app
+./StorageBar.app/Contents/MacOS/StorageBar --check-test-scan
+```
+
+Expect two containers, zero eligible and one image for fresh stops. Expect two eligible after the simulated seven-day interval. Both clocks advance with wall time. Verify each private observation against the manifest and direct inspection. There should be no used claim. Keep the clock offset, simulated results and real elapsed-time proof separate. Use the fixture teardown procedure after inspection.
+
+The signed app and scanner both read the same embedded binding. A client cannot choose a clock or send a replacement inventory. The ordinary build omits the test entry point and packaged bindings. This scan-only rehearsal does not approve any operation.
