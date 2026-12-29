@@ -608,8 +608,8 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 - [x] **Work** Use the [fixture tool](#7-preparation--create-docker-test-resources). Verify the actual Docker endpoint and engine ID before and after each test. Refuse an unknown or changed engine.
 - [x] **Verify** Preserve Docker stop-time precision across inventory and recheck. Test seven days minus one nanosecond, exactly seven days, plus one nanosecond, future and missing values. Cover a restart followed by a new stop.
-- [ ] **Done** Require `maintenance.disposable=true`, exited state, no mounts and no restart policy. Recheck the exact ID, state, engine and latest stop immediately before removal. Verify exact ID absence on the same engine. A restart, replacement or new mount leaves that target untouched. Never stop a running job or remove a volume.
-- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 7a and link the final checks.
+- [x] **Done** Require `maintenance.disposable=true`, exited state, no mounts and no restart policy. Recheck the exact ID, state, engine and latest stop immediately before removal. Verify exact ID absence on the same engine. A restart, replacement or new mount leaves that target untouched. Never stop a running job or remove a volume.
+- [x] **Receipt** [#26](https://github.com/neonwatty/storage-bar/pull/26) merged as `4ee32a1`. After the recovery fix, all five review roles found no remaining issue at `c6698e7`. Local checks passed 290 scanner and 124 Swift tests with no failures or skips. [PR CI](https://github.com/neonwatty/storage-bar/actions/runs/52564009050) passed, the landed tree matched and the PR tracks [main CI](https://github.com/neonwatty/storage-bar/actions/runs/52565876955).
 
 **Timing evidence** At `db73f20`, 26 focused checks passed. The checkout scanner held a stop one nanosecond too young and accepted the exact boundary and one nanosecond beyond it. Future, missing and invalid times held. A second exit within the displayed millisecond invalidated recheck. On a verified empty Air engine, the fixture tool pulled one pinned image and ran two disposable containers. Each scanned full ID and raw timestamp matched direct inspection, both before and after restarting one container. Only that stop changed. Both fresh stops stayed held. Tool teardown returned the engine to zero images, containers and volumes. No host setting changed. This proves timing and fresh holds only. Actual elapsed days, removal and app verification remain open.
 
@@ -630,13 +630,15 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 #### 7b — Connect container Review and History
 
 - [x] **Work** After 7a and [test app integration](#7-integration--connect-the-test-app-to-orbstack), display stop age, hold reasons and exact selection. Document [opt-in at creation](scanner.md#stopped-containers). Exclude running-job stop proposals from removal.
-- [ ] **Verify** In the app, review two eligible disposable containers. Restart one and let it exit again before the final recheck. Click **Clean 2 items** for the original selection. Compare History with independent inspection of both IDs on the original engine.
+- [x] **Verify** In the app, review two eligible disposable containers. Restart one and let it exit again before the final recheck. Click **Clean 2 items** for the original selection. Compare History with independent inspection of both IDs on the original engine.
 - [ ] **Done** Only the unchanged container is removed. The restarted item is held, History reflects both, and a disconnected engine cannot report success.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 7b and link the final checks.
 
 **7b fixture evidence** At `9795b0d`, 124 Swift and 216 scanner tests passed. The fixture review shows the full ID and completed days since exit. Synthetic cases covered a changed stop, skipped IDs, unavailable replies and a mixed receipt. History retained the ordered outcomes after reopening, and the original approval could not dispatch again. The PR receipt will record the integrated checks, independent review and CI.
 
 **Air readback** At `c930f7f`, the signed app and worker scanned two test containers and one image without GUI input. Neither fresh exit qualified. With the test clock seven days ahead, both qualified. After restarting one and letting it exit, only its unchanged sibling qualified. The IDs and exact stops matched direct inspection. The harmless remote menu check failed, so no approval or app removal was attempted. The operator verified fixture teardown separately. The delivery agent must confirm remote control, recreate the fixtures and compare the app receipt with both IDs after the reviewed batch.
+
+**7b app walkthrough** At `37aa3b3`, local checks passed 292 scanner and 131 Swift tests without skips. The signed Air build held both fresh exits. Both full IDs became ready at a simulated seven days. With the original review open, the operator restarted only the first test container and let it exit. Docker confirmed the exact stop changed and the second stop did not. One **Clean 2 items** click produced one receipt. History and the status reader agreed on the held first ID and removed second ID. Direct inspection found only the first container and its image. Relaunch preserved one spent claim and one receipt with nothing ready. Separate fixture teardown restored the empty inventory. The later recovery fix concerns partial setup observations. This walkthrough used a complete setup from the start.
 
 ### Phase 7 acceptance
 
@@ -651,7 +653,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 - [ ] Run the app and scanner checks. Test a Docker timestamp just inside the threshold with nanosecond precision, the exact threshold, a future timestamp, and a missing timestamp. Only the exact threshold qualifies among these cases. On an isolated engine restart one of two approved stopped fixtures and confirm the other is the only removal. Check a wrong engine and a mounted fixture.
 
-**Receipt.** The checkout passed the nanosecond boundary and synthetic removal checks. Signed readback confirmed the changed stop on the test engine. App-driven removal, its independent verification, real elapsed time and the owner-approved live trial remain open. The installed scanner is unchanged.
+**Receipt.** The checkout passed the nanosecond boundary and synthetic removal checks. Signed readback confirmed the changed stop on the test engine. The [signed walkthrough](#7b--connect-container-review-and-history) verified one app removal and one changed stop. Real elapsed time and the owner-approved live trial remain open. The installed scanner is unchanged.
 
 ## Phase 8 — Prove Docker image eligibility
 
