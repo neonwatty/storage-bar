@@ -65,6 +65,10 @@ test("a delayed scheduled scan keeps the request date across Phoenix midnight", 
   const priorDay = join(fixture.reports, "2026-12-27.json");
   const prior = JSON.stringify({
     mode: "plan",
+    schemaVersion: 2,
+    activity: { available: true },
+    disk: { freeBytes: 1 },
+    entries: [],
     observedAt: "2026-12-28T06:59:00.000Z",
     issues: [],
     dockerHistory: {
@@ -95,7 +99,7 @@ test("a delayed scheduled scan keeps the request date across Phoenix midnight", 
   assert.equal(result.observedAt, "2026-12-29T07:01:00.000Z");
   assert.equal(
     result.dockerHistory.objects[0].since,
-    "2026-12-20T00:00:00.000Z",
+    "2026-12-28T06:59:00.000Z",
   );
   assert.equal(readFileSync(priorDay, "utf8"), prior);
   assert.ok(!existsSync(join(fixture.reports, "2026-12-29.json")));

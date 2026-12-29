@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { writeArchive } from "./image-archive.mjs";
 import { dayMs } from "../dist/maintenance/model.js";
 import {
   readSnapshot,
@@ -23,6 +24,7 @@ import { identity } from "../dist/maintenance/identity.js";
 const now = Date.parse("2026-12-26T18:00:00Z");
 const container = "a".repeat(64);
 const image = "sha256:" + "b".repeat(64);
+const heldContainer = "e".repeat(64);
 const referenced = "sha256:" + "c".repeat(64);
 
 function imageHistory(stamp) {
@@ -44,9 +46,23 @@ function imageHistory(stamp) {
         review: false,
         since: stamp,
       },
+      ...[container, heldContainer].map((id) => ({
+        id,
+        kind: "container",
+        state: "exited",
+        image: referenced,
+      })),
     ],
   };
 }
+
+const disposable = {
+  target: `/job (${container})`,
+  resource: "container",
+  decision: "candidate",
+  action: "remove",
+  reasons: [],
+};
 
 function fixture(t) {
   const base = realpathSync(mkdtempSync(join(tmpdir(), "storage-review-")));
@@ -63,6 +79,7 @@ function fixture(t) {
     resource: "generated-output",
     decision: "candidate",
     action: "remove",
+    reasons: [],
     approval: { root: worktree },
   };
   const checkout = {
@@ -71,6 +88,7 @@ function fixture(t) {
     resource: "worktree",
     decision: "candidate",
     action: "remove",
+    reasons: [],
     worktreeIdentity: {
       head: "head",
       rootId: "inode",
@@ -78,17 +96,13 @@ function fixture(t) {
       fingerprint: "files",
     },
   };
-  const disposable = {
-    target: `/job (${container})`,
-    resource: "container",
-    decision: "candidate",
-    action: "remove",
-  };
   const plan = {
     mode: "plan",
     schemaVersion: 2,
     observedAt: stamp,
     issues: [],
+    disk: { freeBytes: 1 },
+    activity: { available: true },
     reviewPolicy: { configFingerprint: "d".repeat(64), liveCodex: true },
     entries: [
       generation,
@@ -97,12 +111,15 @@ function fixture(t) {
       {
         resource: "container",
         decision: "hold",
+        action: "remove",
+        target: "/held (" + heldContainer + ")",
         reasons: ["Container has mounts"],
       },
     ],
     dockerHistory: imageHistory(stamp),
   };
   writeFileSync(file, JSON.stringify(plan));
+  writeArchive(base, plan.dockerHistory);
   return { base, file, project, worktree, cache, plan };
 }
 
@@ -146,9 +163,9 @@ test("recheck emits a command only for a newer matching snapshot", (t) => {
     recheck(readSnapshot(file), plan, "container", container, now + 2000).argv,
     ["docker", "--context", "orbstack", "container", "rm", container],
   );
-  assert.deepEqual(
-    recheck(readSnapshot(file), plan, "image", image, now + 2000).argv,
-    ["docker", "--context", "orbstack", "image", "rm", image],
+  assert.throws(
+    () => recheck(readSnapshot(file), plan, "image", image, now + 2000),
+    /review-only/,
   );
   plan.entries[1].worktreeIdentity.rootId = "replacement";
   assert.throws(
@@ -158,7 +175,7 @@ test("recheck emits a command only for a newer matching snapshot", (t) => {
   plan.dockerHistory.objects[0].state = "referenced";
   assert.throws(
     () => recheck(readSnapshot(file), plan, "image", image, now + 2000),
-    /not in the reviewed/,
+    /review-only/,
   );
 });
 
@@ -228,6 +245,7 @@ test("Docker verification reports unavailable instead of absent if the engine ca
     readSnapshot(file),
     "image",
     image,
+    file,
   );
   const config = { orbStack: true, diskPath: base };
   const unavailable = () => ({ status: 1, output: "" });
@@ -242,6 +260,7 @@ test("Docker absence is verified only on the original healthy engine", (t) => {
     readSnapshot(file),
     "image",
     image,
+    file,
   );
   const config = { orbStack: true, diskPath: base };
   const onEngine = (id) => (_program, args) => {

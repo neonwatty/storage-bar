@@ -35,6 +35,16 @@ STORAGEBAR_SCAN_LOCK_DIRECTORY="$scratch_dir/locks" \
   node Scanner/daily.mjs --config "$scratch_dir/maintenance.json" --report-dir "$scratch_dir/daily"
 ```
 
+## Read-only Docker image review
+
+These checks apply to the scanner built from this checkout. The [installed version](#rollout) used by **Scan Now** and the morning job still trusts carried dates and can label an image for removal. Do not use its output to approve cleanup.
+
+The checkout scanner checks consecutive Phoenix daily reports for the same OrbStack engine and full image ID. Each observation must advance by at most 36 hours. An image qualifies for review after 30 elapsed days of observations with no container reference. Stopped containers count. A missing day, incomplete inventory, changed engine, missing image or new reference breaks the interval. Older records that omit the image ID for a container cannot prove that interval.
+
+The built manual and daily entry points reconstruct the interval from each report’s own timestamp and inventory. Saved dates and decisions cannot establish eligibility. A saved review can lose a candidate when independent proof changes. It cannot promote a hold or claim an earlier start than the saved scan. The scanner emits an image row with `action: "review"`, the observed reason and a null size estimate. Image review cannot produce an execution command.
+
+After building above, run `node Scanner/dist/maintenance/cli.js review --report "$report_file" --bucket image` with the dated archive available. For a manual plan, keep its daily reports beside the file or set `STORAGEBAR_SCAN_REPORT_DIRECTORY` to the archive. A detached report alone cannot establish the interval. If evidence for a saved candidate changes, verification of the whole image bucket stops. An explicit target still requires supporting evidence for that image. The synthetic Sample Data walkthrough remains a simulation.
+
 ## Diagnostics
 
 The scanner writes lifecycle events to stderr with the prefix `storagebar-scan`. Follow a scan by run ID. Events show the request, any wait for the inventory lock, acquisition, and the outcome. Elapsed times are in milliseconds. A killed scan may leave its last recorded event without a finish; the next acquisition shows the lock has recovered. A manual scan requested with `--json` keeps its report on stdout. The manual worker logs report publication under the same run ID so inventory completion and publication can be checked separately.

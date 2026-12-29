@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { codexActivity } from "./codex.js";
-import type { DockerHistory } from "./history.js";
+import { imageEntry, type HistorySource } from "./history.js";
 import { readActivity } from "./activity.js";
 import { type Config } from "./config.js";
 import { inventoryDocker } from "./docker.js";
@@ -50,7 +50,7 @@ export function report(
   config: Config,
   run: Command,
   now: number,
-  previous?: DockerHistory,
+  previous?: HistorySource,
   only?: ReadonlySet<string>,
 ) {
   const active = config.repositories.length
@@ -74,6 +74,16 @@ export function report(
     issues.push(`Disk inventory unavailable for ${config.diskPath}`);
   }
   const entries = [...git.entries, ...docker.entries];
+  for (const row of docker.dockerHistory?.objects ?? []) {
+    if (row.kind !== "image") continue;
+    const entry = imageEntry(row);
+    if (issues.length) {
+      row.review = false;
+      entry.decision = "hold";
+      entry.reasons = ["Scan incomplete"];
+    }
+    entries.push(entry);
+  }
   return {
     mode: "plan",
     schemaVersion: 2,

@@ -123,7 +123,7 @@ test("a Docker context backed by a remote endpoint is held", () => {
   assert.match(result.issues[0], /Local OrbStack/);
 });
 
-test("image review cannot inherit an observation from another Docker engine", () => {
+test("image review ignores a carried date and cannot inherit from another Docker engine", () => {
   const config = { orbStack: true, stoppedDays: 7 };
   const original = inventoryDocker(
     config,
@@ -132,7 +132,8 @@ test("image review cannot inherit an observation from another Docker engine", ()
   ).dockerHistory;
   original.objects[0].since = past(30);
   const same = inventoryDocker(config, dockerFixture([]), now, original);
-  assert.equal(same.dockerHistory.objects[0].review, true);
+  assert.equal(same.dockerHistory.objects[0].review, false);
+  assert.equal(same.dockerHistory.objects[0].since, past(1));
   const other = inventoryDocker(config, dockerFixture([]), now, {
     ...original,
     engineId: "another-engine",

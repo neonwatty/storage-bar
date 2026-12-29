@@ -187,6 +187,26 @@
     "engineId": "fixture-engine",
     "objects": [
       {
+        "kind": "container",
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "image": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "state": "exited",
+        "firstSeen": "2026-11-28T16:30:00.000Z",
+        "since": "2026-12-18T16:30:00.000Z",
+        "lastUsed": "2026-12-18T16:30:00.000Z",
+        "review": false
+      },
+      {
+        "kind": "container",
+        "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "image": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "state": "exited",
+        "firstSeen": "2026-11-28T16:30:00.000Z",
+        "since": "2026-12-28T16:30:00.000Z",
+        "lastUsed": null,
+        "review": false
+      },
+      {
         "kind": "image",
         "id": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
         "state": "unreferenced",
