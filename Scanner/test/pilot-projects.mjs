@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import process from "node:process";
-import { fixture } from "./cache-fixture.mjs";
+import { fixture, useDependencySample } from "./cache-fixture.mjs";
 
-// The rehearsal may only review or change the two projects it created.
+// The rehearsal may only review or change the two outputs it created.
 export function prepareProjects() {
   const f = fixture(
     { after: (cleanup) => process.once("exit", cleanup) },
-    "separate",
+    useDependencySample() ? true : "separate",
   );
   Object.assign(process.env, f.env);
   assert.equal(homedir(), f.env.HOME);

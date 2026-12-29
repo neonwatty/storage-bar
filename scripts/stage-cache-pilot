@@ -2,8 +2,8 @@
 # Only create a private copy. No install, launch or machine registration.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --candidate && "$1" != --batch-test ) ]]; then
-    echo "Usage: scripts/stage-cache-pilot [--candidate | --batch-test]" >&2
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --candidate && "$1" != --batch-test && "$1" != --dependency-test ) ]]; then
+    echo "Usage: scripts/stage-cache-pilot [--candidate | --batch-test | --dependency-test]" >&2
     exit 1
 fi
 [[ "$(node --version)" == "v$(sed 's/^v//' Scanner/.nvmrc)" ]]
@@ -24,7 +24,7 @@ cp Scanner/package.json "$scanner/"
 ditto Scanner/dist "$scanner/dist"
 mode=pilot
 flag=StorageBarCachePilot
-if [[ "${1:-}" == --batch-test ]]; then
+if [[ "${1:-}" == --batch-test || "${1:-}" == --dependency-test ]]; then
     mode=batches
     flag=StorageBarCacheBatches
 fi
@@ -32,6 +32,12 @@ if [[ "${1:-}" != --candidate ]]; then
     id="$id.fixturepilot$(uuidgen | tr -d '-' | tr 'A-F' 'a-f')"
     mkdir "$scanner/test"
     cp Scanner/test/{cache-fixture,pilot-projects}.mjs "$scanner/test/"
+    if [[ "${1:-}" == --dependency-test ]]; then
+        node --input-type=module --eval '
+            import { dependencySample } from "./Scanner/test/cache-fixture.mjs";
+            process.stdout.write(dependencySample());
+        ' > "$scanner/test/dependency-sample.json"
+    fi
 else
     # Only fixture setup needs the command-line scanner.
     rm "$scanner/dist/maintenance/cli.js"
