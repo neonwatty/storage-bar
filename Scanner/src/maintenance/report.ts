@@ -1,13 +1,12 @@
 import { statfsSync } from "node:fs";
-import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { codexActivity } from "./codex.js";
 import { imageEntry, type HistorySource } from "./history.js";
 import { readActivity } from "./activity.js";
-import { type Config } from "./config.js";
+import { configFingerprint, type Config } from "./config.js";
 import { inventoryDocker } from "./docker.js";
-import { diskLevel } from "./model.js";
+import { diskLevel, generatedMinimum } from "./model.js";
 import { activePaths, beneath, type Command } from "./system.js";
 import { inventoryWorktrees } from "./worktree-plan.js";
 
@@ -88,16 +87,14 @@ export function report(
     mode: "plan",
     schemaVersion: 2,
     reviewPolicy: {
-      configFingerprint: createHash("sha256")
-        .update(JSON.stringify(config))
-        .digest("hex"),
+      configFingerprint: configFingerprint(config),
       liveCodex: config.activityFile === null,
     },
     dockerHistory: docker.dockerHistory,
     activity: {
       available: !!activity,
       paths: activity ? new Set(activity.map((x) => x.path)).size : 0,
-      interpretation: `completed and failed automation ${config.generatedDays}d, human or unattributed ${Math.max(config.generatedDays, 14)}d, worktrees ${config.worktreeDays}d`,
+      interpretation: `completed and failed automation ${config.generatedDays}d, human or unattributed ${generatedMinimum(config.generatedDays, false)}d, worktrees ${config.worktreeDays}d`,
     },
     observedAt: new Date(now).toISOString(),
     disk: space,

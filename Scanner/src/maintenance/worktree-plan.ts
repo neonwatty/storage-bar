@@ -9,7 +9,12 @@ import {
   worktrees,
   type Worktree,
 } from "./git-inventory.js";
-import { atLeastDaysOld, type Entry, type Inventory } from "./model.js";
+import {
+  atLeastDaysOld,
+  generatedMinimum,
+  type Entry,
+  type Inventory,
+} from "./model.js";
 import {
   allocatedBytes,
   beneath,
@@ -170,7 +175,7 @@ function assess(
     );
   if (scan.activity === null)
     activity.push("Fresh chat activity snapshot unavailable");
-  const days = Math.max(scan.config.generatedDays, observed.automated ? 7 : 14);
+  const days = generatedMinimum(scan.config.generatedDays, observed.automated);
   const inspectionDays = Math.min(days, scan.config.worktreeDays);
   let fingerprint = "";
   let last = time;

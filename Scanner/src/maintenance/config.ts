@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, normalize } from "node:path";
+import { automatedFloor, dayMs } from "./model.js";
 
 export interface Repository {
   path: string;
@@ -20,6 +22,7 @@ export interface Config {
   stoppedDays: number;
   warnFreeGB: number;
   criticalFreeGB: number;
+  policyRevision?: string;
 }
 
 export const defaultConfigPath = join(
@@ -48,7 +51,7 @@ function absolute(value: unknown): string {
 
 function paths(value: unknown): string[] {
   if (!Array.isArray(value)) throw new Error("Expected an array of paths");
-  return [...new Set(value.map(absolute))];
+  return [...new Set(Array.from(value, absolute))];
 }
 
 function number(value: unknown, fallback: number, label: string): number {
@@ -87,17 +90,100 @@ export function loadConfig(
   path: string,
   mode: ConfigMode = "standard",
 ): Config {
-  const input = object(JSON.parse(readFileSync(path, "utf8")));
+  return resolveConfig(JSON.parse(readFileSync(path, "utf8")), mode);
+}
+
+export function configFingerprint(config: Config): string {
+  return createHash("sha256").update(JSON.stringify(config)).digest("hex");
+}
+
+export function builtInProtections() {
+  const home = homedir();
+  return [
+    join(home, ".codex/worktree-recovery"),
+    join(home, "Library/Developer/CoreSimulator"),
+    join(home, ".android/avd"),
+  ];
+}
+
+export const editableKeys = [
+  "generatedDays",
+  "worktreeDays",
+  "stoppedDays",
+  "protectedPaths",
+] as const;
+
+function revision(input: Record<string, unknown>) {
+  if (!Object.hasOwn(input, "policyRevision")) return;
+  const id = input.policyRevision;
+  if (
+    typeof id !== "string" ||
+    !/^v1:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+      id,
+    ) ||
+    !editableKeys.every(
+      (key) => Object.hasOwn(input, key) && input[key] != null,
+    )
+  )
+    throw new Error("Invalid saved policy");
+  return id;
+}
+
+function thresholds(input: Record<string, unknown>, mode: ConfigMode) {
+  const policyRevision = revision(input);
+  const generatedDays = number(
+    input.generatedDays,
+    automatedFloor,
+    "generatedDays",
+  );
+  // Legacy machine launchers already adjust their scan input. The worker
+  // reads the raw file. A saved v1 policy always carries the effective value.
+  const worktreeDays =
+    mode === "standard" || policyRevision
+      ? number(input.worktreeDays, 30, "worktreeDays")
+      : 7;
+  const stoppedDays = number(input.stoppedDays, 7, "stoppedDays");
+  if (
+    policyRevision &&
+    ![generatedDays, worktreeDays, stoppedDays].every((days) =>
+      Number.isSafeInteger(days * dayMs),
+    )
+  )
+    throw new Error("Invalid idle duration");
+  const warnFreeGB = number(input.warnFreeGB, 500, "warnFreeGB");
+  const criticalFreeGB = number(input.criticalFreeGB, 250, "criticalFreeGB");
+  if (
+    generatedDays < automatedFloor ||
+    worktreeDays < generatedDays ||
+    criticalFreeGB >= warnFreeGB
+  ) {
+    throw new Error("Activity and free-space thresholds must be ordered");
+  }
+  return {
+    generatedDays,
+    worktreeDays,
+    stoppedDays,
+    warnFreeGB,
+    criticalFreeGB,
+    ...(policyRevision ? { policyRevision } : {}),
+  };
+}
+
+export function resolveConfig(
+  value: unknown,
+  mode: ConfigMode = "standard",
+): Config {
+  if (!["standard", "pilot", "batches"].includes(mode))
+    throw new Error("Unknown policy mode");
+  const input = object(value);
   keys(input, [
     "repositories",
-    "protectedPaths",
+    "policyRevision",
+    ...editableKeys,
     "codexWorktreeRoots",
     "diskPath",
     "activityFile",
     "orbStack",
-    "generatedDays",
-    "worktreeDays",
-    "stoppedDays",
     "warnFreeGB",
     "criticalFreeGB",
   ]);
@@ -107,27 +193,11 @@ export function loadConfig(
   if (input.orbStack !== undefined && typeof input.orbStack !== "boolean") {
     throw new Error("orbStack must be a boolean");
   }
-  const generatedDays = number(input.generatedDays, 7, "generatedDays");
-  // Match the machine launchers on every read, including the last recheck.
-  // Keep the original file as the source for all other policy values.
-  const worktreeDays =
-    mode === "standard" ? number(input.worktreeDays, 30, "worktreeDays") : 7;
-  const warnFreeGB = number(input.warnFreeGB, 500, "warnFreeGB");
-  const criticalFreeGB = number(input.criticalFreeGB, 250, "criticalFreeGB");
-  if (
-    generatedDays < 7 ||
-    worktreeDays < generatedDays ||
-    criticalFreeGB >= warnFreeGB
-  ) {
-    throw new Error("Activity and free-space thresholds must be ordered");
-  }
   const home = homedir();
   return {
     repositories: input.repositories.map(repo),
     protectedPaths: [
-      join(home, ".codex/worktree-recovery"),
-      join(home, "Library/Developer/CoreSimulator"),
-      join(home, ".android/avd"),
+      ...builtInProtections(),
       ...paths(input.protectedPaths ?? []),
     ],
     codexWorktreeRoots: [
@@ -138,10 +208,6 @@ export function loadConfig(
     activityFile:
       input.activityFile === undefined ? null : absolute(input.activityFile),
     orbStack: input.orbStack ?? true,
-    generatedDays,
-    worktreeDays,
-    stoppedDays: number(input.stoppedDays, 7, "stoppedDays"),
-    warnFreeGB,
-    criticalFreeGB,
+    ...thresholds(input, mode),
   };
 }

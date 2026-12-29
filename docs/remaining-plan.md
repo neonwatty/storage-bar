@@ -755,7 +755,7 @@ The [signed app walkthrough](../Scanner/scripts/docker-fixtures/README.md#signed
 - [x] **Start image history** Confirm both container IDs are absent. Save the first complete scan with zero references in the test's dated archive. This starts the image clock. Verify the image is still held. Save daily observations through 30 days, checking just before the threshold. Advance the test clock strictly between observations, including the threshold scan and subsequent rechecks. Do not count time spent referenced.
 - [x] **Clean the image** At the threshold, use **Scan Now** and review the exact ID, tags and repository digest references. Cancel once and verify the image remains. Review again and click **Clean 1 item**. Verify the image ID and every approved tag and digest reference are absent on the same reachable engine.
 - [x] **Done** Before any teardown, compare direct Docker inspection and a fresh inventory with all three successful app receipts. Relaunch and verify History persists, no action repeats and the original empty baseline is restored. A missing object on an unreachable engine, a removed tag alone or cleanup by a script cannot pass this test.
-- [ ] **Receipt** Link the [PR evidence](#pr-receipt-template), the three decisions and outcomes, timing method, before/after counts and any recovery. If interrupted, preserve evidence and record any manual teardown separately. Keep the walkthrough pending until it passes end to end. Live trials still require real elapsed time and separate approvals.
+- [x] **Receipt** Link the [PR evidence](#pr-receipt-template), the three decisions and outcomes, timing method, before/after counts and any recovery. If interrupted, preserve evidence and record any manual teardown separately. Keep the walkthrough pending until it passes end to end. Live trials still require real elapsed time and separate approvals.
 
 ### Phase 9 acceptance
 
@@ -783,6 +783,8 @@ The private archive retained 42 observations. Daily checks continued through day
 
 At `57be155` a replay of the final Air status at its recorded observation time matched all three separate outcomes. This checked the updated reader against the original evidence.
 
+**9c delivery** [#30](https://github.com/neonwatty/storage-bar/pull/30) landed as `a02b073` with the reviewed tree. [PR checks](https://github.com/neonwatty/storage-bar/actions/runs/52576927884) passed. The [main check](https://github.com/neonwatty/storage-bar/actions/runs/52578595931) is tracked in the PR receipt. Local checks passed 323 scanner and 142 Swift tests with zero failures or skips, strict lint, Release and Periphery. Independent correctness, test and documentation reviews found no blocking issues. The evidence covers isolated verification. Live trials remain open.
+
 ## Phase 10 — Edit cleanup rules in Settings
 
 **Scope and dependencies.** Wire the fixture Settings layout to the planner's effective rules. Use the same policy interface for built-in thresholds and supported protections.
@@ -791,10 +793,18 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 
 #### 10a — Unify effective policy and validation
 
-- [ ] **Work** Compare manual, daily, worker and legacy CLI policy resolution. Preserve the configured seven-day worktree value and distinguish it from the unconfigured default. Validate the worktree floor against the generated-output rule.
-- [ ] **Verify** Use a private fixture store. Round-trip thresholds and protections. Test invalid values, partial writes, stale versions and recovery. Cover automated activity and the human or unknown activity floor.
-- [ ] **Done** All consumers resolve the same effective values and fingerprint. An invalid write preserves the previous usable policy. If the existing interface suffices, record the contract tests in 10b.
+- [x] **Work** Compare manual, daily, worker and legacy CLI policy resolution. Preserve the configured seven-day worktree value and distinguish it from the unconfigured default. Validate the worktree floor against the generated-output rule.
+- [x] **Verify** Use a private fixture store. Round-trip thresholds and protections. Test invalid values, partial writes, stale versions and recovery. Cover automated activity and the human or unknown activity floor.
+- [x] **Done** All consumers resolve the same effective values and fingerprint from a saved fixture policy. An invalid write preserves the previous usable policy.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 10a and link the final checks.
+
+**10a fixture proof**
+
+- [x] [Saved policy tests](../Scanner/test/saved-policy.test.mjs) preserve the standard 30-day default and the machine’s seven-day override. The private copy starts from the effective values. It restores custom protections without changing the built-in paths. A partial write, interrupted rename, competing writer, stale revision or malformed edit leaves the previous settings usable.
+- [x] [Workflow tests](../Scanner/test/policy-workflow.test.mjs) compare saved values, fingerprints and eligibility across the manual CLI, dated publisher and both worker modes. A nine-day automation rule keeps the 14-day human and unknown floor. The tests cover one millisecond below, at and above each limit. Old reviews stay held after restoring the rules. Fresh worker and legacy adapter rechecks agree when a fixture cache is already absent.
+- [x] At `21904d4`, `make scanner-check` passed formatting, lint, type checks, build and 165 tests on Node 24.16.0. The delivery PR tracks the integrated checks, independent review and macOS CI.
+
+**Rollout constraint.** The [policy interface](../Scanner/src/maintenance/policy.ts) produces a versioned document. Only the [fixture store](../Scanner/test/policy-fixture.mjs) writes it. The installed launchers still adjust the raw config for scans. The legacy CLI needs the effective config supplied explicitly, while the pilot and batch workers apply the override on every legacy read. Consolidating those installed paths requires separate approval.
 
 #### 10b — Make Settings reflect scanner rules
 
