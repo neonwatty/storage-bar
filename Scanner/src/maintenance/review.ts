@@ -4,7 +4,14 @@ import { isDeepStrictEqual } from "node:util";
 import { object } from "./config.js";
 import { dayMs } from "./model.js";
 import { beneath } from "./system.js";
-import { imageSelections, readReviewPlan } from "./review-plan.js";
+import { reviewHistory } from "./history-archive.js";
+import {
+  countHolds,
+  imageSelections,
+  includeCheckoutProof,
+  readReviewPlan,
+  requireImageScope,
+} from "./review-plan.js";
 
 const buckets = ["cache", "worktree", "container", "image"] as const;
 export type Bucket = (typeof buckets)[number];
@@ -13,7 +20,7 @@ type RecordFields = Record<string, unknown>;
 export interface Selection {
   bucket: Bucket;
   target: string;
-  action: "remove" | "stop";
+  action: "remove" | "stop" | "review";
   reason: string;
   estimatedBytes: number | null;
   project?: string;
@@ -24,16 +31,6 @@ export interface Selection {
 export interface ReviewTarget extends Omit<Selection, "checkpoint"> {
   argv?: string[];
   checkout?: { rootId: string; head: string; branch?: string };
-}
-
-function countHolds(input: RecordFields[]) {
-  const counts = new Map<string, number>();
-  for (const row of input)
-    if (row.decision === "hold" && Array.isArray(row.reasons))
-      for (const reason of row.reasons)
-        if (typeof reason === "string")
-          counts.set(reason, (counts.get(reason) ?? 0) + 1);
-  return Object.fromEntries([...counts].sort(([a], [b]) => a.localeCompare(b)));
 }
 
 function path(input: unknown): input is string {
@@ -112,10 +109,26 @@ function containerSelection(row: RecordFields): Selection {
   };
 }
 
-function selections(input: unknown, bucket: Bucket) {
+function selections(
+  input: unknown,
+  bucket: Bucket,
+  archiveFile?: string,
+  now = Date.now(),
+) {
   const { data, observedAt, entries, policy, engine } = readReviewPlan(input);
   if (bucket === "image")
-    return { observedAt, policy, engine, ...imageSelections(data, observedAt) };
+    return {
+      observedAt,
+      policy,
+      engine,
+      ...imageSelections(
+        data,
+        observedAt,
+        archiveFile
+          ? reviewHistory(archiveFile, observedAt, data, now)
+          : undefined,
+      ),
+    };
   const resource = bucket === "cache" ? "generated-output" : bucket;
   const rows = entries.filter((row) => row.resource === resource);
   const selected = rows
@@ -152,15 +165,11 @@ function argv(row: Selection): string[] | undefined {
         row.target,
       ];
     case "image":
-      return ["docker", "--context", "orbstack", "image", "rm", row.target];
+      return;
   }
 }
 
 type Selected = ReturnType<typeof selections>;
-
-function fromFile(file: string, bucket: Bucket) {
-  return selections(readSnapshot(file), bucket);
-}
 
 export function readSnapshot(file: string): unknown {
   return JSON.parse(readFileSync(file, "utf8")) as unknown;
@@ -194,7 +203,7 @@ function requireRecent(observedAt: string, now: number) {
 }
 
 export function review(file: string, bucket: Bucket, now: number) {
-  const input = fromFile(file, bucket);
+  const input = selections(readSnapshot(file), bucket, file, now);
   requireRecent(input.observedAt, now);
   const targets = reviewTargets(input);
   return {
@@ -224,6 +233,7 @@ export function recheck(
 ) {
   if (bucket === "cache")
     throw new Error("The cache apply command performs its own recheck");
+  if (bucket === "image") throw new Error("Images are review-only");
   const earlier = selections(original, bucket);
   requireRecent(earlier.observedAt, now);
   const expected = reviewTargets(earlier, target)[0]!;
@@ -265,24 +275,13 @@ export function verificationScope(
   snapshot: unknown,
   bucket: Bucket,
   target?: string,
+  archiveFile?: string,
 ): { targets: ReviewTarget[]; engine: string | undefined } {
-  const report = selections(snapshot, bucket);
+  const report = selections(snapshot, bucket, archiveFile);
   const selected = reviewTargets(report, target);
   if (!selected.length) throw new Error("No targets to verify");
-  if (bucket === "worktree") {
-    for (const row of selected) {
-      const source = report.selected.find((item) => item.target === row.target);
-      const proof = object(object(source?.checkpoint).worktreeIdentity);
-      const { branch } = proof;
-      if (branch !== undefined && typeof branch !== "string")
-        throw new Error("Invalid worktree branch");
-      row.checkout = {
-        head: String(proof.head),
-        rootId: String(proof.rootId),
-        ...(branch !== undefined ? { branch } : {}),
-      };
-    }
-  }
+  if (bucket === "worktree") includeCheckoutProof(report.selected, selected);
+  if (bucket === "image" && !target) requireImageScope(snapshot, selected);
   return { targets: selected, engine: report.engine };
 }
 

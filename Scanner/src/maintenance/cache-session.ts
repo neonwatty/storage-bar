@@ -6,7 +6,7 @@ import type { CacheStatus, WorktreeFixtures } from "./cache-selection.js";
 import { absent, pendingCache } from "./cache-staging.js";
 import { prepareCacheBatch } from "./cleanup.js";
 import { type ConfigMode, loadConfig, object } from "./config.js";
-import { manualHistory } from "./history.js";
+import { manualHistory } from "./history-archive.js";
 import { identity } from "./identity.js";
 import type { Entry } from "./model.js";
 import { report } from "./report.js";
@@ -41,8 +41,9 @@ function inventory(configPath: string, mode: ConfigMode) {
   let plan: ReturnType<typeof report> | undefined;
   runScan("manual", (run) => {
     const config = loadConfig(configPath, mode);
-    const previous = manualHistory();
-    plan = report(config, run, Date.now(), previous);
+    const observed = Date.now();
+    const previous = manualHistory(undefined, observed);
+    plan = report(config, run, observed, previous);
     return plan.issues.length
       ? { status: 2, outcome: "incomplete" }
       : { status: 0, outcome: "complete" };

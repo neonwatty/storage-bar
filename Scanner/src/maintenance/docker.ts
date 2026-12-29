@@ -8,7 +8,12 @@ import {
 } from "./model.js";
 import { type Command } from "./system.js";
 
-import { images, history, type DockerHistory } from "./history.js";
+import {
+  images,
+  history,
+  type DockerHistory,
+  type HistorySource,
+} from "./history.js";
 interface Container {
   image: string;
   binds: string[];
@@ -237,7 +242,7 @@ export function inventoryDocker(
   config: Config,
   run: Command,
   now: number,
-  previous?: DockerHistory,
+  previous?: HistorySource,
 ) {
   const result: Inventory & {
     usage: DockerUsage[];
@@ -263,15 +268,13 @@ export function inventoryDocker(
     result.binds = items.flatMap((item) => item.binds);
     result.entries = items.map((item) => classify(item, config, now));
     try {
-      result.dockerHistory = {
-        ...history(
-          now,
-          items,
-          images(run),
-          previous?.engineId === engineId ? previous : undefined,
-        ),
+      result.dockerHistory = history(
+        now,
+        items,
+        images(run),
         engineId,
-      };
+        previous,
+      );
     } catch {
       result.issues.push("OrbStack image history unavailable");
     }

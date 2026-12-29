@@ -119,10 +119,10 @@ test("local activity joins pins, queued work, goals and automation references", 
 test("image review needs 30 days of observations, resets on gaps and any container reference", () => {
   const image = "sha256:" + "c".repeat(64);
   const sample = (days, prior, containers = []) =>
-    history(now + days * dayMs, containers, [image], prior);
-  let data = sample(0);
-  for (let i = 1; i <= 29; i++) data = sample(i, data);
-  assert.equal(data.objects[0].review, false);
+    history(now + days * dayMs, containers, [image], "fixture-engine", prior);
+  const data = [sample(0)];
+  for (let i = 1; i <= 29; i++) data.unshift(sample(i, data));
+  assert.equal(data[0].objects[0].review, false);
   assert.equal(sample(30, data).objects[0].review, true);
   assert.equal(sample(31, data).objects[0].review, false);
   const withRef = sample(30, data, [
@@ -130,7 +130,7 @@ test("image review needs 30 days of observations, resets on gaps and any contain
   ]);
   assert.equal(withRef.objects[0].state, "exited");
   assert.equal(withRef.objects[1].review, false);
-  assert.equal(sample(31, withRef).objects[0].review, false);
+  assert.equal(sample(31, [withRef, ...data]).objects[0].review, false);
 });
 
 test("daily writes one private report per Phoenix date, never calls a mutating command", (t) => {

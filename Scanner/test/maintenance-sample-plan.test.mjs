@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { writeArchive } from "./image-archive.mjs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { dayMs } from "../dist/maintenance/model.js";
@@ -8,11 +11,16 @@ const file = join(import.meta.dirname, "../../App/Preview/SamplePlan.json");
 const plan = readSnapshot(file);
 const observed = Date.parse(plan.observedAt);
 
-test("Sample Data matches ordered scanner targets and estimates", () => {
+test("Sample Data matches ordered scanner targets and estimates", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "storage-sample-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const sample = join(folder, "sample.json");
+  copyFileSync(file, sample);
+  writeArchive(folder, plan.dockerHistory);
   const caches = review(file, "cache", observed);
   const trees = review(file, "worktree", observed);
   const containers = review(file, "container", observed);
-  const images = review(file, "image", observed);
+  const images = review(sample, "image", observed);
   const reviewed = [caches, trees, containers, images].flatMap(
     (result) => result.targets,
   );
@@ -29,7 +37,7 @@ test("Sample Data matches ordered scanner targets and estimates", () => {
     })),
     candidates.map(({ resource, target, action, estimatedBytes }) => ({
       target: resource === "container" ? "a".repeat(64) : target,
-      action,
+      action: resource === "image" ? "review" : action,
       estimatedBytes,
     })),
   );

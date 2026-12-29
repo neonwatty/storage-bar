@@ -18,11 +18,11 @@ export interface Entry {
     fingerprint: string;
   };
   activityKind?: "automated" | "human-or-unattributed";
-  resource: "generated-output" | "worktree" | "container";
+  resource: "generated-output" | "worktree" | "container" | "image";
   target: string;
   project?: string;
   decision: "candidate" | "hold";
-  action: "remove" | "stop";
+  action: "remove" | "stop" | "review";
   reasons: string[];
   lastActivityAt: string | null;
   estimatedBytes: number | null;
