@@ -24,7 +24,7 @@ fixture read
 
 Expect `09:30-off`. The driver creates a single calendar plist, an empty home, private reports and locks, and a fixed configuration with no repositories or Docker access. It clears the job environment and invokes only the copied daily reporter. The label is `com.storagebar.fixture.<uuid>`. No path or label arguments are accepted.
 
-For an authorized registration rehearsal, keep the UUID and original plist checksum in the private receipt. Each edit requires the state just read. Use an upcoming Phoenix time instead of 10:15 when observing a real occurrence. The reported next instant is in UTC.
+For an authorized registration rehearsal, keep the UUID and original plist checksum in the private receipt. Each edit requires the state just read. When observing a real occurrence, replace every 10:15 below with an upcoming Phoenix time distinct from the 09:30 baseline and 11:00 failure target. The reported next instant is in UTC.
 
 ```sh
 fixture set 09:30-off 09:30-on
@@ -32,6 +32,12 @@ fixture set 09:30-on 10:15-on
 fixture set 10:15-on 10:15-off
 fixture set 10:15-off 10:15-on
 fixture fail-load 10:15-on 11:00-on
+fixture read
+```
+
+After the expected report arrives, confirm the fixture is idle and still enabled at the chosen time. Restore and disable the same job.
+
+```sh
 fixture read
 fixture set 10:15-on 09:30-on
 fixture read
@@ -41,4 +47,4 @@ fixture read
 
 Expect `restored` and `10:15-on` after the injected load failure. Compare the original checksum after restoring 09:30. Verify the final read says `09:30-off` with no next trigger. Retain the test receipt privately.
 
-The driver checks the saved bytes and the active job's path, arguments and calendar. A running scan, missing permission, changed print format or mismatched state stops edits. Wait for an active scan to finish and read again. If verification still fails, retain the directory, inspect only the test label and reconcile its registration before any further edits. Never use a new identity to work around a failed rollback.
+The driver checks the saved bytes and the active job's path, arguments and calendar. Before loading or unloading the fixture the editor acquires the scanner’s inventory lock and checks the job again. A running scan, unavailable runtime, incompatible lock directory, changed print format or mismatched state stops these edits. A trigger that arrives after the edit wins the lock can be superseded before inventory begins. Wait for an active scan to finish and read again. If verification still fails, retain the directory, inspect only the test label and reconcile its registration before any further edits. Never use a new identity to work around a failed rollback.

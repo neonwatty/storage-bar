@@ -83,17 +83,9 @@ struct FixtureScheduleTests {
     }
 
     @Test func isolatedPlistSurvivesDisableEnableAndFailedReplacement() throws {
-        try files.createDirectory(
-            atPath: job.root, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        let (registry, initial) = try prepare()
         defer { try? files.removeItem(atPath: job.root) }
-        try files.createDirectory(atPath: job.root + "/Scanner/dist/maintenance", withIntermediateDirectories: true)
-        for file in ["node", "Scanner/daily.mjs", "Scanner/dist/maintenance/scan-lock.node"] {
-            try Data().write(to: URL(filePath: job.root + "/" + file))
-        }
-        let registry = SyntheticRegistry(job)
         var store = FixtureStore(job: job, uid: getuid(), zone: { DailySchedule.zone }, run: registry.invoke)
-        let initial = try DailyScanTime(hour: 9, minute: 30)
-        try store.prepare(initial)
         let off = DailySchedule(time: initial, enabled: false)
         let enabled = DailySchedule(time: initial, enabled: true)
         let editor = ScheduleEditor(store: store)
@@ -114,5 +106,78 @@ struct FixtureScheduleTests {
         #expect(try store.read() == new)
         try Data().write(to: URL(filePath: job.root + "/config.json"))
         #expect(throws: ScheduleError.unverifiedJob) { try store.read() }
+    }
+
+    private func prepare() throws -> (SyntheticRegistry, DailyScanTime) {
+        try files.createDirectory(
+            atPath: job.root, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        try files.createDirectory(atPath: job.root + "/Scanner/dist/maintenance", withIntermediateDirectories: true)
+        let node = job.root + "/node"
+        try #require(files.createFile(atPath: node, contents: Data(), attributes: [.posixPermissions: 0o700]))
+        for file in ["Scanner/daily.mjs", "Scanner/dist/maintenance/scan-lock.node"] {
+            try Data().write(to: URL(filePath: job.root + "/" + file))
+        }
+        let registry = SyntheticRegistry(job)
+        let store = FixtureStore(job: job, uid: getuid(), zone: { DailySchedule.zone }, run: registry.invoke)
+        let initial = try DailyScanTime(hour: 9, minute: 30)
+        try store.prepare(initial)
+        return (registry, initial)
+    }
+
+    @Test func nonExecutableRuntimePreventsRegistration() throws {
+        let (registry, initial) = try prepare()
+        defer { try? files.removeItem(atPath: job.root) }
+        let store = FixtureStore(job: job, uid: getuid(), zone: { DailySchedule.zone }, run: registry.invoke)
+        let node = job.root + "/node"
+        try files.moveItem(atPath: node, toPath: node + ".original")
+        try Data().write(to: URL(filePath: node), options: .withoutOverwriting)
+        let off = DailySchedule(time: initial, enabled: false)
+        let enabled = DailySchedule(time: initial, enabled: true)
+        #expect(throws: ScheduleError.unverifiedJob) { try ScheduleEditor(store: store).update(from: off, to: enabled) }
+        #expect(registry.active == nil)
+    }
+
+    @Test func runningInventoryPreventsRemovalAndEditHoldsLockUntilBootout() throws {
+        let (registry, initial) = try prepare()
+        defer { try? files.removeItem(atPath: job.root) }
+        registry.active = initial
+        let descriptor = open(job.root + "/locks/inventory.lock", O_CREAT | O_RDWR, 0o600)
+        try #require(descriptor >= 0)
+        defer { close(descriptor) }
+        try #require(flock(descriptor, LOCK_EX | LOCK_NB) == 0)
+        var removals = 0
+        let store = FixtureStore(
+            job: job, uid: getuid(), zone: { DailySchedule.zone },
+            run: { command in
+                if command.first == "bootout" {
+                    removals += 1
+                    let result = flock(descriptor, LOCK_EX | LOCK_NB)
+                    let error = errno
+                    #expect(result == -1 && error == EWOULDBLOCK)
+                }
+                return try registry.invoke(command)
+            })
+        let off = DailySchedule(time: initial, enabled: false)
+        let enabled = DailySchedule(time: initial, enabled: true)
+        #expect(throws: ScheduleError.self) { try store.step(from: enabled, to: off) }
+        try #require(registry.active == initial && removals == 0)
+        try #require(flock(descriptor, LOCK_UN) == 0)
+        try store.step(from: enabled, to: off)
+        #expect(registry.active == nil && removals == 1)
+        #expect(flock(descriptor, LOCK_EX | LOCK_NB) == 0)
+    }
+
+    @Test func incompatibleLockDirectoryPreventsRegistration() throws {
+        let (registry, initial) = try prepare()
+        defer { try? files.removeItem(atPath: job.root) }
+        let store = FixtureStore(job: job, uid: getuid(), zone: { DailySchedule.zone }, run: registry.invoke)
+        let locks = job.root + "/locks"
+        try files.moveItem(atPath: locks, toPath: locks + ".original")
+        try files.createDirectory(
+            atPath: locks, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o755])
+        let off = DailySchedule(time: initial, enabled: false)
+        let enabled = DailySchedule(time: initial, enabled: true)
+        #expect(throws: ScheduleError.unverifiedJob) { try ScheduleEditor(store: store).update(from: off, to: enabled) }
+        #expect(registry.active == nil)
     }
 }

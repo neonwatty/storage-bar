@@ -24,7 +24,7 @@ struct FixtureStore: ScheduleStore {
     func read() throws -> DailySchedule {
         try checkScanner()
         for name in ["home", "reports", "locks"] {
-            try check(job.root + "/" + name, directory: true)
+            try check(job.root + "/" + name, directory: true, privateDirectory: true)
         }
         try check(job.root + "/config.json")
         try check(job.plist)
@@ -43,9 +43,29 @@ struct FixtureStore: ScheduleStore {
             return
         }
         guard previous.enabled != next.enabled else { throw ScheduleError.unverifiedJob }
+        // Serialize registration changes with inventory publication. Recheck
+        // the calendar under the same lock used by the copied daily scanner.
+        let lock = try lockInventory()
+        defer { close(lock) }
+        guard try read() == previous else { throw ScheduleError.stale }
         if next.enabled { try beforeLoad?(next.time) }
         let command = next.enabled ? ["bootstrap", domain, job.plist] : ["bootout", service]
         guard try run(command).status == 0 else { throw ScheduleError.unverifiedJob }
+    }
+
+    private func lockInventory() throws -> Int32 {
+        let path = job.root + "/locks/inventory.lock"
+        let descriptor = open(path, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)
+        guard descriptor >= 0 else { throw ScheduleError.unverifiedJob }
+        var file = stat()
+        guard fstat(descriptor, &file) == 0, file.st_mode & S_IFMT == S_IFREG,
+            file.st_uid == uid, file.st_nlink == 1, file.st_mode & 0o777 == 0o600,
+            flock(descriptor, LOCK_EX | LOCK_NB) == 0
+        else {
+            close(descriptor)
+            throw ScheduleError.unverifiedJob
+        }
+        return descriptor
     }
 
     private func loaded(_ time: DailyScanTime) throws -> Bool {
@@ -60,12 +80,17 @@ struct FixtureStore: ScheduleStore {
         for path in ["node", "Scanner/daily.mjs", "Scanner/dist/maintenance/scan-lock.node"] {
             try check(job.root + "/" + path)
         }
+        guard access(job.root + "/node", X_OK) == 0,
+            access(job.root + "/Scanner/daily.mjs", R_OK) == 0,
+            access(job.root + "/Scanner/dist/maintenance/scan-lock.node", R_OK) == 0
+        else { throw ScheduleError.unverifiedJob }
     }
 
-    private func check(_ path: String, directory: Bool = false) throws {
+    private func check(_ path: String, directory: Bool = false, privateDirectory: Bool = false) throws {
         var info = stat()
         guard lstat(path, &info) == 0, info.st_uid == uid, info.st_mode & 0o022 == 0,
             info.st_mode & S_IFMT == (directory ? S_IFDIR : S_IFREG),
+            !privateDirectory || info.st_mode & 0o777 == 0o700,
             directory || info.st_nlink == 1
         else { throw ScheduleError.unverifiedJob }
     }
