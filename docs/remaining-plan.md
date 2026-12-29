@@ -522,7 +522,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 - [x] **Done** Only an eligible registered checkout disappears from disk and Git. The branch and sibling survive. Every changed or protected case stays intact.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 6a and link the final checks.
 
-**6a progress** The disposable scanner rehearsal passed 26 focused tests and all 168 scanner tests with no skips. Eligibility follows the latest evidence immediately before, at and after seven days. Git removal requires a matching fixture registration, branch, checkout, contents and claim. An uncertain result stops the batch. Review, integrated checks and merge are tracked in the PR. App integration and live acceptance remain separate.
+**6a progress** The disposable scanner rehearsal passed 41 focused tests and all 175 scanner tests with no skips at `164a662`. Independent review of [#19](https://github.com/neonwatty/storage-bar/pull/19) caught a late ignored write, skipped registration activity and an unchecked sibling link. The corrected rehearsal stages the checkout privately, preserves unexpected data and verifies the remaining registrations in both directions. Eligibility follows the latest evidence immediately before, at and after seven days. Git removal requires a matching fixture registration, branch, checkout, contents and claim. An uncertain result stops the batch. Review, integrated checks and merge are tracked in the PR. App integration and live acceptance remain separate.
 
 #### 6b — Connect worktree Review and History
 
