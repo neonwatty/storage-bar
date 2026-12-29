@@ -8,13 +8,15 @@ actor CacheRunner: CleanupRunner {
     private let worktrees: Bool
     private let containers: Bool
     private let images: Bool
+    nonisolated let acceptsRequests: Bool
+    private var inbox: ReviewInbox?
     private var reviewed: SamplePlan?
     private var reviewedHistory = Set<UUID>()
 
     init(
         base: URL = URL.applicationSupportDirectory.appending(path: "StorageBar/CacheProjects"),
         scanner: any CacheScanner, singleUse: Bool = false, routine: Bool = false,
-        worktrees: Bool = false, containers: Bool = false, images: Bool = false
+        worktrees: Bool = false, containers: Bool = false, images: Bool = false, requests: Bool = false
     ) {
         self.base = base
         self.scanner = scanner
@@ -23,22 +25,35 @@ actor CacheRunner: CleanupRunner {
         self.worktrees = routine && !singleUse && worktrees
         self.containers = routine && !singleUse && containers && !worktrees
         self.images = self.containers && images
+        self.acceptsRequests = routine && !singleUse && requests
+    }
+
+    func request() -> ReviewRequest? {
+        guard let reviewed, reviewed.report.isFresh(at: ReviewClock.now) else { return nil }
+        return inbox?.receive(plan: reviewed, now: .now)
     }
 
     func scan() async throws -> FixtureRunner.Snapshot {
         let journal = try ReceiptJournal<CacheBatch>(base: base)
         reviewed = nil
+        inbox = nil
         // Keep the lock across the scanner suspension so a concurrent scan cannot
         // replace the scanner's observation while this one is being installed.
         defer { withExtendedLifetime(journal) {} }
         let history = try recover(journal)
-        if routine { try CacheStatus(history: history).publish(at: base) }
+        if routine { try CacheStatus(history: history, requests: acceptsRequests).publish(at: base) }
         if let plan = try? await scanner.scan(), isReviewable(plan) {
             reviewedHistory = Set(history.map(\.id))
             reviewed = routine ? available(plan, history: history) : plan
         }
         let space = FixtureSpace.measure(at: base)
-        if routine { try CacheStatus(history: history, plan: reviewed, space: space).publish(at: base) }
+        if routine {
+            let status = try CacheStatus(history: history, plan: reviewed, space: space, requests: acceptsRequests)
+            let bytes = try status.publish(at: base)
+            if acceptsRequests, reviewed != nil {
+                inbox = ReviewInbox(base: base, snapshot: bytes, history: history)
+            }
+        }
         return FixtureRunner.Snapshot(plan: reviewed, space: space, history: history)
     }
 
@@ -54,8 +69,9 @@ actor CacheRunner: CleanupRunner {
         // Retire the local review and its CLI projection before dispatch. A
         // lost save reply cannot revive them, even if the old rules return.
         reviewed = nil
+        inbox = nil
         let history = try recover(journal)
-        try CacheStatus(history: history).publish(at: base)
+        try CacheStatus(history: history, requests: acceptsRequests).publish(at: base)
         return try await scanner.save(update)
     }
 
@@ -69,9 +85,10 @@ actor CacheRunner: CleanupRunner {
         try validate(approval, current: current)
         var batch = CacheBatch(approval, base: base)
         defer { withExtendedLifetime(journal) {} }
-        if routine { try CacheStatus(history: history).publish(at: base) }
+        if routine { try CacheStatus(history: history, requests: acceptsRequests).publish(at: base) }
         try journal.begin(batch)
         reviewed = nil
+        inbox = nil
         await consumed()
         var pending = CleanupOutcome.Status.notRun("Cancelled")
         for index in batch.attempts.indices {
@@ -97,11 +114,19 @@ actor CacheRunner: CleanupRunner {
         }
         batch.complete(at: base, pending: pending)
         try journal.update(batch)
-        if routine { try CacheStatus(history: [batch.receipt] + history).publish(at: base) }
+        if routine {
+            try CacheStatus(history: [batch.receipt] + history, requests: acceptsRequests).publish(at: base)
+        }
         return batch.receipt
     }
 
     private func checkHistory(_ approval: SampleApproval, history: [SampleReceiptRecord]) throws {
+        if let request = approval.requestID {
+            guard !history.contains(where: { $0.requestID == request }) else {
+                throw ApprovalDiagnostic.Reason.duplicate
+            }
+            guard inbox?.check(approval, now: .now) == true else { throw ApprovalDiagnostic.Reason.selectionChanged }
+        }
         if singleUse {
             guard history.isEmpty else { throw ApprovalDiagnostic.Reason.duplicate }
             guard approval.targets.count == 1, let target = approval.targets.first,
@@ -194,7 +219,7 @@ actor CacheRunner: CleanupRunner {
         do {
             return try restore(journal)
         } catch {
-            if routine { try CacheStatus(history: []).publish(at: base) }
+            if routine { try CacheStatus(history: [], requests: acceptsRequests).publish(at: base) }
             throw error
         }
     }

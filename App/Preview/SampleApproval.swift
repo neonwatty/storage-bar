@@ -8,6 +8,7 @@ struct SampleApproval: Identifiable {
     let scannedAt: Date
     let rules: SampleRules
     let items: [CleanupItem]
+    var requestID: UUID?
 
     var targets: [SamplePlan.Target] {
         items.compactMap(plan.target(for:))
@@ -30,7 +31,9 @@ struct SampleApproval: Identifiable {
             latest.observationID == plan.report.observationID
         else { throw .reportChanged }
         guard isFresh(at: now) else { throw .stale }
-        guard id == current.id, items == current.items else { throw .selectionChanged }
+        guard id == current.id, items == current.items, requestID == current.requestID else {
+            throw .selectionChanged
+        }
         guard !items.isEmpty else { throw .empty }
         let ids = items.map(\.id)
         let expected = targets

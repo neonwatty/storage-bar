@@ -85,15 +85,17 @@ struct CacheStatus: Encodable {
         }
     }
 
-    private enum ReceiptKeys: CodingKey { case id, date, results }
+    private enum ReceiptKeys: CodingKey { case id, date, results, requestID }
 
     private struct Receipt: Encodable {
         let id: UUID
         let date: String
         let results: [Result]
+        let requestID: UUID?
 
-        init(_ receipt: SampleReceiptRecord) throws {
+        init(_ receipt: SampleReceiptRecord, requests: Bool) throws {
             id = receipt.id
+            requestID = requests ? receipt.requestID : nil
             date = receipt.date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
             results = try receipt.results.map(Result.init)
         }
@@ -101,6 +103,7 @@ struct CacheStatus: Encodable {
         func encode(to encoder: Encoder) throws {
             var container = encoder.container(keyedBy: ReceiptKeys.self)
             try container.encode(id, forKey: .id)
+            try container.encodeIfPresent(requestID, forKey: .requestID)
             try container.encode(date, forKey: .date)
             try container.encode(results, forKey: .results)
         }
@@ -141,9 +144,13 @@ struct CacheStatus: Encodable {
     private let candidates: [Candidate]
     private let held: [Held]
     private let receipts: [Receipt]
+    private let requests: Bool
 
-    init(history: [SampleReceiptRecord], plan: SamplePlan? = nil, space: FixtureSpace? = nil) throws {
-        receipts = try history.map(Receipt.init)
+    init(
+        history: [SampleReceiptRecord], plan: SamplePlan? = nil, space: FixtureSpace? = nil, requests: Bool = false
+    ) throws {
+        self.requests = requests
+        receipts = try history.map { try Receipt($0, requests: requests) }
         guard let plan, let space, plan.report.complete, plan.report.isFresh(at: ReviewClock.now) else {
             observedAt = nil
             freeBytes = nil
@@ -181,7 +188,7 @@ struct CacheStatus: Encodable {
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(5, forKey: .schemaVersion)
+        try container.encode(requests ? 6 : 5, forKey: .schemaVersion)
         try container.encode(review, forKey: .review)
         #if STORAGEBAR_ENGINE_TEST
             try container.encode(ReviewClock.fixtureOffsetMilliseconds, forKey: .fixtureOffsetMilliseconds)
@@ -193,7 +200,8 @@ struct CacheStatus: Encodable {
         try container.encode(receipts, forKey: .receipts)
     }
 
-    func publish(at base: URL) throws {
+    @discardableResult
+    func publish(at base: URL) throws -> Data {
         let directory = open(base.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_DIRECTORY)
         guard directory >= 0 else { throw CocoaError(.fileWriteUnknown) }
         defer { close(directory) }
@@ -209,10 +217,12 @@ struct CacheStatus: Encodable {
             unlinkat(directory, name, 0)
         }
         let handle = FileHandle(fileDescriptor: file, closeOnDealloc: false)
-        try handle.write(contentsOf: JSONEncoder().encode(self))
+        let data = try JSONEncoder().encode(self)
+        try handle.write(contentsOf: data)
         try handle.synchronize()
         guard renameat(directory, name, directory, "status.json") == 0, fsync(directory) == 0 else {
             throw CocoaError(.fileWriteUnknown)
         }
+        return data
     }
 }

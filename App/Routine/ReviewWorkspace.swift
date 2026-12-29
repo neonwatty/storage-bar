@@ -33,7 +33,7 @@ final class ReviewWorkspace {
                 base: URL.applicationSupportDirectory.appending(path: "StorageBar/CacheBatches"),
                 scanner: ProjectScanner.paired(worker), routine: true,
                 worktrees: WorkerPair.testingWorktrees, containers: WorkerPair.testingContainers,
-                images: ReviewClock.imageClock != nil)
+                images: ReviewClock.imageClock != nil, requests: WorkerPair.testingRoutine)
             routine = CleanupPreview(routine: runner, policyEnabled: WorkerPair.testingPolicy)
         }
         #if STORAGEBAR_ENGINE_TEST

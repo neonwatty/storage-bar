@@ -9,10 +9,9 @@ struct QuickCleanupReview: View {
     var body: some View {
         Form {
             Section {
-                ReviewSpaceRow(
-                    available: preview.available,
-                    scannedAt: preview.scannedAt)
+                ReviewSpaceRow(available: preview.available, scannedAt: preview.scannedAt)
             }
+            ReviewRequestNotice(preview: preview)
             Section {
                 VStack(alignment: .leading, spacing: 7) {
                     Text(headline)
@@ -60,6 +59,7 @@ struct QuickCleanupReview: View {
             }
         }
         .formStyle(.grouped)
+        .task { await preview.monitorRequests() }
         .sheet(item: $detail) { detail in
             CleanupDetailSheet(detail: detail, preview: preview)
         }

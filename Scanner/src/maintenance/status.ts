@@ -73,7 +73,7 @@ function sameFile(a: BigIntStats, b: BigIntStats) {
   check(a.dev === b.dev && a.ino === b.ino && a.ctimeNs === b.ctimeNs);
 }
 
-function readPrivateFile(file: string) {
+export function readPrivateFile(file: string) {
   const folder = dirname(file);
   const dir = lstatSync(folder, { bigint: true });
   const owner = BigInt(process.geteuid!());
@@ -111,8 +111,8 @@ function query(file: string | undefined, request?: string | ProposalRequest) {
   }
 }
 
-export function snapshotCommand(
-  operation: "receipt" | "status" | "propose",
+export async function snapshotCommand(
+  operation: "receipt" | "status" | "propose" | "request",
   args: string[],
 ) {
   try {
@@ -132,9 +132,14 @@ export function snapshotCommand(
     check(operation === "receipt" ? id && uuid.test(id) : id === undefined);
     check(snapshot === undefined || snapshot.trim());
     let request: string | ProposalRequest | undefined = id;
-    if (operation === "propose") {
+    if (operation === "propose" || operation === "request") {
       check(observation && uuid.test(observation) && target?.length);
       request = { observation, targets: target.map(text) };
+      if (operation === "request") {
+        check(snapshot);
+        const { requestCleanup } = await import("./request.js");
+        return requestCleanup(snapshot, request);
+      }
     } else check(observation === undefined && target === undefined);
     const result = query(snapshot, request);
     console.log(JSON.stringify(result));

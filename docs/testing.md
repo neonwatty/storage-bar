@@ -139,6 +139,16 @@ Start with a separately signed [linked checkout rehearsal](#linked-checkout-rehe
 3. Try a parent and its child together and try two targets in reverse order. Expect exit 2 with no selection. Compare every recorded file and directory with the starting state. Only after this comparison, use the app’s **Scan Now**. Confirm the old UUID now yields `observationChanged`.
 4. `make scanner-check` covers clock boundaries, missing, incomplete and malformed snapshots, partial receipts, unknown approvals, covered paths, container IDs and exact image references. `make test` checks app projection, offline recovery and simulated selection. Engine fixture clocks require an explicit snapshot file. These checks never need to connect to a real engine.
 
+## Requested cleanup rehearsal
+
+Stage a fresh [everyday cache rehearsal](#everyday-cache-rehearsal) with `scripts/stage-cache-pilot --batch-test`. Verify its isolated identity and signatures. Open Quick Review and use the physical path to the test app’s `status.json`. Keep all observations, targets and receipts private.
+
+1. Read `status` and `propose` for just the second candidate. Confirm schema 6, the current observation UUID and both displayed paths. Record the two disposable outputs and tracked files, journal and claim directory.
+2. Start [request](scanner.md#request-an-in-app-review) for the same single candidate. Expect **Requested cleanup** with the requested path. The app must still have both items selected. Verify no effect, claim or journal entry. **Edit Selection** to skip the first item. When the selection matches, click **Clean 1 item** once before expiry. Compare the returned receipt, including its ID and outcomes, with **History** and `receipt`. Expect one new claim, one receipt, only the second output absent and unchanged source files.
+3. Reissue the request with the old observation. Expect refusal. Relaunch the same copy and confirm the receipt is still readable and the new projects stay untouched.
+4. On fresh fixtures, leave a request unanswered until expiry, then try **Scan Now** while another request waits. Both must refuse without a claim or effect. For a competing caller, submit two requests and approve one selection once. Expect at most one linked result and one removal. Check the journal and independent file evidence.
+5. `make scanner-check` exercises the CLI and pipe against synthetic snapshots. `make test` checks native request validation, competing decisions, changed rules, replay, and recovery after the first recorded effect. An unfinished item remains **Not run** and needs a fresh scan and approval.
+
 ## Second-Mac acceptance
 
 Use an authorized Mac and record its macOS and Xcode versions and the exact app revision in a private receipt. Run `make check`, launch the built app, and exercise the menu bar affordance, quit and relaunch. Use the Release app to select a folder of synthetic dated reports, then quit and relaunch to confirm the bookmark works. Verify an empty report, a candidate report, and stale, incomplete, or unavailable input. Add manual scan concurrency testing when the scan service is connected. Check light and dark appearance.
