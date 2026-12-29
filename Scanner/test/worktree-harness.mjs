@@ -26,10 +26,15 @@ export function exercise(t, check) {
   `;
   execFileSync(process.execPath, ["--input-type=module", "--eval", script], {
     cwd: dir,
-    env: {},
+    env: { TMPDIR: dir },
     timeout: 30_000,
     stdio: ["ignore", "pipe", "pipe"],
   });
+  const home = fs
+    .readdirSync(dir)
+    .find((name) => name.startsWith("storage-apply-"));
+  assert.ok(home, "Keep private fixture data through worker shutdown");
+  return join(dir, home);
 }
 
 function connection(send, directory) {

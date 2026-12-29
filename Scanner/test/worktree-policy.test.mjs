@@ -43,6 +43,10 @@ test("a seven-day checkout follows the latest Git, source, build and chat eviden
   };
   for (const source of [
     join(metadata, "logs/HEAD"),
+    join(metadata, "gitdir"),
+    join(metadata, "commondir"),
+    metadata,
+    join(path, ".git"),
     join(path, "app.js"),
     join(target, "cache/build.js"),
     null,
@@ -108,4 +112,23 @@ test("unsafe nested projects and unproven dependencies veto the whole checkout",
   assert.match(inspect(observed, chat).reasons.join(" "), /standalone npm/);
   config.protectedPaths.push(install);
   assert.equal(inspect(observed, chat).decision, "hold");
+});
+
+test("fresh or missing registration evidence holds the checkout independently of its cache", (t) => {
+  const { git, env, path, target, observed, inspect, scan } = linked(t);
+  const metadata = git("-C", path, "rev-parse", "--absolute-git-dir").trim();
+  const future = new Date(observed + 60_000);
+  utimesSync(join(metadata, "gitdir"), future, future);
+  const row = inspect();
+  assert.equal(row.lastActivityAt, future.toISOString());
+  assert.equal(row.decision, "hold");
+  assert.equal(
+    scan().entries.find((e) => e.target === target).decision,
+    "candidate",
+  );
+  renameSync(join(metadata, "index"), join(env.HOME, "saved-index"));
+  const missing = inspect();
+  assert.equal(missing.decision, "hold");
+  assert.match(missing.reasons.join(" "), /registration evidence incomplete/);
+  assert.ok(!missing.worktreeIdentity);
 });

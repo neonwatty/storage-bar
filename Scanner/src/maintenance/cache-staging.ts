@@ -46,14 +46,19 @@ function inventory(path: string) {
 }
 
 function discard(staged: string, row: CacheTarget) {
-  const entries = inventory(staged);
   const proof = row.approval;
-  if (
-    identity(staged) !== proof.targetId ||
-    inspectFiles(staged, false, row.target).fingerprint !==
-      proof.outputFingerprint
-  )
-    throw new Error("Staged directory changed");
+  discardInventory(
+    staged,
+    () =>
+      identity(staged) === proof.targetId &&
+      inspectFiles(staged, false, row.target).fingerprint ===
+        proof.outputFingerprint,
+  );
+}
+
+export function discardInventory(staged: string, matches: () => boolean) {
+  const entries = inventory(staged);
+  if (!matches()) throw new Error("Staged directory changed");
   for (const { file, stat } of entries) {
     if (realpathSync(dirname(file)) !== dirname(file))
       throw new Error("Directory changed");

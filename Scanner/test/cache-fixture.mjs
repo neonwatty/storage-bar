@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   realpathSync,
   readFileSync,
+  readdirSync,
   mkdirSync,
   rmSync,
   writeFileSync,
@@ -165,6 +166,14 @@ function project(base, env, dependencies) {
   return git;
 }
 
+export function registrationPaths(root, gd) {
+  return [
+    join(root, ".git"),
+    gd,
+    ...readdirSync(gd, { recursive: true }).map((name) => join(gd, name)),
+  ];
+}
+
 function checkout(git, path, names, branch) {
   git("worktree", "add", ...(branch ? ["-b", branch] : ["--detach"]), path);
   const gd = git("-C", path, "rev-parse", "--absolute-git-dir").trim();
@@ -188,9 +197,7 @@ function checkout(git, path, names, branch) {
     path,
     join(path, ".gitignore"),
     join(path, "app.js"),
-    join(gd, "HEAD"),
-    join(gd, "index"),
-    join(gd, "logs/HEAD"),
+    ...registrationPaths(path, gd),
   ]) {
     if (existsSync(p)) utimesSync(p, old, old);
   }

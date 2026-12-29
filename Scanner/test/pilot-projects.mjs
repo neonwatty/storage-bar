@@ -19,7 +19,13 @@ function layout() {
 export function prepareProjects() {
   const sample = layout();
   const f = fixture(
-    { after: (cleanup) => process.once("exit", cleanup) },
+    {
+      after: (cleanup) => {
+        // Worktree rehearsals can contain held edits or interrupted staging.
+        // Retain that private HOME for reconciliation across worker shutdown.
+        if (sample !== "worktrees") process.once("exit", cleanup);
+      },
+    },
     sample,
   );
   Object.assign(process.env, f.env);

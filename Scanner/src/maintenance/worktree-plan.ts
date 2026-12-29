@@ -105,7 +105,7 @@ function generatedEntry(
   path: string,
   project: Repository,
   scan: Inspection,
-  { last, activity, days }: ReturnType<typeof assess>,
+  { last, activity, days, observed, fingerprint }: ReturnType<typeof assess>,
 ): Entry {
   const reasons = [...activity];
   if (!atLeastDaysOld(last, days, scan.now)) {
@@ -127,7 +127,7 @@ function generatedEntry(
       generatedContentsHold(path) ?? dependencyHold(scan.run, tree, path);
     if (hold) reasons.push(hold);
   }
-  return entry(
+  const row = entry(
     path,
     project,
     "generated-output",
@@ -136,6 +136,18 @@ function generatedEntry(
     reasons.length ? null : allocatedBytes(path, scan.run),
     `Allowlisted Git-ignored output, idle at least ${days} days`,
   );
+  row.activityKind = observed.automated ? "automated" : "human-or-unattributed";
+  if (row.decision === "candidate" && tree.head && fingerprint) {
+    row.approval = {
+      root: tree.path,
+      head: tree.head,
+      rootId: identity(tree.path),
+      targetId: identity(path),
+      fingerprint,
+      outputFingerprint: inspectFiles(path, false).fingerprint,
+    };
+  }
+  return row;
 }
 
 function assess(
@@ -200,23 +212,9 @@ function inspect(
     nested(tree.path, scan.config.protectedPaths)
   )
     activity.push("Worktree contains a nested checkout or protected path");
-  const generated = facts.generated.map((path) => {
-    const row = generatedEntry(tree, path, project, scan, assessment);
-    row.activityKind = observed.automated
-      ? "automated"
-      : "human-or-unattributed";
-    if (row.decision === "candidate" && tree.head && fingerprint) {
-      row.approval = {
-        root: tree.path,
-        head: tree.head,
-        rootId: identity(tree.path),
-        targetId: identity(path),
-        fingerprint,
-        outputFingerprint: inspectFiles(path, false).fingerprint,
-      };
-    }
-    return row;
-  });
+  const generated = facts.generated.map((path) =>
+    generatedEntry(tree, path, project, scan, assessment),
+  );
   if (!whole.length) {
     const unsafe = generated.find((item) => item.decision === "hold");
     if (unsafe) whole.push(...unsafe.reasons);
@@ -234,7 +232,15 @@ function inspect(
     ? "automated"
     : "human-or-unattributed";
   return [
-    bindCheckout(checkout, tree, facts.gitDirectory, fingerprint, scan.run),
+    bindCheckout(
+      checkout,
+      tree,
+      facts.gitDirectory,
+      fingerprint,
+      scan.run,
+      scan.config.worktreeDays,
+      scan.now,
+    ),
     ...generated,
   ];
 }

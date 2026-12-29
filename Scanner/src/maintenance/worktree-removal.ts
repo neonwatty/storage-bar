@@ -1,15 +1,15 @@
-import { lstatSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { lstatSync } from "node:fs";
+import { dirname } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type {
   CacheScope,
   CacheStatus,
   WorktreeTarget,
 } from "./cache-selection.js";
-import { absent } from "./cache-staging.js";
 import type { Config } from "./config.js";
-import { projectIdentity, registrationIdentity } from "./entry.js";
+import { projectIdentity, registrationEvidence } from "./entry.js";
 import {
+  commonGitDir,
   git,
   inspectCheckout,
   published,
@@ -18,6 +18,7 @@ import {
 } from "./git-inventory.js";
 import { identity, inspectFiles } from "./identity.js";
 import { beneath, type Command } from "./system.js";
+import { stageCheckout } from "./worktree-staging.js";
 
 function branchIntact(run: Command, row: WorktreeTarget) {
   const { branch, head } = row.worktreeIdentity;
@@ -25,62 +26,79 @@ function branchIntact(run: Command, row: WorktreeTarget) {
   return ref.status === 0 && ref.output.trim() === head;
 }
 
-function registrations(run: Command, project: string) {
-  return worktrees(run, project).map((tree) => ({
-    ...tree,
-    rootId: identity(tree.path),
-  }));
+// A porcelain row can outlive a broken or redirected .git pointer. Read
+// through each survivor and verify its reciprocal registration independently.
+function survivor(run: Command, tree: Worktree, shared: string) {
+  const { path } = tree;
+  const root = git(run, path, "rev-parse", "--show-toplevel");
+  const head = git(run, path, "rev-parse", "HEAD");
+  const admin = git(run, path, "rev-parse", "--absolute-git-dir");
+  if (
+    root.status !== 0 ||
+    root.output.trim() !== path ||
+    head.status !== 0 ||
+    head.output.trim() !== tree.head ||
+    admin.status !== 0 ||
+    commonGitDir(run, path) !== shared
+  )
+    throw new Error("Surviving checkout could not be verified");
+  const directory = admin.output.trim();
+  const registration = tree.main
+    ? identity(directory)
+    : registrationEvidence(directory, path).id;
+  return { ...tree, rootId: identity(path), registration };
 }
 
-function matches(
-  row: WorktreeTarget,
-  trees: (Worktree & { rootId: string })[],
-) {
-  const current = trees.filter((tree) => tree.path === row.target);
-  const proof = row.worktreeIdentity;
-  return (
-    trees[0]?.path === row.project &&
-    current.length === 1 &&
-    !current[0]!.main &&
-    !current[0]!.guarded &&
-    current[0]!.head === proof.head &&
-    current[0]!.branch === proof.branch &&
-    current[0]!.rootId === proof.rootId &&
-    !trees.some(
-      (other) => other.path !== row.target && beneath(other.path, row.target),
-    )
-  );
+function registrations(run: Command, row: WorktreeTarget, expected?: string) {
+  const { project, worktreeIdentity: proof } = row;
+  const trees = worktrees(run, project);
+  const matches = trees.filter((tree) => tree.path === expected);
+  if (
+    trees[0]?.path !== project ||
+    projectIdentity(run, project) !== proof.projectId ||
+    !branchIntact(run, row) ||
+    (expected &&
+      (matches.length !== 1 ||
+        matches[0]!.main ||
+        matches[0]!.guarded ||
+        matches[0]!.head !== proof.head ||
+        matches[0]!.branch !== proof.branch ||
+        identity(expected) !== proof.rootId ||
+        trees.some(
+          (other) => other.path !== expected && beneath(other.path, expected),
+        )))
+  )
+    throw new Error("Git registration changed");
+  const shared = commonGitDir(run, project);
+  return trees
+    .filter((tree) => tree.path !== expected)
+    .map((tree) => survivor(run, tree, shared));
 }
 
-// The planner already checked eligibility under the inventory lock. Pin the
-// exact registration, branch and checkout contents again just before Git runs.
 function unchanged(run: Command, config: Config, row: WorktreeTarget) {
   const { target, project, worktreeIdentity: proof } = row;
   const repo = config.repositories.find((repo) => repo.path === project);
   if (
     !repo?.publishedRef ||
     !published(run, project, proof.head, repo.publishedRef) ||
-    !branchIntact(run, row) ||
-    projectIdentity(run, project) !== proof.projectId ||
     lstatSync(target).dev !== lstatSync(dirname(target)).dev
   )
-    return false;
+    return;
   const facts = inspectCheckout(run, target);
-  const marker = join(facts.gitDirectory, "gitdir");
-  return (
+  const registration = registrationEvidence(facts.gitDirectory, target);
+  if (
     !facts.changed &&
     !facts.privateFiles &&
     !facts.hasSubmodules &&
     !facts.operationInProgress &&
     facts.lastActivity !== null &&
-    facts.lastActivity <= Date.parse(row.lastActivityAt!) &&
-    registrationIdentity(run, project, target, facts.gitDirectory) ===
-      proof.registrationId &&
-    lstatSync(marker).isFile() &&
-    readFileSync(marker, "utf8") === join(target, ".git") + "\n" &&
+    Math.max(facts.lastActivity, registration.latest) <=
+      Date.parse(row.lastActivityAt!) &&
+    registration.id === proof.registrationId &&
     identity(target) === proof.rootId &&
     inspectFiles(target).fingerprint === proof.fingerprint
-  );
+  )
+    return { directory: facts.gitDirectory, stable: registration.stable };
 }
 
 export function removeWorktree(
@@ -90,32 +108,24 @@ export function removeWorktree(
   scope: CacheScope,
   approved: () => boolean,
 ): CacheStatus {
-  const { target, project } = row;
   if (
     scope.mode !== "batches" ||
     !scope.authorized ||
     !isDeepStrictEqual(
-      scope.worktreeFixtures?.get(target),
+      scope.worktreeFixtures?.get(row.target),
       row.worktreeIdentity,
     )
   )
     return "held";
-  const before = registrations(run, project);
-  if (!matches(row, before) || !unchanged(run, config, row) || !approved())
-    return "held";
-  const survivors = before.filter((tree) => tree.path !== target);
-  try {
-    const result = git(run, project, "worktree", "remove", "--", target);
-    // Even a successful exit is insufficient. A partial removal, missing
-    // sibling, lost branch or unreadable registry stops the rest of the batch.
-    return result.status === 0 &&
-      projectIdentity(run, project) === row.worktreeIdentity.projectId &&
-      isDeepStrictEqual(registrations(run, project), survivors) &&
-      branchIntact(run, row) &&
-      absent(target)
-      ? "removed"
-      : "unverified";
-  } catch {
-    return "unverified";
-  }
+  const survivors = registrations(run, row, row.target);
+  const original = unchanged(run, config, row);
+  if (!original || !approved()) return "held";
+  return stageCheckout({
+    run,
+    row,
+    approved,
+    ...original,
+    verified: (path) =>
+      isDeepStrictEqual(registrations(run, row, path), survivors),
+  });
 }

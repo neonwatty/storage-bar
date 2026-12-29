@@ -13,7 +13,7 @@ import { test } from "node:test";
 import { URL } from "node:url";
 import { dayMs } from "../dist/maintenance/model.js";
 import { missing } from "./npm-invalid.mjs";
-import { fixture } from "./cache-fixture.mjs";
+import { fixture, registrationPaths } from "./cache-fixture.mjs";
 
 function age(f) {
   const git = f.git("-C", f.path, "rev-parse", "--absolute-git-dir").trim();
@@ -21,12 +21,7 @@ function age(f) {
   for (const name of readdirSync(f.path, { recursive: true })) {
     if (name !== ".git") lutimesSync(join(f.path, name), old, old);
   }
-  for (const path of [
-    f.path,
-    join(git, "index"),
-    join(git, "HEAD"),
-    join(git, "logs/HEAD"),
-  ])
+  for (const path of [f.path, ...registrationPaths(f.path, git)])
     lutimesSync(path, old, old);
 }
 
