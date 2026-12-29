@@ -10,6 +10,17 @@ import {
   verifyEffect,
 } from "./operations.mjs";
 
+// A digest alone carries no ownership across invocations. Only the
+// uninterrupted setup/teardown call may act on its own untagged base.
+// Recovery may observe absence or a verified run tag, but cannot adopt a
+// bare public image, even when the previous ID and checksums match.
+function requireOwnership(inventory) {
+  assert(
+    inventory.images.every((image) => image.sibling || image.tags.length > 0),
+    "Unproven pull ownership across invocations",
+  );
+}
+
 function observe(client, state) {
   const current = inspect(client, state);
   assert.deepEqual(
@@ -35,6 +46,7 @@ function complete(client, state, save, output) {
     "Intent changed",
   );
   const after = inspect(client, state, pending.step);
+  if (output === undefined) requireOwnership(after);
   if (
     output === undefined &&
     pending.returnedId === undefined &&
@@ -149,6 +161,7 @@ export function session(client, dir, journal, action) {
       state.remaining = [];
       state.phase = "teardown";
     }
+    requireOwnership(state.inventory);
     observe(client, state);
     if (action === "preflight") {
       assert(!journal.state, "Existing run");
