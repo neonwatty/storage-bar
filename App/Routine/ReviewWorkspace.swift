@@ -25,7 +25,8 @@ final class ReviewWorkspace {
             let worker = WorkerLink()
             let runner = CacheRunner(
                 base: URL.applicationSupportDirectory.appending(path: "StorageBar/CacheBatches"),
-                scanner: ProjectScanner { try await worker.exchange($0) }, routine: true)
+                scanner: ProjectScanner { try await worker.exchange($0) }, routine: true,
+                worktrees: WorkerPair.testingWorktrees)
             routine = CleanupPreview(routine: runner)
         }
         return ReviewWorkspace(sample: sample, routine: routine, sampleLaunch: sampleLaunch)

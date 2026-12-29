@@ -32,13 +32,14 @@ extension CleanupPreview {
 
     var readOnlyItems: [ReportEntry] {
         guard isRoutine, canReview, let plan else { return [] }
-        return plan.report.entries.filter { $0.kind != .cache }
+        let reviewed = Set(plan.candidates.map(\.item.id) + plan.held.map(\.id))
+        return plan.report.entries.filter { !reviewed.contains($0.id) }
     }
 
     func latestScanWarning(for receipt: SampleReceiptRecord) -> String? {
         guard isRoutine else { return nil }
         guard canReview, let plan else { return "Latest scan unavailable" }
-        let paths = Set(plan.report.entries.filter { $0.kind == .cache }.map(\.target))
+        let paths = Set(plan.report.entries.map(\.target))
         let present = receipt.results.contains { outcome in
             guard outcome.status == .removed || outcome.status == .alreadyRemoved,
                 let path = outcome.cachePath

@@ -26,6 +26,13 @@ struct WorkerPair: Sendable {
         routineAvailable && isFixture(Bundle.main.bundleIdentifier ?? "")
     }
 
+    static var testingWorktrees: Bool { worktreeTest(.main) }
+
+    private static func worktreeTest(_ bundle: Bundle) -> Bool {
+        isFixture(bundle.bundleIdentifier ?? "") && batches(bundle)
+            && bundle.object(forInfoDictionaryKey: "StorageBarWorktreeTest") as? Bool == true
+    }
+
     private static func batches(_ bundle: Bundle) -> Bool {
         bundle.object(forInfoDictionaryKey: "StorageBarCacheBatches") as? Bool == true
     }
@@ -71,7 +78,9 @@ struct WorkerPair: Sendable {
             let nodeHash = try digest(at: executable, identifier: "node")
             let hashes = [hostHash, workerHash, nodeHash].map(hex).joined(separator: " ")
             let mode = batches(bundle) ? "batches" : "pilot"
-            return PilotPermit(directory: directory, registration: "storagebar-cache-\(mode)-v1 \(hashes)\n")
+            return PilotPermit(
+                directory: directory, registration: "storagebar-cache-\(mode)-v1 \(hashes)\n",
+                worktrees: worktreeTest(bundle))
         }
         return try Self(
             service: service, hostRequirement: requirement(digest: hostHash),

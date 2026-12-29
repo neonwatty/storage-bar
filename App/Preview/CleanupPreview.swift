@@ -283,7 +283,8 @@ extension CleanupPreview {
         guard isRoutine, let runner,
             dailyRefresh.needsScan(report: date, worker: plan?.report.observedAt, busy: isBusy)
         else { return }
-        dailyRefresh.rememberSelection(in: plan, skipping: skipped)
+        let excluded = Set(plan?.candidates.map(\.item.id) ?? []).subtracting(included.map(\.id))
+        dailyRefresh.rememberSelection(in: plan, skipping: excluded)
         leaveSample()
         activity = .scanning
         Task {

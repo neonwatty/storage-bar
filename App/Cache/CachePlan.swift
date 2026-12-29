@@ -2,6 +2,7 @@ import Foundation
 
 private struct CacheEvidence: Decodable {
     struct Row: Decodable {
+        let worktreeIdentity: [String: String]?
         let approval: [String: String]?
         let lastActivityAt: String?
         let activityKind: String?
@@ -12,19 +13,21 @@ private struct CacheEvidence: Decodable {
         let observedAt: String
     }
 
+    let worktreeRehearsal: Bool?
     let entries: [Row]
     let reviewPolicy: SamplePlanMetadata.Policy
     let dockerHistory: Engine
     let observedAt: String
 }
 
-/// Only generated output can enter a cache batch. Daily Report stays read-only.
+/// Both the signed package and the scanner must opt in to worktree rehearsal.
 extension SamplePlan {
-    init(cacheReport data: Data, now: Date) throws {
+    init(cacheReport data: Data, now: Date, worktrees: Bool = false) throws {
         let report = try DailyStorageReport.decode(data)
         let evidence = try JSONDecoder().decode(CacheEvidence.self, from: data)
         let policy = evidence.reviewPolicy
-        guard report.complete, report.isFresh(at: now), policy.liveCodex,
+        guard worktrees == (evidence.worktreeRehearsal == true), report.complete, report.isFresh(at: now),
+            policy.liveCodex,
             policy.configFingerprint.wholeMatch(of: /[a-f0-9]{64}/) != nil,
             !evidence.dockerHistory.engineId.isEmpty, evidence.dockerHistory.observedAt == evidence.observedAt,
             Set(report.entries.map(\.target)).count == report.entries.count
@@ -32,15 +35,18 @@ extension SamplePlan {
         var candidates = [Target]()
         var held = [CleanupOutcome]()
         var identities = Set<String>()
-        for (entry, row) in zip(report.entries, evidence.entries) where entry.kind == .cache {
+        for (entry, row) in zip(report.entries, evidence.entries) {
+            guard let kind = entry.kind, kind == .cache || (worktrees && kind == .worktree) else { continue }
             let item = CleanupItem(
                 id: entry.id, name: entry.name,
                 location: URL(filePath: entry.target, directoryHint: .isDirectory).deletingLastPathComponent()
                     .lastPathComponent,
-                kind: .cache, gigabytes: entry.estimatedBytes.map { Double($0) / 1e9 })
+                kind: kind, gigabytes: entry.estimatedBytes.map { Double($0) / 1e9 },
+                includes: Self.coveredIDs(entry, in: report))
             if entry.canRemove {
-                let target = try Self.reviewedCache(item, entry, row, at: report.observedAt)
-                guard let identity = target.proof["targetId"], identities.insert(identity).inserted else {
+                let target = try Self.reviewedFolder(item, entry, row, at: report.observedAt)
+                let key = kind == .worktree ? "rootId" : "targetId"
+                guard let identity = target.proof[key], identities.insert(identity).inserted else {
                     throw ApprovalDiagnostic.Reason.invalidTarget
                 }
                 candidates.append(target)
@@ -48,6 +54,7 @@ extension SamplePlan {
                 held.append(CleanupOutcome(item: item, status: .held(entry.reason ?? "Held")))
             }
         }
+        try Self.validateCoverage(candidates)
         self.report = report
         fingerprint = policy.configFingerprint
         engine = evidence.dockerHistory.engineId
@@ -55,19 +62,53 @@ extension SamplePlan {
         self.held = held
     }
 
-    private static func reviewedCache(
+    private static func coveredIDs(_ entry: ReportEntry, in report: DailyStorageReport) -> Set<String> {
+        guard entry.kind == .worktree && entry.canRemove else { return [] }
+        return Set(
+            report.entries.filter {
+                $0.kind == .cache && $0.target.utf8.starts(with: (entry.target + "/").utf8)
+            }.map(\.id))
+    }
+
+    private static func validateCoverage(_ candidates: [Target]) throws {
+        let byID = Dictionary(grouping: candidates, by: { $0.item.id })
+        for checkout in candidates where checkout.item.kind == .worktree {
+            for id in checkout.item.includes {
+                guard let cache = byID[id]?.first,
+                    cache.proof["root"]?.utf8.elementsEqual(checkout.target.utf8) == true,
+                    ["head", "rootId", "fingerprint"].allSatisfy({ cache.proof[$0] == checkout.proof[$0] })
+                else { throw ApprovalDiagnostic.Reason.invalidTarget }
+            }
+        }
+    }
+
+    private static func reviewedFolder(
         _ item: CleanupItem, _ entry: ReportEntry, _ row: CacheEvidence.Row, at observation: Date
     ) throws -> Target {
         let path = entry.target
-        guard let proof = row.approval, let root = proof["root"], root.hasPrefix("/"), root != "/",
-            path.utf8.starts(with: (root + "/").utf8), !path.contains("\0"),
-            path.dropFirst().split(separator: "/", omittingEmptySubsequences: false).allSatisfy({
-                !$0.isEmpty && $0 != "." && $0 != ".."
-            }),
-            [".next", ".next-local", "node_modules"].contains(item.name),
-            ["rootId", "head", "targetId", "fingerprint", "outputFingerprint"].allSatisfy({
-                proof[$0]?.isEmpty == false
-            }),
+        let proof: [String: String]
+        if item.kind == .worktree {
+            guard let identity = row.worktreeIdentity, row.approval == nil,
+                ["rootId", "projectId", "head", "branch", "registrationId", "fingerprint"].allSatisfy({
+                    identity[$0]?.isEmpty == false
+                }), PilotPermit.accepts(path: path, batches: true, worktrees: true),
+                ["fixture", "second project"].contains(item.name)
+            else { throw ApprovalDiagnostic.Reason.invalidTarget }
+            proof = identity
+        } else {
+            guard let cache = row.approval, let root = cache["root"], root.hasPrefix("/"), root != "/",
+                path.utf8.starts(with: (root + "/").utf8), !path.contains("\0"),
+                path.dropFirst().split(separator: "/", omittingEmptySubsequences: false).allSatisfy({
+                    !$0.isEmpty && $0 != "." && $0 != ".."
+                }),
+                [".next", ".next-local", "node_modules"].contains(item.name),
+                ["rootId", "head", "targetId", "fingerprint", "outputFingerprint"].allSatisfy({
+                    cache[$0]?.isEmpty == false
+                })
+            else { throw ApprovalDiagnostic.Reason.invalidTarget }
+            proof = cache
+        }
+        guard
             let kind = row.activityKind, ["automated", "human-or-unattributed"].contains(kind),
             let activity = row.lastActivityAt,
             let last = try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(activity),

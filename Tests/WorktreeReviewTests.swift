@@ -1,0 +1,110 @@
+import Foundation
+import Testing
+
+@testable import StorageBar
+
+extension RoutineReviewTests {
+    private var checkoutPath: String { "/private/tmp/storage-apply-abc123/fixture" }
+
+    private func linkedInventory(
+        mismatch: Bool = false, marked: Bool = true, enabled: Bool = true, held: Bool = false
+    ) throws -> SamplePlan {
+        let fixture = try #require(Bundle.main.url(forResource: "SamplePlan", withExtension: "json"))
+        let data = try Data(contentsOf: fixture)
+        let raw = try JSONSerialization.jsonObject(with: data)
+        var json = try #require(raw as? [String: Any])
+        let rows = try #require(json["entries"] as? [[String: Any]])
+        var cache = rows[1]
+        var checkout = rows[3]
+        var identity = try #require(checkout["worktreeIdentity"] as? [String: String])
+        var approval = try #require(cache["approval"] as? [String: String])
+        let date = Date.now.addingTimeInterval(-120)
+        let format = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+        json["observedAt"] = date.formatted(format)
+        json["dockerHistory"] = ["engineId": "fixture", "observedAt": date.formatted(format)]
+        json["worktreeRehearsal"] = marked
+        approval["root"] = checkoutPath
+        cache["approval"] = approval
+        cache["target"] = checkoutPath + "/.next-local"
+        cache["lastActivityAt"] = date.addingTimeInterval(-16 * 86_400).formatted(format)
+        identity["branch"] = "refs/heads/fixture"
+        identity["registrationId"] = "registration"
+        if mismatch { identity["fingerprint"] = "changed" }
+        checkout["activityKind"] = "human-or-unattributed"
+        checkout["lastActivityAt"] = cache["lastActivityAt"]
+        checkout["target"] = checkoutPath
+        checkout["worktreeIdentity"] = identity
+        if held {
+            checkout["decision"] = "hold"
+            checkout["reasons"] = ["Branch not published"]
+        }
+        json["entries"] = [checkout, cache]
+        return try SamplePlan(cacheReport: JSONSerialization.data(withJSONObject: json), now: .now, worktrees: enabled)
+    }
+
+    private func worktreePreview(_ scanner: Scanner) -> CleanupPreview {
+        CleanupPreview(routine: CacheRunner(base: base, scanner: scanner, routine: true, worktrees: true))
+    }
+
+    @Test func reportCannotEnableWorktreesOrChangeTheCoveredCheckout() throws {
+        #expect(throws: (any Error).self) { try linkedInventory(enabled: false) }
+        #expect(throws: (any Error).self) { try linkedInventory(marked: false) }
+        #expect(throws: (any Error).self) { try linkedInventory(mismatch: true) }
+        #expect(!PilotPermit.accepts(path: checkoutPath, batches: true))
+        #expect(!PilotPermit.accepts(path: checkoutPath, worktrees: true))
+        #expect(!PilotPermit.accepts(path: "/personal/fixture", batches: true, worktrees: true))
+        #expect(PilotPermit.accepts(path: checkoutPath, batches: true, worktrees: true))
+    }
+
+    @Test(arguments: [true, false])
+    func approvalIsBoundToWholeCheckoutOrItsCache(cachesOnly: Bool) async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let scanner = try Scanner([linkedInventory(), inventory([]), inventory([])])
+        let preview = worktreePreview(scanner)
+        await preview.loadSample()
+        let parent = try #require(preview.ready.first)
+        #expect(preview.ready.map(\.kind) == [.worktree])
+        #expect(preview.readOnlyItems.isEmpty)
+        #expect(parent.includes.count == 1)
+        let whole = try #require(preview.review)
+        preview.useCaches(for: parent)
+        let caches = try #require(preview.review)
+        #expect(caches.items.map(\.kind) == [.cache])
+        if !cachesOnly { preview.useWorktree(parent) }
+        let current = try #require(preview.review)
+        await preview.clean(reviewed: cachesOnly ? whole : caches, delay: .zero)
+        #expect(await scanner.paths.isEmpty)
+        await preview.clean(reviewed: current, delay: .zero)
+        let path = cachesOnly ? checkoutPath + "/.next-local" : checkoutPath
+        #expect(await scanner.paths == [path])
+        let relaunched = worktreePreview(scanner)
+        await relaunched.loadSample()
+        #expect(relaunched.history.first?.results.first?.cachePath == path)
+        #expect(relaunched.history.first?.results.map(\.status) == [.removed])
+        await relaunched.clean(reviewed: current, delay: .zero)
+        #expect(await scanner.paths == [path])
+    }
+
+    @Test func passiveRefreshCannotExpandCacheSelectionToItsParent() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let scanner = try Scanner([linkedInventory(), linkedInventory()])
+        let preview = worktreePreview(scanner)
+        await preview.loadSample()
+        preview.useCaches(for: try #require(preview.ready.first))
+        let caches = try #require(preview.review)
+        preview.refreshForReport(at: .now.addingTimeInterval(-20))
+        try await awaitScan(preview)
+        #expect(!preview.included.contains { $0.kind == .worktree })
+        await preview.clean(reviewed: caches, delay: .zero)
+        #expect(await scanner.paths.isEmpty)
+    }
+
+    @Test func heldWorktreeDoesNotHideIndependentlyEligibleOutput() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let preview = worktreePreview(try Scanner([linkedInventory(held: true)]))
+        await preview.loadSample()
+        #expect(preview.held.map(\.status) == [.held("Branch not published")])
+        #expect(preview.ready.map(\.kind) == [.cache])
+        #expect(preview.readOnlyItems.isEmpty)
+    }
+}

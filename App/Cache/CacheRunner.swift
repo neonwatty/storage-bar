@@ -5,17 +5,20 @@ actor CacheRunner: CleanupRunner {
     private let scanner: any CacheScanner
     private let singleUse: Bool
     private let routine: Bool
+    private let worktrees: Bool
     private var reviewed: SamplePlan?
     private var reviewedHistory = Set<UUID>()
 
     init(
         base: URL = URL.applicationSupportDirectory.appending(path: "StorageBar/CacheProjects"),
-        scanner: any CacheScanner, singleUse: Bool = false, routine: Bool = false
+        scanner: any CacheScanner, singleUse: Bool = false, routine: Bool = false,
+        worktrees: Bool = false
     ) {
         self.base = base
         self.scanner = scanner
         self.singleUse = singleUse
         self.routine = routine
+        self.worktrees = routine && !singleUse && worktrees
     }
 
     func scan() async throws -> FixtureRunner.Snapshot {
@@ -100,12 +103,18 @@ actor CacheRunner: CleanupRunner {
                 if case .unverified = result.status { return result.id }
                 return nil
             })
+        // An uncertain parent blocks its children, and an uncertain child blocks the whole checkout.
+        let unsafe = plan.candidates.reduce(into: uncertain) { blocked, target in
+            if !target.item.includes.isDisjoint(with: uncertain) { blocked.insert(target.item.id) }
+            if uncertain.contains(target.item.id) { blocked.formUnion(target.item.includes) }
+        }
         var held = plan.held
         let choices = plan.candidates.filter { target in
             let reason: String
-            if uncertain.contains(target.item.id) {
+            let permitted = PilotPermit.accepts(path: target.target, batches: routine, worktrees: worktrees)
+            if unsafe.contains(target.item.id) {
                 reason = "Check previous attempt"
-            } else if !PilotPermit.accepts(path: target.target, batches: routine) || target.item.gigabytes == nil {
+            } else if !permitted || target.item.gigabytes == nil {
                 reason = "Unavailable for cleanup"
             } else {
                 return true
@@ -118,7 +127,9 @@ actor CacheRunner: CleanupRunner {
 
     private func isReviewable(_ plan: SamplePlan) -> Bool {
         plan.report.complete && plan.report.isFresh(at: .now)
-            && plan.candidates.allSatisfy { $0.item.kind == .cache && $0.action == "remove" }
+            && plan.candidates.allSatisfy {
+                ($0.item.kind == .cache || (worktrees && $0.item.kind == .worktree)) && $0.action == "remove"
+            }
     }
 
     private func validate(_ approval: SampleApproval, current: SampleApproval) throws {

@@ -4,29 +4,33 @@ import Foundation
 /// The CLI reads this projection. It contains no worker proofs or authority.
 /// Only CacheRunner publishes, while holding the receipt journal lock.
 struct CacheStatus: Encodable {
-    private enum ReadyKeys: CodingKey { case target, estimatedBytes, idleDays }
+    private enum ReadyKeys: CodingKey { case resource, target, estimatedBytes, idleDays }
 
     private struct Ready: Encodable {
+        let resource: String?
         let target: String
         let estimatedBytes: Int64
         let idleDays: Int
 
         func encode(to encoder: Encoder) throws {
             var container = encoder.container(keyedBy: ReadyKeys.self)
+            try container.encodeIfPresent(resource, forKey: .resource)
             try container.encode(target, forKey: .target)
             try container.encode(estimatedBytes, forKey: .estimatedBytes)
             try container.encode(idleDays, forKey: .idleDays)
         }
     }
 
-    private enum HeldKeys: CodingKey { case target, reason }
+    private enum HeldKeys: CodingKey { case resource, target, reason }
 
     private struct Held: Encodable {
+        let resource: String?
         let target: String
         let reason: String
 
         func encode(to encoder: Encoder) throws {
             var container = encoder.container(keyedBy: HeldKeys.self)
+            try container.encodeIfPresent(resource, forKey: .resource)
             try container.encode(target, forKey: .target)
             try container.encode(reason, forKey: .reason)
         }
@@ -53,15 +57,17 @@ struct CacheStatus: Encodable {
         }
     }
 
-    private enum ResultKeys: CodingKey { case target, status, detail }
+    private enum ResultKeys: CodingKey { case resource, target, status, detail }
 
     private struct Result: Encodable {
+        let resource: String?
         let target: String
         let status: String
         let detail: String?
 
         init(_ result: CleanupOutcome) throws {
-            let prefix = "generated-output:remove:"
+            resource = result.item.kind == .worktree ? "worktree" : nil
+            let prefix = resource == nil ? "generated-output:remove:" : "worktree:remove:"
             guard result.id.hasPrefix(prefix) else { throw CocoaError(.fileReadCorruptFile) }
             target = String(result.id.dropFirst(prefix.count))
             detail = result.status.detail
@@ -78,6 +84,7 @@ struct CacheStatus: Encodable {
 
         func encode(to encoder: Encoder) throws {
             var container = encoder.container(keyedBy: ResultKeys.self)
+            try container.encodeIfPresent(resource, forKey: .resource)
             try container.encode(target, forKey: .target)
             try container.encode(status, forKey: .status)
             try container.encode(detail, forKey: .detail)
@@ -102,17 +109,20 @@ struct CacheStatus: Encodable {
         observedAt = plan.report.observedAt.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
         freeBytes = space.bytes
         let entries = Dictionary(grouping: plan.report.entries, by: \.id)
-        ready = try plan.candidates.map { candidate in
+        let covered = plan.candidates.reduce(into: Set<String>()) { $0.formUnion($1.item.includes) }
+        ready = try plan.candidates.filter { !covered.contains($0.item.id) }.map { candidate in
             guard let bytes = entries[candidate.item.id]?.first?.estimatedBytes else {
                 throw CocoaError(.fileReadCorruptFile)
             }
-            return Ready(target: candidate.target, estimatedBytes: bytes, idleDays: candidate.idleDays)
+            return Ready(
+                resource: candidate.item.kind == .worktree ? "worktree" : nil,
+                target: candidate.target, estimatedBytes: bytes, idleDays: candidate.idleDays)
         }
         held = try plan.held.map { item in
             guard let path = entries[item.id]?.first?.target, let reason = item.status.detail else {
                 throw CocoaError(.fileReadCorruptFile)
             }
-            return Held(target: path, reason: reason)
+            return Held(resource: item.item.kind == .worktree ? "worktree" : nil, target: path, reason: reason)
         }
     }
 
@@ -120,7 +130,10 @@ struct CacheStatus: Encodable {
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(1, forKey: .schemaVersion)
+        let mixed =
+            ready.contains { $0.resource != nil } || held.contains { $0.resource != nil }
+            || receipts.contains { $0.results.contains { $0.resource != nil } }
+        try container.encode(mixed ? 2 : 1, forKey: .schemaVersion)
         try container.encode(observedAt, forKey: .observedAt)
         try container.encode(freeBytes, forKey: .freeBytes)
         try container.encode(ready, forKey: .ready)
