@@ -581,6 +581,8 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 #### 7 integration — Connect the test app to OrbStack
 
+**[PR #25](https://github.com/neonwatty/storage-bar/pull/25) follow-up** The [first hosted check](https://github.com/neonwatty/storage-bar/actions/runs/52546879259) flagged the app entry point and 232 related declarations. Keep one unconditional Swift entry point and select the test launch inside it. Repeat strict Periphery and both Release builds. A regression reproduced a container joining between verification and the scanner’s list. The test now confirms the worker stops before inspecting that ID or saving a report. All four binding tests passed. Engine staging also rebuilt a deliberately stale scanner from the previous base. The signed copy contained the current bridge and no daily helper. Repeat the read-only engine check with fresh bindings before adapter delivery.
+
 **Isolation follow-up** At `ed5e000`, disabling background monitoring still left menu and window routes to the managed scanner. Restrict those routes and report events in the test workspace. Stage the dedicated app without its managed scan helper. Verify both disabled and ordinary navigation in Swift tests and inspect a newly signed pair before repeating the engine tests. The ordinary status CLI rejects observations in the future. Compare shifted reports directly until the fixture-aware CLI in 7b.
 
 **Launch isolation** The first engine variant also compiled the ordinary fixture launch options. The dedicated variant now omits those runners. The staging check rejects an older build that still advertises them. The normal Release retains the existing fixture entry points. Compare the two products after rebuilding.

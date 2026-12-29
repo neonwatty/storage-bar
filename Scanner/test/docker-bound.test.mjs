@@ -114,3 +114,21 @@ test("a wire request cannot change clocks or dispatch using a foreign registrati
   assert.equal(engine.effects.length, count);
   assert(!readdirSync(engine.dir).some((x) => x.startsWith("observation-")));
 });
+
+test("a container arriving during scanner inventory is never inspected", (t) => {
+  const engine = setup(t);
+  const pair = bind(engine.dir, 0, engine.connect);
+  const foreign = "e".repeat(64);
+  const calls = [];
+  const initial = engine.effects.length;
+  engine.onRead = (args) => {
+    calls.push(args);
+    if (args[0] === "context" && args[1] === "inspect")
+      engine.containers.push({ Id: foreign });
+  };
+  assert.throws(() => provider(pair, engine.connect).inventory());
+  assert(engine.containers.some((item) => item.Id === foreign));
+  assert(!calls.some((args) => args.includes(foreign)));
+  assert.equal(engine.effects.length, initial);
+  assert(!readdirSync(engine.dir).some((x) => x.startsWith("observation-")));
+});

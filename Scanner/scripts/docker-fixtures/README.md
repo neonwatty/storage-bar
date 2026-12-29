@@ -37,11 +37,11 @@ node Scanner/scripts/docker-binding.mjs --macbook-air --context orbstack "$dir" 
 node Scanner/scripts/docker-binding.mjs --macbook-air --context orbstack "$dir" seven-days > "$private/seven-days.json"
 ```
 
-Transfer the bindings privately to the build Mac. Build the dedicated variant, then stage once per binding.
+Transfer the bindings privately to the build Mac. Build the dedicated variant, then stage once per binding. Each engine staging run rebuilds the scanner from this checkout so an older bridge cannot silently ignore the fixture provider. Run these steps serially.
 
 ```sh
 make project
-npm --prefix Scanner run build
+npm --prefix Scanner ci
 xcodebuild -quiet -project StorageBar.xcodeproj -scheme StorageBar \
   -destination "platform=macOS,arch=$(uname -m)" -configuration Release \
   -derivedDataPath .build/engine SWIFT_ACTIVE_COMPILATION_CONDITIONS=STORAGEBAR_ENGINE_TEST build

@@ -56,7 +56,7 @@ function inventory(binding, open) {
     const verify = () =>
       assert.deepEqual(inspect(client, state), state.inventory);
     verify();
-    const result = readReport(dir, client, offset);
+    const result = readReport(dir, client, offset, state.inventory);
     verify();
     assert.deepEqual(result.issues, []);
     assert.equal(result.dockerHistory?.engineId, expected.engineId);
@@ -91,7 +91,7 @@ export function provider(binding, open = connect) {
   };
 }
 
-function readReport(dir, client, offset) {
+function readReport(dir, client, offset, inventory) {
   const config = {
     repositories: [],
     protectedPaths: [],
@@ -119,7 +119,15 @@ function readReport(dir, client, offset) {
         "system df",
       ].includes(command.slice(0, 2).join(" ")),
     );
-    return { status: 0, output: client.docker(command).toString() };
+    const output = client.docker(command).toString();
+    if (command[1] === "ls") {
+      // The scanner uses this list to issue its own batched inspections.
+      // Check membership before it can request details for a new arrival.
+      const expected = inventory[command[0] + "s"].map((item) => item.id);
+      const ids = new Set(output.split(/\s+/).filter(Boolean));
+      assert.deepEqual(ids, new Set(expected), "Fixture inventory changed");
+    }
+    return { status: 0, output };
   };
   return report(config, run, clock(offset));
 }

@@ -28,10 +28,9 @@ enum ReviewClock {
 }
 
 #if STORAGEBAR_ENGINE_TEST
-    @main
     enum EngineRehearsal {
         @MainActor
-        static func main() async {
+        static func start() async {
             _ = ReviewClock.offset
             guard CommandLine.arguments.dropFirst().first == "--check-test-scan" else {
                 StorageBarApp.main()

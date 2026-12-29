@@ -1,9 +1,18 @@
 import Foundation
 import SwiftUI
 
-#if !STORAGEBAR_ENGINE_TEST
-    @main
-#endif
+@main
+enum StorageBarMain {
+    @MainActor
+    static func main() async {
+        #if STORAGEBAR_ENGINE_TEST
+            await EngineRehearsal.start()
+        #else
+            StorageBarApp.main()
+        #endif
+    }
+}
+
 struct StorageBarApp: App {
     #if STORAGEBAR_ENGINE_TEST
         // This variant must use its signed worker even if launched with a

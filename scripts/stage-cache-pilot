@@ -23,6 +23,9 @@ if [[ -n "$engine_binding" ]]; then
         exit 1
     fi
     unset keys
+    # Older scanner builds ignore the fixture provider and use the account
+    # inventory. Always compile the paired scanner before copying it.
+    npm --prefix Scanner run build >&2
 fi
 [[ -d "$product" && -f Scanner/dist/maintenance/pilot-bridge.js ]]
 root=$(mktemp -d /private/tmp/StorageBarPilotTest.XXXXXXXX)
