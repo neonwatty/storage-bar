@@ -530,10 +530,12 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 #### 6b — Connect worktree Review and History
 
-- [ ] **Work** After 6a, show exact path, idle evidence, included outputs, independent holds and the scope of **Caches Only**. Count a covered cache once.
-- [ ] **Verify** Exercise whole checkout, caches only and skipped sibling. Change a checkout after review. Compare receipt, disk and `git worktree list --porcelain` after relaunch.
-- [ ] **Done** The caches-only path preserves the checkout and branch. A changed checkout is held. Neither approval can silently expand to cover the other action.
+- [x] **Work** After 6a, show exact path, idle evidence, included outputs, independent holds and the scope of **Caches Only**. Count a covered cache once.
+- [x] **Verify** Exercise whole checkout, caches only and skipped sibling. Change a checkout after review. Compare receipt, disk and `git worktree list --porcelain` after relaunch.
+- [x] **Done** The caches-only path preserves the checkout and branch. A changed checkout is held. Neither approval can silently expand to cover the other action.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 6b and link the final checks.
+
+**6b fixture results** On the signed test build at `a851d4e`, **Caches Only** removed one generated directory. The checkout, branch and skipped sibling remained. Whole checkout removed the selected path and registration, preserved both branch tips and left the sibling intact. The app displayed one receipt after relaunch in each case and no claim replayed. A tracked edit made after review caused a hold and survived with the checkout and its cache intact. The test status CLI returned the same outcomes as History. Private copies of all three checkouts matched before each operation. Repeated whole checkout at `c123d6d`, `9daf1cb`, `b61dc4a` and `ef1a6c6` across the scanner corrections. Switching from **Caches Only** back to **Use Worktree** preserved the excluded sibling and counted the selected checkout once. The single approval and receipt matched the direct path and Git checks. These are disposable repositories. No user checkout or installed app was changed.
 
 ### Phase 6 acceptance
 
@@ -541,14 +543,14 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Definition of done**
 
-- [ ] An eligible linked worktree can be removed through its precise Git operation. A worktree that changes after review is held.
-- [ ] A worktree approval covers its included caches once. **Caches Only** keeps the worktree and limits the action to the selected generated directories.
+- [x] An eligible linked worktree can be removed through its precise Git operation. A worktree that changes after review is held.
+- [x] A worktree approval covers its included caches once. **Caches Only** keeps the worktree and limits the action to the selected generated directories.
 
 **Verification**
 
-- [ ] Run the app and scanner checks. Use a disposable repository with clean and dirty linked worktrees, an unpublished commit, and a locked checkout. Verify the age boundary and the **Caches Only** path. Change a checkout after approval, then compare its path and `git worktree list --porcelain` with the receipt.
+- [x] Run the app and scanner checks. Use a disposable repository with clean and dirty linked worktrees, an unpublished commit, and a locked checkout. Verify the age boundary and the **Caches Only** path. Change a checkout after approval, then compare its path and `git worktree list --porcelain` with the receipt.
 
-**Receipt.** Planned. Live enablement depends on fixture evidence and owner-approved targets.
+**Receipt.** Signed fixture and independent Git results above. Final review and CI pending. Live enablement depends on fixture evidence and owner-approved targets.
 
 ## Phase 7 — Add stopped-container cleanup
 
