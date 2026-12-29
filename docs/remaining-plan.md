@@ -76,14 +76,16 @@ For each adapter, test immediately below, exactly at, and immediately above the 
 
 **One approval covers the full PR lifecycle** in `neonwatty/storage-bar` targeting `main`. It covers the opening plan PR, engineering and isolated verification for 5C.3a, 6–12 and release acceptance, necessary in-scope fixes, and a closing evidence PR. Create branches, commit, push, open and update PRs, run PR Review Toolkit, address findings, monitor and repair CI, refresh branches, merge verified green PRs and verify the result. Continue across the whole list without asking again per PR. Split a large change into smaller reviewed PRs with the same limits.
 
-**Test scope** Use isolated builds on the development Mac and the MacBook Air. The MacBook Air is the designated second Mac for this run. Rehearse the reviewed candidate, test-only registration, upgrade, schedule edits and rollback only inside verified isolated test installations. The run may create, alter and remove only its own synthetic test resources. Use disposable projects and a dedicated test engine. Confirm the target account, worker, job and engine are isolated before changing them. If unavailable, leave that test pending and continue independent work. Do not change a shared context, provision an account, grant permissions or use a live engine to unblock testing.
+**Test scope** Use isolated builds on the development Mac and the MacBook Air. The run may create, change and remove only its own synthetic test resources. Rehearse the reviewed candidate, registration, upgrade, schedule edits and rollback only inside verified isolated test installations. Confirm the account, worker and job are isolated before changing them. If unavailable, leave that test pending and continue independent work. Do not provision an account or grant permissions.
+
+**Docker tests** The proposed run includes creating, starting, restarting, tagging and retiring only the [disposable containers and images](#7-preparation--create-docker-test-resources) it records on the Air's dedicated OrbStack engine. Keep Docker Desktop, default routing, existing resources and other engines untouched. Never migrate Docker Desktop data, change a shared context or prune. Engine isolation does not establish account isolation for the installed pilot.
 
 **Separate decisions** Keep live installation, registration, preview, scanner deployment, policy, schedule, production signing and rollout at the [approval gates](#when-the-run-can-continue). Every real batch still needs an exact owner decision. No unattended cleanup, repository transfer, service migration or iOS work is included.
 
 ### Delivery order and checkpoints
 
 - [ ] **Opening plan PR** Publish this checklist under the approved scope. Validate links, scope, dependencies and recovery points. Complete the full PR cycle below before feature merges.
-- [ ] **Start together** Rehearse [5C.3a](#5c3--pilot-one-real-cache), develop [6a](#phase-6--add-linked-worktree-cleanup) and replay [8a](#phase-8--prove-docker-image-eligibility). Use independent branches. A pending real cache cannot block fixture work.
+- [ ] **Start together** Prepare [5C.3a](#5c3--pilot-one-real-cache), develop [6a](#phase-6--add-linked-worktree-cleanup), prepare [Docker fixtures](#7-preparation--create-docker-test-resources) and replay [8a](#phase-8--prove-docker-image-eligibility). Use independent branches. A pending real cache cannot block fixture work.
 - [ ] **Run 3** Land each scanner proof before its app integration. Verify Docker isolation before engine tests. Require 8a evidence before 9a. Keep live controls disabled while the relevant trial is pending.
 - [ ] **Run 4** Begin policy, scheduler and CLI fixture work as their contracts settle. Refresh shared approval tests as adapters land. Test Settings while image history accumulates. Use replayed evidence only for fixture tests.
 - [ ] **Closeout** Verify one integrated candidate on both Macs where authorized. Publish [release evidence](#storage-release-acceptance) and remaining decisions even if a live gate is open. Stop before rollout and Bonsai migration.
@@ -96,7 +98,7 @@ The [previous run](#current-run-and-next-decisions) completed its preflight and 
 
 - [ ] Record decision reference, date, permitted actions, machines, limits, stopping point and previous working build privately. Check for partially completed operations and spent approvals before any retry.
 - [ ] Confirm repo root, clean isolated branch, remote, current base, available tools, review access, branch protection and CI triggers. Do not build over the running app. Preserve unrelated work.
-- [ ] Confirm the second Mac is the designated MacBook Air and verify the isolated test environment before remote work. Check the last receipt against Git, CI, build identity and relevant external state. Refresh invalidated proof. Record any missing dependency with its owner and continue only independent work.
+- [ ] Confirm the designated MacBook Air, authenticated transfer and pinned runtime. Before GUI tests verify control by opening and dismissing a harmless remote menu. Stop input on a focus change. Check the last receipt against Git, CI, build identity and relevant external state. Refresh invalidated proof. Record any missing dependency with its owner and continue only independent work.
 
 ### Checklist for every PR
 
@@ -432,6 +434,7 @@ Prove one real cache removal, then turn the rehearsal into an everyday workflow.
 **Work checklist**
 
 - [ ] **5C.3a · Rebuild** Re-stage the reviewed pilot from `39d96c0` in an isolated build. Compare signatures, embedded worker and scanner, registration, effective rules, previous build and [rollback path](scanner.md#proposed-installation-and-rollback). Verify the prior CI receipt and record fresh component hashes privately.
+- [ ] **5C.3a · Check isolation** The candidate resolves the account's real home. Verify an isolated account with synthetic activity records, private reports and policy, and the intended local OrbStack endpoint. Overriding `HOME`, disabling Docker or substituting activity evidence cannot prove the installed success path. Keep the sandbox walkthrough separate if this gate is open.
 - [ ] **5C.3a · Rehearse** Verify the actual candidate and worker in an isolated test installation on the MacBook Air using only synthetic projects. Test a mismatched peer, missing registration, stale policy, single-use approval and replay across relaunch. Preserve claims and History. Restore the previous build and verify read-only reporting. The earlier Phase 4 second-Mac proof covered a different build.
 - [ ] **5C.3b · Live preview gate** Obtain separate approval for the named installation, registration and read-only checks. Match the candidate and verify folder access, Scan Now publication, the unchanged morning job, report archive and effective policy. Present the exact folder, idle evidence, estimate and permanent effect privately. No candidate means the trial stays open.
 - [ ] **5C.3c · Exact action gate** Obtain separate approval for that folder. Recheck in the original review session. Record the result, claim, direct filesystem state and same-session rescan. Stop on a hold or ambiguity.
@@ -541,9 +544,21 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 ### Phase 7 PRs
 
+#### 7 preparation — Create Docker test resources
+
+- [ ] **Work** Add a repeatable fixture tool in its own PR. Keep CI synthetic. Require explicit selection of the MacBook Air and `--context orbstack` for engine operations. Verify the local socket, engine ID and initial inventory against the private preflight. Refuse a changed engine, unknown resources or name collisions before creating anything.
+- [ ] **Protect the host** Check the Docker CLI, default context, socket and credential helper before testing and after any engine restart. Hold on any drift. Keep a private journal of each intended change before dispatch, then record the observed identity and result.
+- [ ] **Create images** Load small reproducible images from run-owned local archives with a unique run label and unique tags. Avoid leaving build cache on the test engine. Include a multi-tag image with no references, a sibling sharing a layer and an image referenced by an exited container. Record full IDs, all tags and layer relationships.
+- [ ] **Create containers** Run two short-lived containers with `maintenance.disposable=true`, no mounts, no published ports, no network and no restart policy. Let both exit naturally. Add a control without the disposable label. Record full IDs, image references, labels, actual status and exact `FinishedAt` in a private manifest as each resource is created.
+- [ ] **Verify** Inspect directly and compare with the scanner. Newly exited containers and newly unreferenced images must be held. Restart one test container and let it exit again. Add a stopped reference to the unreferenced image in a separate case. Verify the changed stop time and broken image history. Recreate clean cases for 7a–9b.
+- [ ] **Timing** In test builds only, share a controlled clock across scan, review, recheck and verification. Replay independent dated observations for image history. Prove seven-day and 30-day boundaries separately from elapsed-time trials. New fixtures start fresh. Keep real-time proof pending until the interval is observed. Never alter the system clock, backdate engine data, shorten live thresholds or count replay as live proof.
+- [ ] **Recover** Interrupt setup after Docker succeeds but before recording the returned ID. Reconcile the journal against direct inspection before retrying. Before teardown recheck engine, ownership, full IDs, tags, references and stopped state. Retire only unchanged test objects, containers before images, using exact non-forced operations. Hold anything ambiguous or running. Never remove a volume or use a label as sole authority.
+- [ ] **Done** Two independent setup and teardown cycles reproduce the expected inventory. Lost ownership or endpoint changes prevent mutation. Fresh inspection matches the original baseline and Docker Desktop routing is unchanged. A leftover or failed inspection keeps teardown open.
+- [ ] **Receipt** Link the [PR evidence](#pr-receipt-template), sanitized before/after counts, timing method, interruption result and any outstanding resources. Keep the manifest and actual identities private.
+
 #### 7a — Prove stopped-container removal
 
-- [ ] **Work** First verify the actual Docker endpoint and engine ID before and after each test. The scanner currently selects `--context orbstack` explicitly. Prove a test-only route to a disposable engine before running mutations. Refuse an unknown or changed engine.
+- [ ] **Work** Use the [fixture tool](#7-preparation--create-docker-test-resources). Verify the actual Docker endpoint and engine ID before and after each test. Refuse an unknown or changed engine.
 - [ ] **Verify** Preserve Docker stop-time precision across inventory and recheck. Test seven days minus one nanosecond, exactly seven days, plus one nanosecond, future and missing values. Cover a restart followed by a new stop.
 - [ ] **Done** Require `maintenance.disposable=true`, exited state, no mounts and no restart policy. Recheck the exact ID, state, engine and latest stop immediately before removal. Verify exact ID absence on the same engine. A restart, replacement or new mount leaves that target untouched. Never stop a running job or remove a volume.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 7a and link the final checks.
@@ -615,7 +630,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 #### 9a — Bind removal to the image and its tags
 
-- [ ] **Work** Require 8a proof and the isolated engine checks from 7a. Capture every tag separately from deduplicated image IDs. Bind the engine, exact ID, tag effects and references to the approval.
+- [ ] **Work** Require 8a proof and the isolated engine checks from 7a. Recreate the [test images](#7-preparation--create-docker-test-resources) for each independent case. Capture every tag separately from deduplicated image IDs. Bind the engine, exact ID, tag effects and references to the approval.
 - [ ] **Verify** Use disposable multi-tag and shared-layer fixtures. Recheck immediately before acting. Add a stopped-container reference, change a tag, replace an image or change the engine after approval.
 - [ ] **Done** All changed cases hold. Independent inspection proves the original image is absent on success. A removed tag alone, an unavailable engine or a remaining image never counts as verified removal.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 9a and link the final checks.
