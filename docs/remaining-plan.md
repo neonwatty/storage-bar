@@ -640,10 +640,12 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 #### 8b — Show image evidence if the current report view needs changes
 
-- [ ] **Work** Use 8a reports to compare qualified, held and unknown-size entries against the planner. Expose observed time without implying a known creation or last-use date.
-- [ ] **Verify** Open each synthetic report in Release. Confirm exact reason, unknown estimate and no actionable image selection.
-- [ ] **Done** The view agrees with the report. If the existing view passes, attach the walkthrough to 8a and record 8b as unnecessary.
+- [x] **Work** Use 8a reports to compare qualified, held and unknown-size entries against the planner. Expose observed time without implying a known creation or last-use date.
+- [x] **Verify** Open each synthetic report in Release. Confirm exact reason, unknown estimate and no actionable image selection.
+- [x] **Done** The view agrees with the report. If the existing view passes, attach the walkthrough to 8a and record 8b as unnecessary.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 8b and link the final checks.
+
+**8b fixture receipt** The signed, isolated Release at `222fe82` displayed one image ready for review with an observed start and unknown size. A stopped container, the image it referenced and a second image short of 30 days stayed held. The report gave the hold reasons and offered no **Clean** action. The report view and tests were unchanged at `f774c21`. The delivery agent will record independent review and CI in the PR. Live observations remain separate.
 
 ### Phase 8 acceptance
 
@@ -651,11 +653,11 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Definition of done**
 
-- [ ] An image becomes ready only after the required history of being unreferenced on the same engine. A reference from a stopped container, an observation gap that breaks policy, or an engine change holds it.
+- [x] An image becomes ready only after the required history of being unreferenced on the same engine. A reference from a stopped container, an observation gap that breaks policy, or an engine change holds it.
 
 **Verification**
 
-- [ ] Run the scanner checks one tick before, at, and after the 30-day review boundary. Confirm a single observation, a stopped-container reference, an engine change, and a broken history cannot inherit earlier time. Open the report in the app and verify the reason is visible.
+- [x] Run the scanner checks one tick before, at, and after the 30-day review boundary. Confirm a single observation, a stopped-container reference, an engine change, and a broken history cannot inherit earlier time. Open the report in the app and verify the reason is visible.
 
 - [x] **Preliminary replay** Check elapsed-time boundaries and broken observation sequences with synthetic images. Keep live observations and removal outside this PR.
 - [x] **Before enablement** Verify the entire dated chain independently of the carried start time. Reject a claim older than the available evidence.
