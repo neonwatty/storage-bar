@@ -424,10 +424,11 @@ Prove one real cache removal, then turn the rehearsal into an everyday workflow.
 
 **Scope and dependencies** One native app PR after 5D. Reuse the [approved walkthrough](fixture-ux-plan.md). Keep the sample session isolated.
 
-- [ ] **Work** Connect the dot, Ready and Held groups, selection, **Clean N items**, cancellation and History to the worker. Refresh after each batch. Distinguish an inspectable candidate from an enabled action. Keep path, idle evidence and hold reasons in details.
-- [ ] **Done** The owner can approve the visible selection in one click, skip an item, review results after relaunch and run a new scan. No stale, incomplete or unsupported selection can run. The dot and Review agree on fresh opportunities.
-- [ ] **Verify** Run `make check` and the Release walkthrough with two caches. Skip one, change it before a later approval, interrupt a batch and reopen History. Compare timestamps, estimates, observed space, disk state and results. Repeat with missing worker access.
-- **Receipt** Pending. Record live-mode UI behavior on disposable data and the previous working build.
+- [x] **Work** Connect the dot, Ready and Held groups, selection, **Clean N items**, cancellation and History to the worker. Refresh after each batch. Distinguish an inspectable candidate from an enabled action. Keep path, idle evidence and hold reasons in details.
+- [x] **Done** The owner can approve the visible selection in one click, skip an item, review results after relaunch and run a new scan. No stale, incomplete or unsupported selection can run. The dot and Review agree on fresh opportunities.
+- [x] **Verify** Run `make check` and the Release walkthrough with two caches. Skip one, change it before a later approval, interrupt a batch and reopen History. Compare timestamps, estimates, observed space, disk state and results. Repeat with missing worker access.
+- **Receipt** [Everyday rehearsal](testing.md#everyday-cache-rehearsal) on disposable projects. Implementation `d530f96` passed `make check` with 101 scanner and 106 Swift tests, strict lint, Release and Periphery. Two separate clicks produced two receipts and a clear rescan. Both tracked sources survived. History reopened after relaunch with no retry. The displayed volume reading stayed equal across each 8 kB estimate. A changed second folder was held and its edit survived. Automated tests covered interruption, unavailable worker, expiry and recovery.
+- **Review** A fresh daily report now asks the worker for a new review. It cannot authorize anything. Review caught a skipped folder returning as selected on refresh. Tests now prove that skipped, new and replaced paths require opt-in after a passive refresh. The badge follows the active source. Daily Reports and Sample Data remain separate. Live installation still awaits 5C.3.
 
 ### 5F — Qualify dependencies separately
 
