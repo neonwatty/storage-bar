@@ -813,7 +813,7 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 - [x] **Work** Bind Settings to the proven interface. Preserve the installed seven-day worktree value when consolidating the override. Show effective values, editable options and protections. Keep unsupported image timing unavailable. Offer **Scan Now** after a change.
 - [x] **Verify** Change a rule during review, then compare manual and dated scans, last recheck and UI. Restore the fixture policy and verify it survives relaunch.
 - [x] **Done** Affected approvals are stale immediately. Only newly scanned eligibility is actionable. The installed policy stays untouched.
-- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 10b and link the final checks.
+- [x] **Receipt** Add the [PR evidence](#pr-receipt-template) for 10b and link the final checks.
 
 **10b signed rehearsal** On the separately staged policy build at `ae6f898`, the app showed seven days for automated caches, 14 for other caches, seven each for worktrees and stopped containers, and 30 for image review. The time controls were inspected without changing their values. Protecting one of two disposable caches invalidated the review and CLI status until **Scan Now**. The new review showed one ready and one held. The protection survived relaunch. Restoring the original rule and scanning returned two ready items. Both projects matched their backups and no claim or receipt appeared.
 
@@ -835,6 +835,8 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 
 **Receipt.** Flagging a rule edit and moving an item to Held after a rescan passed in Sample Data at `4ddb15a`. The signed fixture and planner checks above cover a saved policy. Installed changes remain gated.
 
+**10b delivery** [#32](https://github.com/neonwatty/storage-bar/pull/32) landed as `e7b06d8` with the reviewed tree. [PR checks](https://github.com/neonwatty/storage-bar/actions/runs/52581513630) passed. The [main check](https://github.com/neonwatty/storage-bar/actions/runs/52583154567) is tracked in the PR receipt. Local checks passed 330 scanner and 147 Swift tests with zero failures or skips, strict lint, Release and Periphery. Review reproduced hidden History when the worker was unavailable on relaunch. The app now restores local receipts before refreshing policy. The corrected fixture retains a protected row and verifies its Held reason in Review and published status. Both regressions failed first and all 27 focused tests then passed. The PR records final review and the native model limitation.
+
 ## Phase 11 — Manage the daily scan schedule
 
 **Scope and dependencies.** Edit the existing daily job through a supported scheduler interface after the shared lock is deployed.
@@ -855,7 +857,7 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 - [x] **Done** One enabled trigger creates at most one dated publication for the scheduled occurrence. No duplicate job or overlapping scan. If the interface already suffices, attach this proof to 11b.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 11a and link the final checks.
 
-**Local receipt** At `9feab3d`, `make lint` and `make test` passed with 118 Swift tests and zero skips. The [development driver](../scripts/schedule-fixture/README.md) compiled under Swift 6. Only a synthetic registry ran. From `Scanner/`, `npm run build` and `node --test test/schedule-occurrence.test.mjs test/maintenance-scan-lock.test.mjs` passed all 10 tests. Both scheduled requests waited for Scan Now, then one published and the other found the existing report. Review, full integration checks and CI remain pending.
+**Local receipt** At `9feab3d`, `make lint` and `make test` passed with 118 Swift tests and zero skips. The [development driver](../scripts/schedule-fixture/README.md) compiled under Swift 6. Only a synthetic registry ran. From `Scanner/`, `npm run build` and `node --test test/schedule-occurrence.test.mjs test/maintenance-scan-lock.test.mjs` passed all 10 tests. Both scheduled requests waited for Scan Now, then one published and the other found the existing report. The delivery PR tracks the integrated checks, independent review and CI.
 
 **Air receipt** At `4008d94`, the temporary job started absent with a 09:30 Phoenix test definition. The driver enabled it, moved it to 05:44, disabled it and re-enabled it. A failed load at 11:00 restored the previous calendar and registration. The scheduler fired once at 05:44. The sole dated report arrived five seconds later with zero entries and issues. Direct service inspection showed one run and exit zero. Readback identified tomorrow’s next trigger. Restoration matched the original plist checksum and disabled state. The final absence check matched the initial result. The private test record retains the trigger, driver and report evidence. The job had no repositories, Docker access or login persistence.
 
