@@ -86,7 +86,7 @@ For each adapter, test immediately below, exactly at, and immediately above the 
 
 - [x] **Opening plan PR** Publish this checklist under the approved scope. Validate links, scope, dependencies and recovery points. Complete the full PR cycle below before feature merges.
 - [x] **Start together** Prepare [5C.3a](#5c3--pilot-one-real-cache), develop [6a](#phase-6--add-linked-worktree-cleanup), prepare [Docker fixtures](#7-preparation--create-docker-test-resources) and replay [8a](#phase-8--prove-docker-image-eligibility). Use independent branches. A pending real cache cannot block fixture work.
-- [ ] **Run 3** Land each scanner proof before its app integration. Verify the [Docker test build](#7-integration--connect-the-test-app-to-orbstack) before 7b and require 8a evidence before 9a. Finish with the [9c app walkthrough](#9c--clean-up-a-pulled-image-and-its-containers-in-the-app). Keep live controls disabled while the relevant trial is pending.
+- [x] **Run 3** Land each scanner proof before its app integration. Verify the [Docker test build](#7-integration--connect-the-test-app-to-orbstack) before 7b and require 8a evidence before 9a. Finish with the [9c app walkthrough](#9c--clean-up-a-pulled-image-and-its-containers-in-the-app). Keep live controls disabled while the relevant trial is pending.
 - [ ] **Run 4** Begin policy, scheduler and CLI fixture work as their contracts settle. Refresh shared approval tests as adapters land. Test Settings while image history accumulates. Use replayed evidence only for fixture tests. Verify the [routine Release package](#12d--package-the-routine-worker-for-release) before release acceptance.
 - [ ] **Closeout** Verify one integrated candidate on both Macs where authorized. Publish [release evidence](#storage-release-acceptance) and remaining decisions even if a live gate is open. Stop before rollout and Bonsai migration.
 
@@ -436,14 +436,18 @@ Prove one real cache removal, then turn the rehearsal into an everyday workflow.
 **Work checklist**
 
 - [x] **5C.3a · Rebuild** Re-stage the reviewed pilot from `39d96c0` in an isolated build. Compare signatures, embedded worker and scanner, registration, effective rules, previous build and [rollback path](scanner.md#proposed-installation-and-rollback). Verify the prior CI receipt and record fresh component hashes privately.
-- [ ] **5C.3a · Check destinations** Use the Air's current login. The candidate uses the real home directory. Confirm the app, registration, policy, reports, sandbox, inventory lock and its private parent directory, claims and bookmarks are absent or belong to this run. Reject symlinks, shared lock files and conflicting jobs. Never replace a lock or adjust existing permissions. A conflict blocks this rehearsal only.
-- [ ] **5C.3a · Check inputs** Use a fresh test repository. Check its shared Git directory, every registered worktree and the selected cache are inside the test root. Limit the policy to that repository. Read existing Codex activity without changing it. Apply the [engine checks](#7-preparation--create-docker-test-resources) before the pilot accesses Docker. Missing evidence must hold the action.
-- [ ] **5C.3a · Rehearse failures** Use independent disposable fixtures for a mismatched peer, missing registration and stale policy. Verify each blocks removal. A hold after dispatch consumes the single claim. Never reset it for another case.
-- [ ] **5C.3a · Rehearse the candidate** Reserve the installed test pair's single attempt for one eligible synthetic cache via **Review Cache**. Verify the result on disk, then relaunch and confirm replay is blocked. Leave the everyday scanner and job untouched. Preserve claims and History through rollback. Verify read-only reporting with synthetic reports on the previous test build, restore the initial installation state and confirm existing files and jobs are unchanged.
+- [x] **5C.3a · Check destinations** Use the Air's current login. The candidate uses the real home directory. Confirm the app, registration, policy, reports, sandbox, inventory lock and its private parent directory, claims and bookmarks are absent or belong to this run. Reject symlinks, shared lock files and conflicting jobs. Never replace a lock or adjust existing permissions. A conflict blocks this rehearsal only.
+- [x] **5C.3a · Check inputs** Use a fresh test repository. Check its shared Git directory, every registered worktree and the selected cache are inside the test root. Limit the policy to that repository. Read existing Codex activity without changing it. Apply the [engine checks](#7-preparation--create-docker-test-resources) before the pilot accesses Docker. Missing evidence must hold the action.
+- [x] **5C.3a · Rehearse failures** Use independent disposable fixtures for a mismatched peer, missing registration and stale policy. Verify each blocks removal. A hold after dispatch consumes the single claim. Never reset it for another case.
+- [x] **5C.3a · Rehearse the candidate** Reserve the installed test pair's single attempt for one eligible synthetic cache via **Review Cache**. Verify the result on disk, then relaunch and confirm replay is blocked. Leave the everyday scanner and job untouched. Preserve claims and History through rollback. Verify read-only reporting with synthetic reports on the previous test build, restore the initial installation state and confirm existing files and jobs are unchanged.
 - [ ] **5C.3b · Live preview gate** Obtain separate approval for the named installation, registration and read-only checks. Match the candidate and verify folder access, Scan Now publication, the unchanged morning job, report archive and effective policy. Present the exact folder, idle evidence, estimate and permanent effect privately. No candidate means the trial stays open.
 - [ ] **5C.3c · Exact action gate** Obtain separate approval for that folder. Recheck in the original review session. Record the result, claim, direct filesystem state and same-session rescan. Stop on a hold or ambiguity.
 
-**5C.3a progress** Rebuilt the [reviewed pilot](https://github.com/neonwatty/storage-bar/pull/9) from `39d96c0`. Local checks passed 90 scanner and 89 Swift tests with no skips. The private staging copy matched all three registered components after transfer. The packaged scanner's read-only inspection found exactly one eligible synthetic cache and held both checkouts. Git registrations and generated bytes were unchanged. The installed-pair test, relaunch and rollback remain open pending reliable control of the Air. No registration or removal occurred.
+**5C.3a isolated receipt** The [reviewed pilot](https://github.com/neonwatty/storage-bar/pull/9) at `39d96c0` passed 90 scanner and 89 Swift tests. All three registered components matched the private staging copy on the Air. A first project stayed held after its index time changed. The operator preserved it and used a fresh project. Two inspections agreed on one eligible 4,096-byte synthetic cache and two held checkouts. Independent failure fixtures covered a mismatched peer, missing registration and a changed policy.
+
+After a successful remote menu check, one in-app confirmation removed that cache. Direct inspection and the immediate rescan agreed. After relaunch the app showed the saved result and refused another confirmation. The receipt and spent claim were unchanged. Withdrawal restored the original absence of the temporary installation, policy and registration. The private archive retained the claim and History. Existing jobs and reports were unchanged.
+
+Six read-only synthetic report tests passed on the previous Debug build at `8673743`. macOS refused a supplementary instrumented Release test bundle because the signing teams differed. Signing protections stayed in place. Separately, after withdrawal the earlier signed read-only package at `1cef20e` returned a fresh empty inventory on both Macs. Its file checksums matched before and after. The live preview and exact action remain gated.
 
 **Delivery** Record a separate operational receipt for a, b and c. Carry the sanitized results into the next PR or closeout. Any necessary fix gets its own reviewed PR and a fresh rehearsal of affected behavior.
 
@@ -459,7 +463,7 @@ Prove one real cache removal, then turn the rehearsal into an everyday workflow.
 
 **If the pilot stops** Before dispatch, a missing candidate can wait for a later read-only scan. After a recorded attempt, even a hold spends the pilot. A new click cannot reopen it. Preserve the claim and journal. Reconcile the outcome, then either defer live enablement or seek approval for a separately registered pilot with its own history, followed by a new preview and exact target decision.
 
-**Receipt** In progress. The [merged tree](https://github.com/neonwatty/storage-bar/actions/runs/52413710086) passed CI. A clean package from `39d96c0` passed local `make check`, nested signature, sandbox, registration and component comparisons. The previous build passed signature verification. The exact candidate still needs an authorized isolated installation and rollback rehearsal. No live installation or removal.
+**Receipt** In progress. The [merged tree](https://github.com/neonwatty/storage-bar/actions/runs/52413710086) passed CI. A clean package from `39d96c0` passed local `make check`, nested signature, sandbox, registration and component comparisons. The previous build passed signature verification. The isolated install and rollback passed as recorded above. The owner controls the live installation and exact removal gates.
 
 ### 5D — Approve each batch once
 
@@ -728,7 +732,7 @@ From `Scanner/`, `npm run format:check`, `npm run lint` and `node --test 'test/d
 - [x] **Work** After 9a show tag consequences and unknown reclaim estimates. Keep unproven images out of executable batches.
 - [x] **Verify** Test selection, a late reference, lost response and a fresh scan. Compare image and tag inspection to History and confirm other images sharing layers survive.
 - [x] **Done** The receipt distinguishes verified absence from uncertainty and never promises the sum of shared layer sizes.
-- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 9b and link the final checks.
+- [x] **Receipt** Add the [PR evidence](#pr-receipt-template) for 9b and link the final checks.
 
 **9b scan receipt** At `eb0580e` the signed native test app ran `--check-test-scan` on the MacBook Air at zero offset and on either side of 30 days. The private record contains 34 independent engine scans, including 29 daily observations, for two images with three tags and a shared layer. The checks matched the binding, engine, IDs, tags, digests, layers, absence of container references and dated history. Both images stayed held 118,505 ms and 110,758 ms before their thresholds. Both qualified for review 1,509 ms and 17,860 ms after their thresholds. Only the test clock advanced. Real elapsed time remains unproven.
 
@@ -740,15 +744,17 @@ The [signed app walkthrough](../Scanner/scripts/docker-fixtures/README.md#signed
 
 **9b recovery and status checks** A simulated relaunch reproduced a journal completion date before the interrupted start. Recovery now uses the latest recorded batch event as a lower bound when the fixture clock has yet to refresh. The attempted item stays unverified. The CLI rejects conflicting tag or digest ownership in a single inventory and rejects a receipt that combines an image with another item. A held approval after a late reference now has a separate unavailable-rescan test from the ordinary referenced-image display case. All 24 focused Swift and 20 status tests passed.
 
+**9b delivery** [#29](https://github.com/neonwatty/storage-bar/pull/29) landed as `026c4f6` with the reviewed tree. [PR checks](https://github.com/neonwatty/storage-bar/actions/runs/52574216286) passed. The [main check](https://github.com/neonwatty/storage-bar/actions/runs/52576429348) is tracked in the PR receipt. Local checks passed 323 scanner and 142 Swift tests with zero failures or skips, strict lint, Release and Periphery. Five independent reviewers cleared the recovery, reference and receipt changes.
+
 #### 9c — Clean up a pulled image and its containers in the app
 
 **Scope** After 7b, 8a and 9b, run one uninterrupted test on the MacBook Air. Use the [fixture tool](#7-preparation--create-docker-test-resources) for setup, the [paired test build](#7-integration--connect-the-test-app-to-orbstack) for cleanup and Docker for independent verification. Carry the same engine and object identities through the whole walkthrough.
 
-- [ ] **Set up** Pull the pinned image and run both containers to completion. Click **Scan Now**. Confirm both are held by age and the image is held by both stopped references. Check the IDs against the manifest.
-- [ ] **Clean the containers** Advance only the test clock to seven days after the later stop. Scan again. In **Quick Review**, skip one container and click **Clean 1 item**. Verify only the selected ID is absent. The skipped container still holds the image. Rescan and approve the other container separately.
-- [ ] **Start image history** Confirm both container IDs are absent. Save the first complete scan with zero references in the test's dated archive. This starts the image clock. Verify the image is still held. Save daily observations through 30 days, checking just before the threshold. Advance the test clock strictly between observations, including the threshold scan and subsequent rechecks. Do not count time spent referenced.
-- [ ] **Clean the image** At the threshold, use **Scan Now** and review the exact ID, tags and repository digest references. Cancel once and verify the image remains. Review again and click **Clean 1 item**. Verify the image ID and every approved tag and digest reference are absent on the same reachable engine.
-- [ ] **Done** Before any teardown, compare direct Docker inspection and a fresh inventory with all three successful app receipts. Relaunch and verify History persists, no action repeats and the original empty baseline is restored. A missing object on an unreachable engine, a removed tag alone or cleanup by a script cannot pass this test.
+- [x] **Set up** Pull the pinned image and run both containers to completion. Click **Scan Now**. Confirm both are held by age and the image is held by both stopped references. Check the IDs against the manifest.
+- [x] **Clean the containers** Advance only the test clock to seven days after the later stop. Scan again. In **Quick Review**, skip one container and click **Clean 1 item**. Verify only the selected ID is absent. The skipped container still holds the image. Rescan and approve the other container separately.
+- [x] **Start image history** Confirm both container IDs are absent. Save the first complete scan with zero references in the test's dated archive. This starts the image clock. Verify the image is still held. Save daily observations through 30 days, checking just before the threshold. Advance the test clock strictly between observations, including the threshold scan and subsequent rechecks. Do not count time spent referenced.
+- [x] **Clean the image** At the threshold, use **Scan Now** and review the exact ID, tags and repository digest references. Cancel once and verify the image remains. Review again and click **Clean 1 item**. Verify the image ID and every approved tag and digest reference are absent on the same reachable engine.
+- [x] **Done** Before any teardown, compare direct Docker inspection and a fresh inventory with all three successful app receipts. Relaunch and verify History persists, no action repeats and the original empty baseline is restored. A missing object on an unreachable engine, a removed tag alone or cleanup by a script cannot pass this test.
 - [ ] **Receipt** Link the [PR evidence](#pr-receipt-template), the three decisions and outcomes, timing method, before/after counts and any recovery. If interrupted, preserve evidence and record any manual teardown separately. Keep the walkthrough pending until it passes end to end. Live trials still require real elapsed time and separate approvals.
 
 ### Phase 9 acceptance
@@ -757,15 +763,25 @@ The [signed app walkthrough](../Scanner/scripts/docker-fixtures/README.md#signed
 
 **Definition of done**
 
-- [ ] An eligible image can be removed through an exact-target operation. A newly referenced, retagged, or replaced image is held.
-- [ ] Verification distinguishes an absent image from a changed tag or a still-present image.
-- [ ] The [9c walkthrough](#9c--clean-up-a-pulled-image-and-its-containers-in-the-app) proves the app removed the two containers and their pulled image in separate approved batches.
+- [x] An eligible image can be removed through an exact-target operation. A newly referenced, retagged, or replaced image is held.
+- [x] Verification distinguishes an absent image from a changed tag or a still-present image.
+- [x] The [9c walkthrough](#9c--clean-up-a-pulled-image-and-its-containers-in-the-app) proves the app removed the two containers and their pulled image in separate approved batches.
 
 **Verification**
 
-- [ ] Run the app and scanner checks. Use disposable images sharing a layer, a multi-tag fixture, and a stopped-container reference. Add a reference or change a tag after approval and verify the hold. Compare the reported result with direct image inspection.
+- [x] Run the app and scanner checks. Use disposable images sharing a layer, a multi-tag fixture, and a stopped-container reference. Add a reference or change a tag after approval and verify the hold. Compare the reported result with direct image inspection.
 
-**Receipt.** The scan-only exercise created no claim. The two signed selection checks above used separate runs with independent teardown. Record the full 9c walkthrough separately. Live trials still require owner approval and real elapsed time.
+**9c signed walkthrough** The signed test pair at `1213bf9` used one binding on the Air with verified remote menu control. The initial inventory had zero images, containers and volumes. Setup pulled the pinned image and ran both disposable containers to completion. The first app scan held both stops by age and the image by reference. Direct inspection agreed with the manifest.
+
+| App decision | Independent check on the same engine |
+| --- | --- |
+| At seven simulated days, skip the second container and confirm the first. | Only the first ID was absent. The skipped stop still held the image. |
+| Rescan and confirm only the remaining container. | Both IDs were absent. One image remained and the first complete scan without references started its clock. |
+| Cancel image review, then review the same ID, tag and two digests and confirm once. | Cancellation left all four names intact and two receipts. After confirmation all four returned explicit missing-image replies. The app reported one removal with unknown reclaimed space. |
+
+The private archive retained 42 observations. Daily checks continued through day 29. The image stayed held 118,590 ms before the threshold and qualified 1,421 ms after it. Only the test clock advanced. Relaunch showed nothing to clean and three separate single-item removals in History. CLI status agreed, the three claims remained spent and no operation repeated. Read-only inspection closed the run with zero containers, images or volumes and unchanged routing. There was no scripted teardown. The separate shared-layer controls used their own inventories and teardown. Real elapsed time and all live cleanup remain pending.
+
+At `57be155` a replay of the final Air status at its recorded observation time matched all three separate outcomes. This checked the updated reader against the original evidence.
 
 ## Phase 10 — Edit cleanup rules in Settings
 
