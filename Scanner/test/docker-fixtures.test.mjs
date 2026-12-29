@@ -250,3 +250,19 @@ test("an unknown object is rejected at preflight before inspecting its contents"
   assert(!calls.some((args) => args.includes("container inspect")));
   assert.equal(engine.effects.length, 0);
 });
+
+test("a pinned digest repeated as a tag stays protected as a digest", (t) => {
+  const engine = fixture(t);
+  engine.run("preflight");
+  engine.onEffect = ([operation]) => {
+    if (operation === "pull") {
+      const image = engine.images[0];
+      image.RepoTags.push(image.RepoDigests[0]);
+    }
+  };
+  const { inventory } = engine.run("setup");
+  assert.equal(inventory.images[0].tags.length, 1);
+  assert.equal(inventory.images[0].digests.length, 1);
+  engine.images[0].RepoTags.push("unexpected@" + engine.images[0].Id);
+  assert.throws(() => engine.run("teardown"), /Unknown image tag/);
+});

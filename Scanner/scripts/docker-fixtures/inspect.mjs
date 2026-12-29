@@ -58,8 +58,10 @@ function image(docker, id, run) {
     item.Os === "linux" && item.Architecture === "arm64",
     "Wrong platform",
   );
-  const tags = refs(item.RepoTags);
   const digests = refs(item.RepoDigests);
+  // The containerd image store can repeat a digest in both fields.
+  // Keep it as a required reference exactly once, never as a mutable tag.
+  const tags = refs(item.RepoTags).filter((tag) => !digests.includes(tag));
   const layers = item.RootFS.Layers;
   assert.equal(layers.length, 1, "Expected one BusyBox layer");
   assert.match(layers[0], /^sha256:[a-f0-9]{64}$/, "Missing image layer");
