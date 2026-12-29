@@ -14,8 +14,11 @@ import {
 } from "./review.js";
 import { verify } from "./verify.js";
 import { runScan } from "./scan-run.js";
+import { snapshotCommand } from "./status.js";
 const help = [
   "Usage: storage-maintenance plan [--config <file>] [--json] [--previous <report>]",
+  "       storage-maintenance status [--snapshot <file>]",
+  "       storage-maintenance receipt --id <uuid> [--snapshot <file>]",
   "       storage-maintenance apply --report <file> [--target <cache-path>] [--config <file>]",
   "       storage-maintenance review --report <file> --bucket <cache|worktree|container|image>",
   "       storage-maintenance recheck --report <file> --bucket <worktree|container|image> --target <id-or-path> [--config <file>]",
@@ -62,8 +65,8 @@ function print(result: ReturnType<typeof report>): void {
   );
 }
 
-async function main(args: string[]): Promise<number> {
-  const parsed = parseArgs({
+function scanArguments(args: string[]) {
+  return parseArgs({
     args,
     allowPositionals: true,
     tokens: true,
@@ -77,6 +80,13 @@ async function main(args: string[]): Promise<number> {
       help: { type: "boolean", short: "h" },
     },
   });
+}
+
+async function main(args: string[]): Promise<number> {
+  if (args[0] === "status" || args[0] === "receipt") {
+    return snapshotCommand(args[0], args.slice(1));
+  }
+  const parsed = scanArguments(args);
   if (parsed.values.help) {
     console.log(help);
     return 0;

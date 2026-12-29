@@ -95,6 +95,25 @@ A later scan in the same session can confirm removal only for the same approval,
 
 The app checks for new journal entries under the lock before starting a batch. An interrupted attempt stays unverified and the same target remains held for reconciliation. After a successful batch a fresh scan and approval can select other items. Neither a report refresh nor reconnecting the worker retries a removal. Routine results refer to the worker’s immediate filesystem checks. A later inventory by itself cannot establish removal.
 
+## Read routine status
+
+The routine app publishes the latest cache and dependency review as private JSON under its sandbox’s `StorageBar/CacheBatches` folder. The read-only interface is available in the built scanner from this checkout. The installed report scanner and scheduled job do not publish this snapshot.
+
+```sh
+node Scanner/dist/maintenance/cli.js status
+node Scanner/dist/maintenance/cli.js receipt --id "$receipt_id"
+```
+
+Use a UUID from `receiptIDs`. For an isolated rehearsal append `--snapshot "$absolute_file"` to either command. Use the physical path of the app’s `status.json`. Keep the output private. It contains full paths and hold reasons.
+
+Schema 1 reports the observation time, free bytes, Ready targets with estimates and idle days, Held targets with reasons and receipt IDs. The review includes only generated output. A selected subset or a skipped row does not change eligibility. A receipt lists the outcome and detail for each target. An unverified outcome requires reconciliation.
+
+- Exit 0 means fresh status or a found receipt.
+- Exit 1 reports invalid arguments.
+- Exit 2 means stale or unavailable. After 24 hours Ready is empty. Missing, invalid and incomplete snapshots differ from a fresh empty review. A failed scan or active batch suppresses the inventory. A completed receipt can still be read without a fresh inventory.
+
+The CLI reads a projection of the last app state. It never opens a worker connection, scans a target, acquires a cleanup claim or updates the journal. An interrupted request is reconciled by the app on reopening. Agent reads alone cannot complete recovery. File checks do not establish trust against a same-user rewrite. A status response confers no cleanup authority.
+
 ## Rollout
 
 The current app calls the installed `storage-maintenance` command and reads the existing report archive. Both installed entry points now use the scanner from this repo at `5332ad4`. For future updates, stage a package built from the tested revision. Confirm both entry points use the same effective config, including the seven-day worktree setting, before switching the live job. Switch the manual and scheduled entry points together after both prior scan processes are idle. Carry forward the report history and keep a rollback point for both previous executables and the job settings. [Phase 2 delivery checklist](remaining-plan.md#phase-2--coordinate-manual-and-scheduled-scans).
