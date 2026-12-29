@@ -1,10 +1,55 @@
-import { mkdirSync, mkdtempSync, readdirSync, rmdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  lstatSync,
+  readFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmdirSync,
+} from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { absent } from "./cache-staging.js";
 import { identity } from "./identity.js";
 import { canonicalDir } from "./system.js";
 
 const prefix = ".storagebar-worktree-";
+
+function digest(value: string) {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function seal(root: string, recovery: string, keys: string) {
+  return (
+    keys +
+    digest(JSON.stringify([root, identity(root), identity(recovery), keys]))
+  );
+}
+
+// Retain the association even if the last unlink succeeded but verification
+// failed. This marker can narrow a status lookup only. It grants no authority.
+export function recoveryMarker(stage: Stage, target: string, original: string) {
+  return seal(stage.root, stage.recovery, digest(target) + digest(original));
+}
+
+function unrelatedEmptyRecovery(
+  root: string,
+  recovery: string,
+  target: string,
+  original?: string,
+) {
+  if (!original || readdirSync(root).length !== 2) return false;
+  const shield = join(root, "slot");
+  const info = lstatSync(shield);
+  if (!info.isFile() || info.nlink !== 1 || info.size !== 192) return false;
+  const text = readFileSync(shield, "utf8");
+  const keys = text.slice(0, 128);
+  return (
+    /^[a-f0-9]{128}$/.test(keys) &&
+    !keys.startsWith(digest(target)) &&
+    !keys.endsWith(digest(original)) &&
+    text === seal(root, recovery, keys)
+  );
+}
 
 // An absent original path and even a removed Git registration are compatible
 // with interrupted work. Treat unreadable or ambiguous staging as unresolved.
@@ -18,6 +63,12 @@ export function pendingWorktree(target: string, rootId?: string) {
     const folder = absent(recovery) ? join(root, "slot") : recovery;
     if (!canonicalDir(folder)) return true;
     const names = readdirSync(folder);
+    if (
+      folder === recovery &&
+      !names.length &&
+      unrelatedEmptyRecovery(root, recovery, target, rootId)
+    )
+      continue;
     if (
       names.length !== 1 ||
       names[0] === basename(target) ||

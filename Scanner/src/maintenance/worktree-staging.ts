@@ -13,7 +13,12 @@ import { registrationEvidence } from "./entry.js";
 import { git } from "./git-inventory.js";
 import { identity, inspectFiles } from "./identity.js";
 import type { Command } from "./system.js";
-import { stagePaths, retireEmpty, type Stage } from "./worktree-paths.js";
+import {
+  stagePaths,
+  retireEmpty,
+  recoveryMarker,
+  type Stage,
+} from "./worktree-paths.js";
 
 type Registration = ReturnType<typeof registrationEvidence>;
 
@@ -78,8 +83,6 @@ function restore(attempt: Attempt, stage: Stage): CacheStatus {
     !absent(stage.moved)
   )
     return "unverified";
-  rmdirSync(stage.slot);
-  rmdirSync(stage.root);
   return "held";
 }
 
@@ -92,9 +95,13 @@ function fileId(path: string) {
 
 // Nothing in the registered path may be recursively removed by Git. Park
 // the entire tree and shield the old private name with an exclusive file.
-function park(stage: Stage) {
+function park(stage: Stage, row: WorktreeTarget) {
   renameSync(stage.slot, stage.recovery);
-  writeFileSync(stage.slot, "", { flag: "wx", mode: 0o600 });
+  writeFileSync(
+    stage.slot,
+    recoveryMarker(stage, row.target, row.worktreeIdentity.rootId),
+    { flag: "wx", mode: 0o600, flush: true },
+  );
   const shield = fileId(stage.slot);
   const marker = join(stage.data, ".git");
   const link = fileId(marker);
@@ -146,7 +153,7 @@ function unpark(attempt: Attempt, stage: Stage, parked: Parked): CacheStatus {
 
 function unregister(attempt: Moved, stage: Stage): CacheStatus {
   const { run, row, directory, approved, verified, reachable } = attempt;
-  const parked = park(stage);
+  const parked = park(stage, row);
   if (!current(attempt, stage, parked)) return unpark(attempt, stage, parked);
   const result = git(run, row.project, "worktree", "remove", "--", stage.moved);
   if (result.status !== 0 || !attempt.idle(stage.root)) return "unverified";
@@ -207,49 +214,53 @@ function expectedMove(
   );
 }
 
-function moveCheckout(run: Command, row: WorktreeTarget, stage: Stage) {
-  let moved = false;
-  try {
-    const move = git(
-      run,
-      row.project,
-      "worktree",
-      "move",
-      "--",
-      row.target,
-      stage.moved,
-    );
-    moved =
-      move.status === 0 &&
-      stage.intact() &&
-      absent(row.target) &&
-      identity(stage.slot) === stage.slotId &&
-      identity(stage.moved) === row.worktreeIdentity.rootId;
-    return moved;
-  } finally {
-    // A command can throw or give a misleading status. Retire a reservation
-    // only after independently proving the original and empty slot survived.
-    if (!moved) retireEmpty(stage, row.target, row.worktreeIdentity.rootId);
-  }
+function moveCheckout(attempt: Attempt, stage: Stage): CacheStatus {
+  const { run, row, directory, registration: before } = attempt;
+  const start = Date.now();
+  const move = git(
+    run,
+    row.project,
+    "worktree",
+    "move",
+    "--",
+    row.target,
+    stage.moved,
+  );
+  if (
+    move.status !== 0 ||
+    !stage.intact() ||
+    !absent(row.target) ||
+    identity(stage.slot) !== stage.slotId ||
+    identity(stage.moved) !== row.worktreeIdentity.rootId
+  )
+    return "unverified";
+  const registration = registrationEvidence(directory, stage.moved);
+  if (registration.stable !== before.stable) return "unverified";
+  if (!expectedMove(before, registration, start))
+    return restore(attempt, stage);
+  const moved = {
+    ...attempt,
+    registrationId: registration.id,
+    rootCtime: registration.rootCtime,
+  };
+  if (!current(moved, stage)) return restore(attempt, stage);
+  return unregister(moved, stage);
 }
 
 export function stageCheckout(attempt: Attempt): CacheStatus {
-  const { run, row, directory, registration: before } = attempt;
+  const { row } = attempt;
   try {
     const stage = stagePaths(row.target);
-    const start = Date.now();
-    if (!moveCheckout(run, row, stage)) return "unverified";
-    const registration = registrationEvidence(directory, stage.moved);
-    if (registration.stable !== before.stable) return "unverified";
-    if (!expectedMove(before, registration, start))
-      return restore(attempt, stage);
-    const moved = {
-      ...attempt,
-      registrationId: registration.id,
-      rootCtime: registration.rootCtime,
-    };
-    if (!current(moved, stage)) return restore(attempt, stage);
-    return unregister(moved, stage);
+    let status: CacheStatus;
+    try {
+      status = moveCheckout(attempt, stage);
+    } finally {
+      // Either Git move can throw or report a misleading exit status. Only
+      // retire a proven empty reservation beside the original checkout.
+      if (!absent(row.target))
+        retireEmpty(stage, row.target, row.worktreeIdentity.rootId);
+    }
+    return status === "held" && !absent(stage.root) ? "unverified" : status;
   } catch {
     // Never retry or recursively retire recovery data on an ambiguous result.
     return "unverified";

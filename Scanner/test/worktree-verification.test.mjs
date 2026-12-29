@@ -163,3 +163,33 @@ test("a failed staging slot does not invalidate an earlier verified sibling", (t
     );
   });
 });
+
+test("empty recovery after a late failure belongs only to the affected checkout", (t) => {
+  exercise(t, ({ assert, prepare, verify, fs, join, first, second, base }) => {
+    const batch = prepare([first, second]);
+    assert.equal(batch.first(), "removed");
+    assert.equal(verify(first), "verified");
+    const script = `#!/bin/sh
+for stage in "$HOME"/.storagebar-worktree-*; do
+  if [ -d "$stage/recovery" ] && [ ! -d "$stage/recovery/second project" ] && [ ! -f "$HOME/triggered" ]; then
+    touch "$HOME/repo"
+    touch "$HOME/triggered"
+  fi
+done
+exec /usr/bin/git "$@"
+`;
+    fs.writeFileSync(join(base, "git"), script, { mode: 0o700 });
+    assert.equal(batch.next(), "unverified");
+    assert.ok(fs.existsSync(join(base, "triggered")));
+    assert.equal(verify(second), "unverified");
+    assert.equal(verify(first), "verified");
+    const name = fs
+      .readdirSync(base)
+      .find((n) => n.startsWith(".storagebar-worktree-"));
+    const root = join(base, name);
+    assert.deepEqual(fs.readdirSync(join(root, "recovery")), []);
+    fs.writeFileSync(join(root, "slot"), "foreign");
+    assert.equal(verify(first), "unverified");
+    assert.equal(verify(second), "unverified");
+  });
+});

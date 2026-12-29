@@ -102,3 +102,42 @@ exec /usr/bin/git "$@"
     assert.equal(verify(first), "unverified");
   });
 });
+
+for (const fault of ["failed command", "failed proof"]) {
+  test(
+    "a completed rollback leaves sibling verification intact after " + fault,
+    (t) => {
+      const failure =
+        fault === "failed command"
+          ? "exit 1"
+          : 'echo changed >> "$HOME/second project/app.js"';
+      const script = `#!/bin/sh
+if [ "$5 $6" = "worktree move" ]; then
+  /usr/bin/git "$@" || exit 2
+  if [ "$8" = "$HOME/second project" ]; then
+    touch "$9"
+  else
+    touch "$HOME/rolled-back"
+    ${failure}
+  fi
+  exit 0
+fi
+exec /usr/bin/git "$@"
+`;
+      exercise(
+        t,
+        `({ assert, prepare, first, second, verify, base, fs, join }) => {
+    const batch = prepare([first, second]);
+    assert.equal(batch.first(), "removed");
+    assert.equal(verify(first), "verified");
+    fs.writeFileSync(join(base, "git"), ${JSON.stringify(script)}, {mode: 0o700});
+    assert.equal(batch.next(), "unverified");
+    assert.ok(fs.existsSync(join(base, "rolled-back")));
+    assert.equal(verify(first), "verified");
+    assert.equal(fs.readFileSync(join(second, "app.js"), "utf8"), ${JSON.stringify(fault === "failed command" ? "tracked" : "trackedchanged\n")});
+    assert.ok(!fs.readdirSync(base).some(n => n.startsWith(".storagebar-worktree-")));
+    }`,
+      );
+    },
+  );
+}
