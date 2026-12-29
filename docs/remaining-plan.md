@@ -2,9 +2,32 @@
 
 **Outcome.** Quick Review shows what can be cleaned, lets the owner approve a specific batch, and keeps a durable receipt. The daily scan and Scan Now feed the same planner. App and CLI callers use the same policy and verification.
 
-**Current checkpoint.** Phases 1–4, the [cache scanner](https://github.com/neonwatty/storage-bar/pull/6), [native Review](https://github.com/neonwatty/storage-bar/pull/7) and [private worker](https://github.com/neonwatty/storage-bar/pull/8) merged. The [single-cache pilot](#5c2--prepare-a-single-cache-pilot) passed the disposable rehearsal. Review the package and [rollback plan](scanner.md#proposed-installation-and-rollback) next. Daily reports and Scan Now remain read-only. Installation and the first real cache each need approval. The approved [native walkthrough](fixture-ux-plan.md) remains the UX baseline.
+**Current checkpoint** Phases 1–4 and [PRs #6–8](#phase-5--enable-real-cache-cleanup) merged. [PR #9](https://github.com/neonwatty/storage-bar/pull/9) passed independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52401072100) at `a585832`. Its rehearsal used disposable projects. The ordinary app and morning job remain report-only. [5C.3](#5c3--pilot-one-real-cache) records the remaining live work.
 
-Follow the [Mac-first roadmap](roadmap.md). Milestone A covers Phases 1–5, [B](#milestone-b--bring-bonsai-to-the-mac) brings the Mac and server together, C covers Phases 6–12, and [D](#milestone-d--connect-the-experiences) extends the phone experience. Phase numbers and letters identify work, independent of GitHub PR numbers.
+[Mac-first roadmap](roadmap.md) · [Approval gates](#when-the-run-can-continue) · [PR receipts](#checklist-for-every-pr) · [Approved UX](fixture-ux-plan.md)
+
+## Longer autonomous runs
+
+**Proposed order** Finish storage on the Mac first. Keep the existing phase IDs for earlier PRs and receipts. Prepare the migration alongside storage, then bring the running Swift service and Mac features into this repo. No storage release depends on a phone, a new organization or a live server.
+
+| Run | PRs and checks in order | Finish line |
+| --- | --- | --- |
+| 1 · Pilot | [5C.3](#5c3--pilot-one-real-cache) after [#9](https://github.com/neonwatty/storage-bar/pull/9) | One real Next.js removal verified. A hold preserves the item and leaves this gate open. |
+| 2 · Everyday cleanup | [5D–5G](#5d--approve-each-batch-once) | Two independently approved batches, dependencies, History and read-only CLI status work on fixtures. |
+| 3 · Git and Docker | [6–9](#phase-6--add-linked-worktree-cleanup) | Each type has an independently verified action, failure tests and a scoped live trial before enablement. Start [image history](#phase-8--prove-docker-image-eligibility) early so observations can accumulate. |
+| 4 · Controls and release | [10–12](#phase-10--edit-cleanup-rules-in-settings) and [release acceptance](#storage-release-acceptance) | Rules, one daily trigger, manual scans, CLI proposals and approved actions agree across the app, worker and receipts. Verify the release on two Macs. |
+| 5 · Bonsai Mac | [B0–B5](#milestone-b--bring-bonsai-to-the-mac) | One menu shows storage and scheduled work. The standalone Swift service passes compatibility checks. Start B0 during earlier runs. |
+| 6 · Service and phone | [B6–B7](#b6--prove-compatibility-and-switch-the-server), then [D](#milestone-d--connect-the-experiences) | Existing iPhone workflows survive the service handoff and repo split. Add read-only storage health to the phone. |
+
+**One decision can cover several PRs.** Agree on the run numbers, repositories, test machines and whether the run can publish and merge reviewed PRs. For an authorized merge, require independent review and green required checks on the exact revision, verify the resulting base and continue to the next slice. Without merge authority, leave reviewed PRs open. Keep the [checklist and receipt](#checklist-for-every-pr) current for each PR. A proposed run grants no authority by itself.
+
+**While a decision is pending** Continue independent code, fixture and recovery work within scope. For example, a missing real cache need not block fixture work in Run 2, and short image history need not block Settings. Keep dependent live actions disabled. Do not substitute a different target, weaken a threshold, invent observations or mark a blocked trial complete.
+
+**Decisions that need the owner** Use the [approval gates](#when-the-run-can-continue) for installation and exact live batches. Also separate changes to live settings, schedules, signing, repository ownership, package publication, production routing and retirement of old components. At each pause, give the owner the decision, verified result, expected effect and way back. Keep sensitive evidence private.
+
+### Suggested next autonomous scope
+
+After the pilot PR, group 5D, 5E, both 5F slices and 5G into a single engineering run. Prepare the B0 comparison and the read-only image history tests in parallel. Use synthetic data and disposable projects. Record one receipt per PR, keep each change independently reviewable and report the combined results. The useful stopping point is a two-batch Release walkthrough with matching CLI and History results, plus a short list of pending live decisions.
 
 ## UX baseline
 
@@ -33,7 +56,7 @@ For each adapter, test immediately below, exactly at, and immediately above the 
 
 ## Autonomous run
 
-**Run state.** [PR #1](https://github.com/neonwatty/storage-bar/pull/1) delivered report-backed Review. [PR #2](https://github.com/neonwatty/storage-bar/pull/2) delivered the scanner and shared lock. Use the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md) to record the approved stop point and repository actions privately.
+Use the [autonomous-work handoff](../.agents/skills/autonomous-work/handoff-checklist.md) to record the approved stop point and repository actions privately.
 
 ### Start or resume
 
@@ -79,14 +102,14 @@ Routine code, tests, disposable fixture operations, and in-scope fixes can proce
 | Repository delivery | Recorded scope for the destination and allowed repository actions. Independent review and required CI on the exact head before an authorized merge. |
 | Changes to a live installation | Owner approval for the named installation and effect. Record current state and the way back before applying changes. Includes scanner rollout, live policy, and editing the existing daily job. |
 | Second Mac before app-driven live cleanup | Permission to use the specific test machine and run the exact reviewed build. Prove Phase 4 on disposable fixtures and verify the result independently. |
-| First live cache, worktree, container, and image trials | Fresh read-only preview, separate explicit owner approval of the exact targets and effects for each adapter, immediate per-target recheck, and a verification receipt. |
+| First live cache, dependency, worktree, container and image trials | Fresh read-only preview, separate explicit owner approval of the exact targets and effects for each adapter, immediate per-target recheck, and a verification receipt. |
 | Changed or uncertain state | Hold the affected target. Preserve verified outcomes and reconcile ambiguous effects before retrying. Get fresh approval if the target or effect changed, or if the prior approval was consumed. |
 
 Scheduled scans, proposals, and CLI preparation carry no cleanup authority. Approval is bound to one batch. Use exact-target operations and leave broad prune, forced removal, and automatic cleanup outside this run. If a live change fails, stop that effect and use the recorded recovery path within its authorization. Preserve existing receipts. A code rollback does not restore removed data.
 
 ## Milestone A — Finish the storage foundation
 
-Move from read-only reports to one verified cache removal. Test each step on disposable data before the first live trial.
+Prove one real cache removal, then turn the rehearsal into an everyday workflow. Test each step on disposable data before live trials.
 
 ## Phase 1 — Land the report-backed review
 
@@ -366,84 +389,67 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 
 ### 5C.3 — Pilot one real cache
 
+**Scope and dependencies** After the reviewed pilot PR merges, prove one real `.next` or `.next-local` removal. Keep the current manual scanner and scheduled job report-only. These are separate operational decisions. Record any necessary code fixes in their own PRs.
+
 **Work checklist**
 
-- [ ] Review the worker PR and the proposed installation identity, scanner package and effective policy. Test that exact pairing on disposable projects. Keep scheduled requests read-only.
-- [ ] Obtain approval for any named installation changes and record the rollback path. Validate access to the reviewed scanner build.
-- [ ] Produce a read-only preview with the exact path, idle evidence, estimated size and effect. Obtain separate approval for that one target.
+- [ ] **5C.3a · Package** Verify the merged tree and CI. Rebuild privately from the reviewed revision. Record component hashes, effective rules, the current app and [rollback path](scanner.md#proposed-installation-and-rollback). The disposable build has a different identity. Rehearse the candidate pairing and rollback with synthetic data on an authorized isolated installation.
+- [ ] **5C.3b · Preview** With approval for the named local installation, registration and read-only checks, verify the installed code matches the reviewed candidate. Confirm folder access, Scan Now publication in the unified log, the unchanged morning job and matching policy. Present a private preview of the exact folder, estimate, idle evidence and permanent effect. If none qualifies, leave the live trial open and continue independent work.
+- [ ] **5C.3c · One action** Obtain explicit approval for that folder. Immediately recheck it in the original review session. Preserve the outcome and claim even if held or interrupted. Reconcile uncertainty before any further attempt.
 
 **Definition of done**
 
-- [ ] The worker accepts only the exact, single-use approval from Review. A missing or mismatched worker leaves cleanup unavailable and reports readable.
-- [ ] The approved cache is absent, other items are untouched and History and the next scan agree.
+- [ ] The installed worker accepts only its paired app and the exact single-use approval. Daily Reports remains usable if the worker is unavailable.
+- [ ] The chosen folder and its staging area are absent. Tracked files and skipped items remain intact. The receipt, direct inspection and same-session rescan agree. Record free space separately from the estimate.
 
 **Verification**
 
-- [ ] With disposable data, try a different caller, an incompatible worker, a changed policy and a repeated approval after relaunch. Each must leave the cache intact. Check Scan Now and the morning job still only write reports.
-- [ ] Inspect the target before and after the approved action. Hold it if anything changed. Compare the receipt, available space and new report. Preserve uncertain outcomes without retrying.
+- [ ] Follow the [single-cache rehearsal](testing.md#single-cache-rehearsal). Test mismatched peers, missing registration, a changed policy and replay after relaunch. All must prevent removal. Verify one scan trigger and an intact report archive.
+- [ ] Compare the reviewed and final identities, path state, receipt and next inventory. If the checkout, evidence or selection changed, record the hold. No automatic retry or claim reset.
 
-**Receipt** Pending owner approval. No live removal authorized.
+**If the pilot stops** Before dispatch, a missing candidate can wait for a later read-only scan. After a recorded attempt, even a hold spends the pilot. A new click cannot reopen it. Preserve the claim and journal. Reconcile the outcome, then either defer live enablement or seek approval for a separately registered pilot with its own history, followed by a new preview and exact target decision.
 
-## Milestone B — Bring Bonsai to the Mac
+**Receipt** Pending. The test package passed on disposable projects. Owner decisions on installation and the exact real cache are separate.
 
-**Outcome.** One menu bar for storage and automations. A separately running Swift server supports the optional phone app. Local review and scanning work with that service stopped. See [repository ownership](roadmap.md#where-the-code-will-live).
+### 5D — Approve each batch once
 
-**Sequence and authority.** Plan alongside A and schedule the move after Phase 5. Start from a reviewed revision of [Codex Automation Browser](https://github.com/neonwatty/codex-automation-browser). Reconcile changes since the [source snapshot](https://github.com/neonwatty/codex-automation-browser/tree/609be42b73a7a1917276fa87b60bd6cdc51f5ae9) before each import. Record which repository owns each component during the transition. Keep the existing service and client deployable through B6.
+**Scope and dependencies** One worker and journal PR after 5C.2. Develop on disposable projects while 5C.3 is pending. Keep the pilot’s one-attempt limit intact for pilot installations.
 
-Use the [PR checklist](#checklist-for-every-pr) for each slice below and split changes across repos into linked PRs. Each receipt needs the source and destination revisions, checks, reviewer, rollback evidence and next owner. Repository transfers, package publication, app installation, live routing and retiring the old service each require explicit scope. Test with synthetic data until an authorized live check.
+- [ ] **Work** Add a routine mode that binds each approval to a fresh observation, effective policy, engine, ordered targets and actions. Persist the claim before dispatch. Recheck and record each target. Retain older receipts.
+- [ ] **Done** A fresh approval can start a second batch. Replaying the first approval, racing two callers or relaunching after a lost reply cannot repeat an action. Cancellation preserves finished results.
+- [ ] **Verify** Run `make check`. Use two separate batches, duplicate requests, a replacement cache and a forced disconnect after the first effect. Inspect original paths and journal entries. Reopen the app and confirm no automatic retry.
+- **Receipt** Pending. Record both batch outcomes and recovery evidence. Keep live use gated on 5C.3 and the reviewed rollout.
 
-### B1 — Establish repository ownership and branding
+### 5E — Use Quick Review and History every day
 
-- [ ] **Work** Confirm the organization handle and destination names. Inventory CI, branch rules, integrations, release identities and references in both repos. Stage the Mac repository move and the display-name change separately. Defer the iOS move to B7.
-- [ ] **Done** The Mac project builds from its destination. Existing bundle identifiers, folder access, history, scanner paths and single morning job survive the transition.
-- [ ] **Verify** Test a clean clone and PR checks. Rehearse an upgrade and rollback on an isolated installation. Check bookmark access, both report destinations and exactly one scheduled trigger. Retain the prior package and remote mapping.
-- **Receipt** Pending. Record each approved move, its confirmed destination and the recovery route.
+**Scope and dependencies** One native app PR after 5D. Reuse the [approved walkthrough](fixture-ux-plan.md). Keep the sample session isolated.
 
-### B2 — Publish the shared Swift package
+- [ ] **Work** Connect the dot, Ready and Held groups, selection, **Clean N items**, cancellation and History to the worker. Refresh after each batch. Distinguish an inspectable candidate from an enabled action. Keep path, idle evidence and hold reasons in details.
+- [ ] **Done** The owner can approve the visible selection in one click, skip an item, review results after relaunch and run a new scan. No stale, incomplete or unsupported selection can run. The dot and Review agree on fresh opportunities.
+- [ ] **Verify** Run `make check` and the Release walkthrough with two caches. Skip one, change it before a later approval, interrupt a batch and reopen History. Compare timestamps, estimates, observed space, disk state and results. Repeat with missing worker access.
+- **Receipt** Pending. Record live-mode UI behavior on disposable data and the previous working build.
 
-- [ ] **Work** After B1, expose BonsaiKit through a root Swift package manifest in the Mac repo. Move shared model tests with it. Replace the phone's relative `../Shared` dependency in a linked client PR using a pinned release. Adapt the combined index audit to the new package location and keep the legacy Mac build working through cutover.
-- [ ] **Done** Both products consume compatible shared models. The phone resolves its pin without a neighboring checkout or Mac-only dependencies.
-- [ ] **Verify** Run `swift test`, build each app from a clean checkout and decode the same synthetic inventory and run outcomes. Test the previous client against the new payload. Rehearse restoring the previous client revision.
-- **Receipt** Pending. Record package release, client pin and fixture results.
+### 5F — Qualify dependencies separately
 
-### B3 — Bring read-only inventory to the Mac
+**Scope and dependencies** After 5D, prove the scanner policy for `node_modules` in one PR. Connect it to 5E in a second PR only after the scanner proof.
 
-- [ ] **Work** After B2, import the Codex inventory reader, ColdSQLite and parity fixtures. Preserve schedule identity, one-time and recurring runs, time zones and unknown states. In a separate PR, expose structured storage status and receipt lookup through the CLI using the Phase 4 receipt model.
-- [ ] **Done** The Mac can read automations locally. App and CLI agree on scan freshness, Ready, Held and recorded outcomes. A missing source reports unavailable and other views still work.
-- [ ] **Verify** Compare fixture output to the existing reader with active and closed databases. Check for unexpected writes or new database sidecars. Break the schema and simulate missing receipt data. Confirm status reads cause zero mutations.
-- **Receipt** Pending. Record both PRs, comparison results and the last working reader revision.
+- [ ] **Work** Verify the exact ignored dependency directory, checkout identity, rebuild inputs and use. Hold tracked, active, ambiguous or protected data. Explain the reinstall cost in details. Keep other cache names outside this allowlist.
+- [ ] **Done** A selected dependency directory can be removed and rebuilt in a disposable checkout. Source, manifest, lockfile and skipped cache survive. Neither an approved Next.js cache nor a prior batch grants approval for dependencies.
+- [ ] **Verify** Run `make scanner-check` and `make check`. Test both activity classes and the time boundaries. Change the lockfile or introduce a tracked file after review. Confirm the hold. Rebuild the unchanged fixture and verify its tests pass.
+- **Receipt** Pending. Record qualification, the app selection and rebuild separately. Obtain exact approval for the first real dependency directory.
 
-### B4 — Package the authenticated Swift service
+### 5G — Let agents read storage status
 
-- [ ] **Work** After B3, bring over BonsaiService, the standalone Shadow executable, diagnostics and access checks. Carry the web sources, locked build tools, reference tests and rollback packaging with the service.
-- [ ] **Done** A clean Mac checkout produces a runnable package with `index.html`, `app.js` and `styles.css`. The authenticated service enforces owner access. The local preview keeps owner-only reports and prompts private.
-- [ ] **Verify** Start on an isolated port. Compare authorized `/data`, `/audit` and `/prompt/<key>` fixture responses. Deny signed-out and expired requests. Test missing assets, an occupied port and a restart. Restore the previous Swift package and repeat the read.
-- **Receipt** Pending. Record the package revision, parity results and rollback proof.
+**Scope and dependencies** Move the storage-only portion of B3 forward. One CLI PR uses the receipt contract from 5D and report semantics from 5E. No server dependency.
 
-### B5 — Consolidate the menu bar
-
-- [ ] **Work** After B4, integrate local automation status and drill-down into StorageBar. Keep the sandboxed UI, scan worker and authenticated background service separate. Preserve the cleanup dot and existing Review workflow.
-- [ ] **Done** One menu shows both areas. A first launch without an iPhone or service supports local workflows. Quitting the menu leaves an independently running phone service reachable.
-- [ ] **Verify** Run the Release fixture walkthrough. Stop the service, refresh local inventory and run a fixture scan. Deny the sandboxed app access to automation data. Expect an unavailable status while storage review works. Restore access and confirm recovery. Restart the service, quit the UI and refresh from the test client. Relaunch and verify one menu icon and one scan trigger.
-- **Receipt** Pending. Record the standalone and connected walkthroughs and prior app build.
-
-### B6 — Prove compatibility and switch the server
-
-- [ ] **Work** After B5, stage both server versions with the current and previous supported clients. Rehearse recovery before requesting a production switch. Follow the [cutover procedure](https://github.com/neonwatty/codex-automation-browser/blob/609be42b73a7a1917276fa87b60bd6cdc51f5ae9/mac/CUTOVER.md).
-- [ ] **Done** An authorized device can refresh projects, schedules and run reports across the switch. A rejected session clears private data. A service outage leaves local Mac maintenance available.
-- [ ] **Verify** Exercise sign-in, expiry, offline recovery, sleep and restart. Roll back to the previous Swift service and verify fresh reads. Check the Node fallback separately for metadata only. On any live regression use the approved rollback and recheck both clients.
-- **Receipt** Pending. Record staging and live results separately, with the active version, recovery result and remaining observation window.
-
-### B7 — Finish the iOS split
-
-- [ ] **Work** After B6, move the existing client repo to its approved destination. Preserve signing identity, OAuth callback and build sequence. Give each repo independent lint, tests, release builds and dead-code checks before retiring duplicate Mac sources.
-- [ ] **Done** An isolated iOS checkout builds against the pinned package. The Mac builds without the phone checkout. Each repo checks its own production code and cross-version fixtures.
-- [ ] **Verify** Run both clean CI pipelines, the unsigned iOS archive, simulator refresh and a fixture server compatibility test. Check that an unused production declaration fails each audit. Verify recovery from the last combined revision before removing obsolete targets.
-- **Receipt** Pending. Record both repo URLs, passing revisions, release baseline and component ownership.
+- [ ] **Work** Expose versioned, machine-readable status and receipt lookup. Include observation time, freshness, available space, Ready, Held, reasons and per-target results. Distinguish an unavailable source from an empty inventory.
+- [ ] **Done** A local agent can answer what qualifies, why an item is held and what happened last time without opening the UI or changing state.
+- [ ] **Verify** Compare app and CLI for the same fresh, stale and incomplete reports, missing journal and interrupted batch. Run `make check`. Verify no write to reports, approvals, policy, scheduled jobs or targets.
+- **Receipt** Pending. Record schema and parity cases. Proposals and approved execution follow in Phase 12.
 
 ## Milestone C — Expand deterministic cleanup
 
-Reuse the Phase 5 approval and receipt flow for each additional adapter. Settings and CLI callers follow the same planner rules.
+Build on Phase 5 without waiting for the server migration. Reuse the approval and receipt flow for each adapter. Settings and CLI callers follow the same planner rules. Each scanner PR proves eligibility and independent verification. Its app PR proves selection, refusal and History. Record a separate [PR receipt](#pr-receipt-template) for each.
 
 ## Phase 6 — Add linked-worktree cleanup
 
@@ -474,7 +480,7 @@ Reuse the Phase 5 approval and receipt flow for each additional adapter. Setting
 
 ## Phase 7 — Add stopped-container cleanup
 
-**Scope and dependencies.** Apply the verified batch flow to individually approved disposable containers on the identified OrbStack engine.
+**Scope and dependencies.** Apply the verified batch flow to individually approved disposable containers on the identified OrbStack engine. Document how to opt in at creation with `maintenance.disposable=true`. Leave existing containers unchanged.
 
 **PR checklist**
 
@@ -485,7 +491,7 @@ Reuse the Phase 5 approval and receipt flow for each additional adapter. Setting
 
 **Work checklist**
 
-- [ ] Check the exact container ID, exited state, planner eligibility, and elapsed time since its latest `State.FinishedAt` on the same engine. Preserve stop-time precision or round the stop time forward so a resource cannot qualify before the boundary.
+- [ ] Require the existing disposable label, no mounts and no restart policy. Show the hold reason for unmarked containers. Check the exact container ID, exited state, planner eligibility and elapsed time since its latest `State.FinishedAt` on the same engine. Preserve stop-time precision or round the stop time forward so a resource cannot qualify before the boundary.
 - [ ] Verify the ID is absent from that engine after the operation.
 
 **Definition of done**
@@ -501,7 +507,7 @@ Reuse the Phase 5 approval and receipt flow for each additional adapter. Setting
 
 ## Phase 8 — Prove Docker image eligibility
 
-**Scope and dependencies.** Use durable daily observations from the same engine and the planner's effective image policy. Publish eligible and held entries through the read-only report.
+**Scope and dependencies.** This read-only work can start alongside 5D. Use durable daily observations from the same engine and the planner's effective image policy. Publish eligible and held entries through the read-only report.
 
 **PR checklist**
 
@@ -512,7 +518,7 @@ Reuse the Phase 5 approval and receipt flow for each additional adapter. Setting
 
 **Work checklist**
 
-- [ ] Record stable image identity, first qualifying observation, references, and continuity gaps.
+- [ ] Record stable image identity, first qualifying observation, references and continuity gaps. Reuse earlier dated evidence only when all required fields and continuity can be verified.
 - [ ] Show the planner's eligibility reason and any unknown reclaim estimate in image details. Keep images out of approved cleanup batches until Phase 9.
 
 **Definition of done**
@@ -610,15 +616,16 @@ Reuse the Phase 5 approval and receipt flow for each additional adapter. Setting
 
 **PR checklist**
 
-- [ ] Build on B3 read-only status and receipt lookup. Scanner PR 12a adds proposals and exact-batch execution through the shared approval service.
+- [ ] Build on 5G read-only status and receipt lookup. Scanner PR 12a adds proposals and exact-batch execution through the shared approval service.
 - [ ] Use StorageBar PR 12b if app changes are required for shared approval or receipt parity.
 
 **Autonomous boundary.** Test simultaneous app and CLI use with fixtures. Scheduled or agent-driven execution still requires a fresh, exact owner-approved batch.
 
 **Work checklist**
 
-- [ ] Verify the B3 status and receipt contract across every enabled adapter, including stale scans and partial outcomes.
-- [ ] Route approved execution through the same authority and verification used by the app.
+- [ ] Verify the 5G status and receipt contract across every enabled adapter, including stale scans and partial outcomes.
+- [ ] Support read-only check-ins and proposals from a scheduled agent. Show the exact selection in the app for owner approval. No dedicated agent button is required.
+- [ ] Route approved execution through the same authority and verification used by the app. Migrate the existing interactive `apply` path to that same effective policy, approval and journal, or obtain approval to retire it. Never leave an alternative path that skips the recheck.
 
 **Definition of done**
 
@@ -626,9 +633,87 @@ Reuse the Phase 5 approval and receipt flow for each additional adapter. Setting
 
 **Verification**
 
-- [ ] Run the app and scanner checks. On fixtures, compare app and CLI output against the same report. Try a stale batch, a mismatched approval, and simultaneous execution from both entry points. Verify one recorded effect per approved target.
+- [ ] Run the app and scanner checks. On fixtures, compare app and CLI output against the same report. Try the legacy command with a machine override, a stale batch, a mismatched approval and simultaneous execution from both entry points. Confirm the legacy command either follows the shared rules or refuses with no effect. Verify one recorded effect per approved target.
 
 **Receipt.** Planned. The installed CLI provides plan, review, recheck, and verify, plus its existing interactive cache apply path. Unified app and CLI approval and receipt parity are pending.
+
+## Storage release acceptance
+
+**Scope and dependencies** Full storage completion requires 5C.3, 5D–5G and Phases 6–12. Keep the release candidate usable without a phone or service. Treat the release checklist and any fixes as separate PRs.
+
+**Limited release** The owner can explicitly defer a cleanup type and advance to B after the remaining scope passes release acceptance. Keep deferred actions disabled in the app and CLI, document the limitation and leave the corresponding work and live trial open. Record a limited release separately from full storage completion.
+
+- [ ] **Work** Rehearse install, upgrade and rollback on isolated Mac installations. Preserve bookmarks, prior receipts, policy, scanner paths and the existing morning job. Test the same release candidate on the development Mac and an authorized second Mac. Record each live trial separately.
+- [ ] **Done** From one menu the owner can scan, see Ready and Held, adjust rules, approve an exact batch and reopen History. The CLI returns the same outcomes. Each enabled cleanup type has a verified live trial. Exactly one morning trigger runs when enabled. Scans alone never remove anything.
+- [ ] **Verify** Run `make check` and the [second-Mac walkthrough](testing.md#second-mac-acceptance). Exercise a mixed selection with covered caches, skipped items, a changed checkout, an offline engine and an interrupted attempt. Verify no double counting or repeated effects. Compare terminal, app and independent disk, Git and Docker inspection. Restore the previous build and check reports and history.
+- [ ] **Release decision** Review outstanding holds, supported adapters and rollback evidence. Obtain approval for the named rollout. Verify the installed version, first manual report and next scheduled report. Keep any unobserved scheduled run pending.
+- **Receipt** Pending. Record versions, per-adapter trial outcomes, both Mac results, the recovery build and any disabled capability. The owner decides rollout scope.
+
+## Milestone B — Bring Bonsai to the Mac
+
+**Outcome.** One menu bar for storage and automations. A separately running Swift server supports the optional phone app. Local review and scanning work with that service stopped. See [repository ownership](roadmap.md#where-the-code-will-live).
+
+**Sequence and authority.** Prepare B0 in parallel. Schedule the migration after storage acceptance. Keep local package and fixture work independent of transfers and publishing where possible. Start from a reviewed revision of [Codex Automation Browser](https://github.com/neonwatty/codex-automation-browser). Reconcile changes since the [source snapshot](https://github.com/neonwatty/codex-automation-browser/tree/609be42b73a7a1917276fa87b60bd6cdc51f5ae9) before each import. Record which repository owns each component during the transition. Keep the existing service and client deployable through B6.
+
+Use the [PR checklist](#checklist-for-every-pr) for each slice below and split changes across repos into linked PRs. Each receipt needs the source and destination revisions, checks, reviewer, rollback evidence and next owner. Repository transfers, package publication, app installation, live routing and retiring the old service each require explicit scope. Test with synthetic data until an authorized live check.
+
+### B0 — Check the migration inputs
+
+**Scope and dependencies** A read-only comparison and fixture inventory can run during storage work. Keep the current Swift service, iOS app and source repository working throughout.
+
+- [ ] **Work** Map the shared models, local reader, service, web assets, menu, packaging, release pipelines and ownership. Identify the current and previous supported phone clients. Record fixture inputs and expected API responses.
+- [ ] **Done** Every component has a source revision, destination, compatibility check and rollback owner. Each product can be tested independently before any transfer.
+- [ ] **Verify** Compare the source against the recorded revision before each import. Reproduce the baseline with synthetic data. Preserve both the combined and production dead-code checks until replacement audits pass.
+- **Receipt** Initial [source comparison](https://github.com/neonwatty/codex-automation-browser/compare/609be42b73a7a1917276fa87b60bd6cdc51f5ae9...a305671a2bbec65a6aa6fec0dc2f35d30fe27573) found only README and CI changes. Recheck before import. Component map and compatibility fixtures pending.
+
+### B1 — Establish repository ownership and branding
+
+- [ ] **Work** Confirm the organization handle and destination names. Inventory CI, branch rules, integrations, release identities and references in both repos. Stage the Mac repository move and the display-name change separately. Defer the iOS move to B7.
+- [ ] **Done** The Mac project builds from its destination. Existing bundle identifiers, folder access, history, scanner paths and single morning job survive the transition.
+- [ ] **Verify** Test a clean clone and PR checks. Rehearse an upgrade and rollback on an isolated installation. Check bookmark access, both report destinations and exactly one scheduled trigger. Retain the prior package and remote mapping.
+- **Receipt** Pending. Record each approved move, its confirmed destination and the recovery route.
+
+### B2 — Publish the shared Swift package
+
+- [ ] **Work** After B1, expose BonsaiKit through a root Swift package manifest in the Mac repo. Move shared model tests with it. Replace the phone's relative `../Shared` dependency in a linked client PR using a pinned release. Adapt the combined index audit to the new package location and keep the legacy Mac build working through cutover.
+- [ ] **Done** Both products consume compatible shared models. The phone resolves its pin without a neighboring checkout or Mac-only dependencies.
+- [ ] **Verify** Run `swift test`, build each app from a clean checkout and decode the same synthetic inventory and run outcomes. Test the previous client against the new payload. Rehearse restoring the previous client revision.
+- **Receipt** Pending. Record package release, client pin and fixture results.
+
+### B3 — Bring read-only inventory to the Mac
+
+- [ ] **Work** After B2, import the Codex inventory reader, ColdSQLite and parity fixtures. Preserve schedule identity, one-time and recurring runs, time zones and unknown states. Reuse [5G](#5g--let-agents-read-storage-status) for read-only storage status and receipts.
+- [ ] **Done** The Mac can read automations locally. App and CLI agree on scan freshness, Ready, Held and recorded outcomes. A missing source reports unavailable and other views still work.
+- [ ] **Verify** Compare fixture output to the existing reader with active and closed databases. Check for unexpected writes or new database sidecars. Break the schema and simulate missing receipt data. Confirm status reads cause zero mutations.
+- **Receipt** Pending. Record the reader PR, comparison with 5G and the last working reader revision.
+
+### B4 — Package the authenticated Swift service
+
+- [ ] **Work** After B3, bring over BonsaiService, the standalone Shadow executable, diagnostics and access checks. Carry the web sources, locked build tools, reference tests and rollback packaging with the service.
+- [ ] **Done** A clean Mac checkout produces a runnable package with `index.html`, `app.js` and `styles.css`. The authenticated service enforces owner access. The local preview keeps owner-only reports and prompts private.
+- [ ] **Verify** Start on an isolated port. Compare authorized `/data`, `/audit` and `/prompt/<key>` fixture responses. Deny signed-out and expired requests. Test missing assets, an occupied port and a restart. Restore the previous Swift package and repeat the read.
+- **Receipt** Pending. Record the package revision, parity results and rollback proof.
+
+### B5 — Consolidate the menu bar
+
+- [ ] **Work** After B4, integrate local automation status and drill-down into StorageBar. Keep the sandboxed UI, scan worker and authenticated background service separate. Preserve the cleanup dot and existing Review workflow.
+- [ ] **Done** One menu shows both areas. A first launch without an iPhone or service supports local workflows. Quitting the menu leaves an independently running phone service reachable.
+- [ ] **Verify** Run the Release fixture walkthrough. Stop the service, refresh local inventory and run a fixture scan. Deny the sandboxed app access to automation data. Expect an unavailable status while storage review works. Restore access and confirm recovery. Restart the service, quit the UI and refresh from the test client. Relaunch and verify one menu icon and one scan trigger.
+- **Receipt** Pending. Record the standalone and connected walkthroughs and prior app build.
+
+### B6 — Prove compatibility and switch the server
+
+- [ ] **Work** After B5, compare the existing production Swift service with the repackaged Swift service using the current and previous supported clients. Rehearse recovery before requesting a production switch. Follow the [cutover procedure](https://github.com/neonwatty/codex-automation-browser/blob/609be42b73a7a1917276fa87b60bd6cdc51f5ae9/mac/CUTOVER.md).
+- [ ] **Done** An authorized device can refresh projects, schedules and run reports across the switch. A rejected session clears private data. A service outage leaves local Mac maintenance available.
+- [ ] **Verify** Exercise sign-in, expiry, offline recovery, sleep and restart. Roll back to the previous Swift service and verify fresh reads. Check the Node fallback separately for metadata only. On any live regression use the approved rollback and recheck both clients.
+- **Receipt** Pending. Record staging and live results separately, with the active version, recovery result and remaining observation window.
+
+### B7 — Finish the iOS split
+
+- [ ] **Work** After B6, move the existing client repo to its approved destination. Preserve signing identity, OAuth callback and build sequence. Give each repo independent lint, tests, release builds and dead-code checks before retiring duplicate Mac sources.
+- [ ] **Done** An isolated iOS checkout builds against the pinned package. The Mac builds without the phone checkout. Each repo checks its own production code and cross-version fixtures.
+- [ ] **Verify** Run both clean CI pipelines, the unsigned iOS archive, simulator refresh and a fixture server compatibility test. Check that an unused production declaration fails each audit. Verify recovery from the last combined revision before removing obsolete targets.
+- **Receipt** Pending. Record both repo URLs, passing revisions, release baseline and component ownership.
 
 ## Milestone D — Connect the experiences
 

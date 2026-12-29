@@ -15,15 +15,17 @@ Today the live app reads dated reports and runs a report-only **Scan Now**. The 
 
 In the planned workflow, agents can inspect a report and propose a selection through the CLI. The owner approves an exact batch. The Mac rechecks each item and records its outcome. The phone starts with read-only access.
 
-## Delivery order
+## Proposed delivery order
+
+Finish the standalone storage workflow first. Start the migration inventory in parallel so service and repository decisions can wait. The [six runs](remaining-plan.md#longer-autonomous-runs) keep the existing phase IDs.
 
 | Milestone | Exit condition |
 | --- | --- |
-| A · [Storage foundation](remaining-plan.md#phase-5--enable-real-cache-cleanup) | The single-cache pilot passed disposable project tests. Next, review the staged package and approve installation before choosing a real cache. |
-| B · [Mac and server migration](remaining-plan.md#milestone-b--bring-bonsai-to-the-mac) | The Mac works independently. The existing iPhone client can still read its data. Each repo builds on its own. |
-| C · [More cleanup types and controls](remaining-plan.md#phase-6--add-linked-worktree-cleanup) | Phases 6–12 cover worktrees, containers, images, settings, the daily job and approved CLI execution. Read-only CLI status comes earlier in B. |
-| D · [Connected experiences](remaining-plan.md#milestone-d--connect-the-experiences) | Start with storage health on iPhone. Evaluate notifications and remote approval separately. |
+| A · [Storage foundation](remaining-plan.md#phase-5--enable-real-cache-cleanup) | Pilot a single Next.js cache, then prove repeatable approved batches, dependency cleanup, History and read-only agent access. |
+| C · [Complete storage](remaining-plan.md#milestone-c--expand-deterministic-cleanup) | Worktrees, containers, images, rules, the daily job and approved CLI execution pass [release acceptance](remaining-plan.md#storage-release-acceptance) on two Macs. An explicitly approved limited release can advance to B with deferred actions disabled and their trials open. |
+| B · [Mac and server migration](remaining-plan.md#milestone-b--bring-bonsai-to-the-mac) | One menu shows storage and automation runs. The existing Swift service moves with a tested fallback. Both repos build independently and existing iPhone clients stay compatible. |
+| D · [Connected experiences](remaining-plan.md#milestone-d--connect-the-experiences) | Show read-only storage health on iPhone. Evaluate notifications and remote approval separately. |
 
-Plan the migration alongside A. Changing ownership, rebranding the installed app and switching production traffic each need their own decision.
+A run can cover multiple reviewed PRs. Changing repository ownership, installing or rebranding the app, and switching production traffic each need their own decision.
 
 [Living checklists and receipts](remaining-plan.md#autonomous-run) · [Test guide](testing.md)
