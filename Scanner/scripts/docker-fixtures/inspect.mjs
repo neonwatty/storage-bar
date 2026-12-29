@@ -257,6 +257,7 @@ function verifyStops(containers, entries) {
     );
     assert(
       row?.decision === "hold" &&
+        row.finishedAt === item.finishedAt &&
         row.lastActivityAt === new Date(item.finishedAt).toISOString(),
       "Expected a fresh stop hold",
     );
