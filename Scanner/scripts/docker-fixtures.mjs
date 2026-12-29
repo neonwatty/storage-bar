@@ -15,6 +15,7 @@ try {
         "preflight",
         "setup",
         "controls",
+        "images",
         "inspect",
         "verify-empty",
         "restart",

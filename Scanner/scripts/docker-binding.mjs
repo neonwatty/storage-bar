@@ -10,6 +10,8 @@ assert(
     dir &&
     !extra.length,
 );
-assert(mode === "fresh" || mode === "seven-days");
-const offset = mode === "fresh" ? 0 : 7 * 86_400_000;
-process.stdout.write(JSON.stringify(bind(dir, offset)) + "\n");
+assert(["fresh", "seven-days", "image-history"].includes(mode));
+const offset = mode === "seven-days" ? 7 * 86_400_000 : 0;
+process.stdout.write(
+  JSON.stringify(bind(dir, offset, undefined, mode === "image-history")) + "\n",
+);
