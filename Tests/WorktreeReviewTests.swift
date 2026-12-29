@@ -7,7 +7,7 @@ extension RoutineReviewTests {
     private var checkoutPath: String { "/private/tmp/storage-apply-abc123/fixture" }
 
     private func linkedInventory(
-        mismatch: Bool = false, marked: Bool = true, enabled: Bool = true, held: Bool = false
+        mismatch: Bool = false, marked: Bool = true, enabled: Bool = true, held: Bool = false, unknown: Bool = false
     ) throws -> SamplePlan {
         let fixture = try #require(Bundle.main.url(forResource: "SamplePlan", withExtension: "json"))
         let data = try Data(contentsOf: fixture)
@@ -24,6 +24,7 @@ extension RoutineReviewTests {
         json["dockerHistory"] = ["engineId": "fixture", "observedAt": date.formatted(format)]
         json["worktreeRehearsal"] = marked
         approval["root"] = checkoutPath
+        if unknown { cache["estimatedBytes"] = NSNull() }
         cache["approval"] = approval
         cache["target"] = checkoutPath + "/.next-local"
         cache["lastActivityAt"] = date.addingTimeInterval(-16 * 86_400).formatted(format)
@@ -96,6 +97,19 @@ extension RoutineReviewTests {
         try await awaitScan(preview)
         #expect(!preview.included.contains { $0.kind == .worktree })
         await preview.clean(reviewed: caches, delay: .zero)
+        #expect(await scanner.paths.isEmpty)
+    }
+
+    @Test func unavailableChildCannotBeRemovedViaItsParent() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let scanner = try Scanner([linkedInventory(unknown: true)])
+        let preview = worktreePreview(scanner)
+        await preview.loadSample()
+        #expect(preview.held.count == 2)
+        #expect(preview.ready.isEmpty)
+        let review = try #require(preview.review)
+        #expect(review.items.isEmpty)
+        await preview.clean(reviewed: review, delay: .zero)
         #expect(await scanner.paths.isEmpty)
     }
 

@@ -98,23 +98,21 @@ actor CacheRunner: CleanupRunner {
     }
 
     private func available(_ plan: SamplePlan, history: [SampleReceiptRecord]) -> SamplePlan {
-        let uncertain = Set(
-            history.flatMap(\.results).compactMap { result -> String? in
-                if case .unverified = result.status { return result.id }
-                return nil
-            })
-        // An uncertain parent blocks its children, and an uncertain child blocks the whole checkout.
-        let unsafe = plan.candidates.reduce(into: uncertain) { blocked, target in
-            if !target.item.includes.isDisjoint(with: uncertain) { blocked.insert(target.item.id) }
-            if uncertain.contains(target.item.id) { blocked.formUnion(target.item.includes) }
+        let uncertain = history.flatMap(\.results).filter {
+            if case .unverified = $0.status { return true }
+            return false
         }
+        let unavailable = Set(
+            plan.candidates.filter {
+                !PilotPermit.accepts(path: $0.target, batches: routine, worktrees: worktrees)
+                    || $0.item.gigabytes == nil
+            }.map(\.item.id))
         var held = plan.held
         let choices = plan.candidates.filter { target in
             let reason: String
-            let permitted = PilotPermit.accepts(path: target.target, batches: routine, worktrees: worktrees)
-            if unsafe.contains(target.item.id) {
+            if uncertain.contains(where: { Self.overlaps($0, target) }) {
                 reason = "Check previous attempt"
-            } else if !permitted || target.item.gigabytes == nil {
+            } else if unavailable.contains(target.item.id) || !target.item.includes.isDisjoint(with: unavailable) {
                 reason = "Unavailable for cleanup"
             } else {
                 return true
@@ -123,6 +121,13 @@ actor CacheRunner: CleanupRunner {
             return false
         }
         return SamplePlan(disposable: plan, candidates: choices, held: held)
+    }
+
+    // A prior uncertain effect can involve a path absent in this scan.
+    // Keep the enclosing checkout and any child of an uncertain checkout held.
+    private static func overlaps(_ result: CleanupOutcome, _ target: SamplePlan.Target) -> Bool {
+        guard let path = result.cachePath else { return true }
+        return path == target.target || path.hasPrefix(target.target + "/") || target.target.hasPrefix(path + "/")
     }
 
     private func isReviewable(_ plan: SamplePlan) -> Bool {
