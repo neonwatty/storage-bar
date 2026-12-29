@@ -112,7 +112,7 @@ open -n "$app"
 
 ## Dependency rehearsal
 
-Use `scripts/stage-cache-pilot --dependency-test` in place of `--batch-test` above. Only this rehearsal prepares local npm inputs at staging time. The worker consumes the embedded files without npm access. Confirm **Test Projects**. Check the temporary plan, both paths and the backup before clicking.
+Use `scripts/stage-cache-pilot --dependency-test` in place of `--batch-test` above. Only this rehearsal prepares local npm inputs at staging time. The worker consumes the embedded files without npm access. Confirm **Test Projects**. Check both paths against the temporary plan. Before clicking, copy the disposable dependency folder, Next.js output, source, manifest, archive and lockfile to a private directory outside the checkout. Compare the copies byte for byte.
 
 1. In **Edit Selection** skip the sibling Next.js folder. Review the reinstall notice, exact dependency path and single-item count. Clean only the test dependencies. Confirm one receipt and an absent `node_modules`. Check the surviving source, archive, manifest, lock and skipped Next.js files against their original bytes.
 2. While the app remains open, restore only the disposable project using a private npm cache and `npm ci --offline --ignore-scripts --no-audit --no-fund`. Compare the restored files. Verify that `require('./node_modules/example/cache/build.js')` returns 42 in this fixture. **Scan Now** should hold both folders after recent worktree activity.
