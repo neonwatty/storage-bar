@@ -2,7 +2,7 @@
 
 **Outcome.** Quick Review shows what can be cleaned, lets the owner approve a specific batch, and keeps a durable receipt. The daily scan and Scan Now feed the same planner. App and CLI callers use the same policy and verification.
 
-**Current checkpoint** Phases 1–4 and [PRs #6–8](#phase-5--enable-real-cache-cleanup) merged. [PR #9](https://github.com/neonwatty/storage-bar/pull/9) passed independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52401072100) at `a585832`. Its rehearsal used disposable projects. The ordinary app and morning job remain report-only. [5C.3](#5c3--pilot-one-real-cache) records the remaining live work.
+**Current checkpoint** Phases 1–4 and [PRs #6–8](#phase-5--enable-real-cache-cleanup) merged. [PR #9](https://github.com/neonwatty/storage-bar/pull/9) passed independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52401072100) at `a585832` and merged at `39d96c0`. [PR #10](https://github.com/neonwatty/storage-bar/pull/10) merged the longer plan at `3c32f6f`. The pilot rehearsal used disposable projects. The ordinary app and morning job remain report-only. [5C.3](#5c3--pilot-one-real-cache) records the remaining live work.
 
 [Mac-first roadmap](roadmap.md) · [Approval gates](#when-the-run-can-continue) · [PR receipts](#checklist-for-every-pr) · [Approved UX](fixture-ux-plan.md)
 
@@ -409,16 +409,16 @@ Prove one real cache removal, then turn the rehearsal into an everyday workflow.
 
 **If the pilot stops** Before dispatch, a missing candidate can wait for a later read-only scan. After a recorded attempt, even a hold spends the pilot. A new click cannot reopen it. Preserve the claim and journal. Reconcile the outcome, then either defer live enablement or seek approval for a separately registered pilot with its own history, followed by a new preview and exact target decision.
 
-**Receipt** Pending. The test package passed on disposable projects. Owner decisions on installation and the exact real cache are separate.
+**Receipt** In progress. The [merged tree](https://github.com/neonwatty/storage-bar/actions/runs/52413710086) passed CI. A clean package from `39d96c0` passed local `make check`, nested signature, sandbox, registration and component comparisons. The previous build passed signature verification. The exact candidate still needs an authorized isolated installation and rollback rehearsal. No live installation or removal.
 
 ### 5D — Approve each batch once
 
 **Scope and dependencies** One worker and journal PR after 5C.2. Develop on disposable projects while 5C.3 is pending. Keep the pilot’s one-attempt limit intact for pilot installations.
 
-- [ ] **Work** Add a routine mode that binds each approval to a fresh observation, effective policy, engine, ordered targets and actions. Persist the claim before dispatch. Recheck and record each target. Retain older receipts.
-- [ ] **Done** A fresh approval can start a second batch. Replaying the first approval, racing two callers or relaunching after a lost reply cannot repeat an action. Cancellation preserves finished results.
-- [ ] **Verify** Run `make check`. Use two separate batches, duplicate requests, a replacement cache and a forced disconnect after the first effect. Inspect original paths and journal entries. Reopen the app and confirm no automatic retry.
-- **Receipt** Pending. Record both batch outcomes and recovery evidence. Keep live use gated on 5C.3 and the reviewed rollout.
+- [x] **Work** Add a routine mode that binds each approval to a fresh observation, effective policy, engine, ordered targets and actions. Persist the claim before dispatch. Recheck and record each target. Retain older receipts.
+- [x] **Done** A fresh approval can start a second batch. Replaying the first approval, racing two callers or relaunching after a lost reply cannot repeat an action. Cancellation preserves finished results.
+- [x] **Verify** Run `make check`. Use two separate batches, duplicate requests, a replacement cache and a forced disconnect after the first effect. Inspect original paths and journal entries. Reopen the app and confirm no automatic retry.
+- **Receipt** Implementation `8fc8224` on `3c32f6f` passed isolated `make check` with 96 scanner and 92 Swift tests, strict lint, Release and Periphery. Two approvals removed distinct temporary caches. Changed order, the wrong approval ID, missing claims and replay were refused. Review found a second caller could retain a stale selection after a lost reply. The journal is now rechecked under the lock and the second caller cannot dispatch. Unknown outcomes remain held. See the [batch PR](https://github.com/neonwatty/storage-bar/pull/11) for final review and CI. Live use remains gated on 5C.3 and a reviewed rollout.
 
 ### 5E — Use Quick Review and History every day
 
