@@ -184,3 +184,41 @@ test("cache-only removal holds a read-only open during the last Docker inventory
     assert.throws(batch.first);
   });
 });
+
+test("a reader during final Git verification preserves recovery and stops the batch", (t) => {
+  exercise(t, ({ assert, base, fs, join, first, second, prepare, verify }) => {
+    const batch = prepare([first, second]);
+    const child = process.getBuiltinModule("node:child_process");
+    const { spawnSync } = child;
+    let reader;
+    let file;
+    child.spawnSync = (program, args, options) => {
+      if (
+        reader === undefined &&
+        program === "git" &&
+        args.includes("merge-base") &&
+        !fs.existsSync(join(base, "repo/.git/worktrees/fixture"))
+      ) {
+        const stage = fs
+          .readdirSync(base)
+          .find((name) => name.startsWith(".storagebar-worktree-"));
+        file = join(base, stage, "recovery/fixture/app.js");
+        reader = fs.openSync(file, "r");
+        fs.writeFileSync(
+          join(base, "lsof"),
+          '#!/bin/sh\necho "n' + file + '"\n',
+        );
+      }
+      return spawnSync(program, args, options);
+    };
+    process.getBuiltinModule("node:module").syncBuiltinESMExports();
+    const result = batch.first();
+    assert.equal(fs.readFileSync(reader, "utf8"), "tracked");
+    fs.closeSync(reader);
+    assert.equal(result, "unverified");
+    assert.equal(batch.next(), "held");
+    assert.equal(fs.readFileSync(file, "utf8"), "tracked");
+    assert.equal(verify(first), "unverified");
+    assert.equal(fs.readFileSync(join(second, "app.js"), "utf8"), "tracked");
+  });
+});

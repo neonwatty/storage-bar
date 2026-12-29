@@ -202,7 +202,17 @@ function unregister(attempt: Moved, stage: Stage): CacheStatus {
     approved();
   discardInventory(
     stage.data,
-    () => confirmed() && parked.linked() && sameData(attempt, stage.data),
+    // The Git proof and checksum walk can both take time. A process can
+    // start reading a tracked file without changing any of its metadata.
+    () =>
+      confirmed() &&
+      parked.linked() &&
+      sameData(attempt, stage.data) &&
+      attempt.idle(stage.root) &&
+      parked.linked() &&
+      absent(directory) &&
+      absent(row.target) &&
+      approved(),
   );
   if (!confirmed() || !absent(stage.data)) return "unverified";
   rmdirSync(stage.recovery);
