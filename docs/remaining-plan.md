@@ -738,6 +738,8 @@ From `Scanner/`, `npm run format:check`, `npm run lint` and `node --test 'test/d
 
 The [signed app walkthrough](../Scanner/scripts/docker-fixtures/README.md#signed-app-walkthrough) requires this interface. A scan with an invalid fingerprint, reversed offset or stale timestamp cannot advance the app clock. Live image cleanup stays disabled.
 
+**9b recovery and status checks** A simulated relaunch reproduced a journal completion date before the interrupted start. Recovery now uses the latest recorded batch event as a lower bound when the fixture clock has yet to refresh. The attempted item stays unverified. The CLI rejects conflicting tag or digest ownership in a single inventory and rejects a receipt that combines an image with another item. A held approval after a late reference now has a separate unavailable-rescan test from the ordinary referenced-image display case. All 24 focused Swift and 20 status tests passed.
+
 #### 9c — Clean up a pulled image and its containers in the app
 
 **Scope** After 7b, 8a and 9b, run one uninterrupted test on the MacBook Air. Use the [fixture tool](#7-preparation--create-docker-test-resources) for setup, the [paired test build](#7-integration--connect-the-test-app-to-orbstack) for cleanup and Docker for independent verification. Carry the same engine and object identities through the whole walkthrough.

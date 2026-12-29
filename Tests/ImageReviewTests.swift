@@ -68,16 +68,60 @@ struct ImageReviewTests {
         #expect(await worker.paths == [fixture.base])
     }
 
-    @Test func stoppedReferenceHoldsTheParentAndNeverClaimsRemoval() async throws {
+    @Test func relaunchBeforeClockRefreshPreservesTheInterruptedAttemptTimeline() async throws {
         defer { try? FileManager.default.removeItem(at: base) }
-        let worker = Worker(fixture, [.pair, .referenced], status: "held")
+        let worker = Worker(fixture, [.pair], status: "removed")
+        let initial = review(worker)
+        await initial.loadSample()
+        initial.toggle(try #require(initial.ready.first))
+        let approval = try #require(initial.review)
+        let started = Date.now.addingTimeInterval(30 * 86_400)
+        do {
+            let journal = try ReceiptJournal<CacheBatch>(base: base)
+            var batch = CacheBatch(approval, base: base)
+            try journal.begin(batch)
+            batch.attempts[0].startedAt = started
+            try journal.update(batch)
+        }
+        let reopened = review(worker)
+        await reopened.loadSample()
+        let journal = try ReceiptJournal<CacheBatch>(base: base)
+        let recovered = try #require(journal.history().first)
+        let outcome = try #require(recovered.attempts.first?.result)
+        #expect(outcome.status == .unverified("Interrupted during cleanup"))
+        #expect(outcome.date >= started)
+        let completed = try #require(recovered.completedAt)
+        #expect(completed >= started)
+        #expect(completed >= outcome.date)
+        #expect(await worker.paths.isEmpty)
+    }
+
+    @Test func newReferenceInvalidatesThePairedRescanAndPreservesTheHold() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let worker = Worker(fixture, [.referenced], status: "held")
         let preview = review(worker)
         await preview.loadSample()
-        preview.toggle(try #require(preview.ready.first))
         let approval = try #require(preview.review)
+        #expect(approval.targets.map(\.target) == [fixture.sibling])
         await preview.clean(reviewed: approval, delay: .zero)
-        #expect(preview.selectedReceipt?.summary == "1 held")
-        #expect(preview.selectedReceipt?.results.first?.status == .held("Scan again to review this image"))
+        let receipt = try #require(preview.selectedReceipt)
+        #expect(receipt.summary == "1 held")
+        #expect(receipt.results.first?.status == .held("Scan again to review this image"))
+        #expect(preview.latestScanWarning(for: receipt) == "Latest scan unavailable")
+        let file = try status()
+        #expect(file["observedAt"] is NSNull)
+        #expect((file["ready"] as? [Any])?.isEmpty == true)
+        #expect((file["held"] as? [Any])?.isEmpty == true)
+        let records = try #require(file["receipts"] as? [[String: Any]])
+        let results = try #require(records.first?["results"] as? [[String: Any]])
+        #expect(results.first?["target"] as? String == fixture.sibling)
+        #expect(results.first?["status"] as? String == "held")
+    }
+
+    @Test func referencedImageStaysOutOfReadyOnAnIndependentScan() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let preview = review(Worker(fixture, [.referenced], status: "held"))
+        await preview.loadSample()
         #expect(preview.ready.map(\.imageID) == [fixture.sibling])
         #expect(preview.held.last?.item.imageID == fixture.base)
         #expect(preview.held.last?.status == .held("Referenced by a container"))

@@ -140,3 +140,34 @@ test("image receipts preserve partial changes offline and never imply already go
     blocked,
   ]);
 });
+
+test("distinct ready images cannot claim the same tag or repository digest", () => {
+  const sibling = {
+    ...ready,
+    target: "sha256:" + "d".repeat(64),
+    tags: ["fixture:sibling"],
+    digests: [],
+  };
+  const pair = (other) =>
+    snapshotResult({ ...snapshot, ready: [ready, other] }, now);
+  assert.deepEqual(pair(sibling).ready, [ready, sibling]);
+  assert.throws(() => pair({ ...sibling, tags: [tags[1]] }));
+  assert.throws(() => pair({ ...sibling, digests }));
+});
+
+test("an image cannot share one receipt with a container or another image", () => {
+  for (const extra of [
+    { resource: "container", target: "d".repeat(64) },
+    {
+      ...image,
+      target: "sha256:" + "d".repeat(64),
+      tags: ["fixture:sibling"],
+      digests: [],
+    },
+  ]) {
+    const removed = { status: "removed", detail: null };
+    const input = withResult({ ...image, ...removed });
+    input.receipts[0].results.push({ ...extra, ...removed });
+    assert.throws(() => snapshotResult(input, now, id));
+  }
+});

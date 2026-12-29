@@ -9,9 +9,13 @@ const repository =
   /^(?:[a-z0-9]+(?:[.-][a-z0-9]+)*(?::[0-9]+)?\/)?[a-z0-9]+(?:(?:[._/]|__|-+)[a-z0-9]+)*$/;
 const tag = /^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$/;
 
-function referenceList(value: unknown, separator: string, suffix: RegExp) {
+function referenceList(
+  value: unknown,
+  separator: string,
+  suffix: RegExp,
+  seen: Set<string>,
+) {
   check(Array.isArray(value));
-  const seen = new Set<string>();
   return value.map((name) => {
     const ref = text(name);
     const split = ref.lastIndexOf(separator);
@@ -22,9 +26,9 @@ function referenceList(value: unknown, separator: string, suffix: RegExp) {
   });
 }
 
-function references(row: Record<string, unknown>) {
-  const tags = referenceList(row.tags, ":", tag);
-  const digests = referenceList(row.digests, "@", imageID);
+function references(row: Record<string, unknown>, seen: Set<string>) {
+  const tags = referenceList(row.tags, ":", tag, seen);
+  const digests = referenceList(row.digests, "@", imageID, seen);
   check(tags.length > 0);
   return { tags, digests };
 }
@@ -38,6 +42,8 @@ export function targets<T>(
   held = false,
 ) {
   check(Array.isArray(rows));
+  // One image owns each reference within a scan. Older receipts are separate.
+  const imageReferences = new Set<string>();
   return rows.map((value) => {
     const resource = object(value).resource;
     const worktree = version >= 2 && resource === "worktree";
@@ -66,7 +72,7 @@ export function targets<T>(
     unique(seen, target);
     return {
       ...(typed ? { resource } : {}),
-      ...(includeReferences ? references(row) : {}),
+      ...(includeReferences ? references(row, imageReferences) : {}),
       target,
       ...parse(row),
     };

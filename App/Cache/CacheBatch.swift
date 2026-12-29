@@ -21,8 +21,8 @@ struct CacheBatch: JournalBatch, Sendable, Equatable {
             return previous.startedAt == nil || startedAt == previous.startedAt
         }
 
-        mutating func finish(_ status: CleanupOutcome.Status) {
-            result = Result(status: status, date: ReviewClock.now)
+        mutating func finish(_ status: CleanupOutcome.Status, at time: Date = ReviewClock.now) {
+            result = Result(status: status, date: max(startedAt ?? time, time))
         }
     }
 
@@ -62,12 +62,17 @@ struct CacheBatch: JournalBatch, Sendable, Equatable {
     /// A started request may have had an effect, even if the scanner never replied.
     /// Completing a batch records uncertainty and never sends another request.
     mutating func complete(at base: URL, pending: CleanupOutcome.Status = .notRun("Interrupted")) {
+        // Recovery can precede the first scan that restores the fixture clock.
+        // Use the last recorded instant as a lower bound without advancing any scan.
+        let time = attempts.reduce(max(date, ReviewClock.now)) { latest, attempt in
+            max(latest, attempt.startedAt ?? latest, attempt.result?.date ?? latest)
+        }
         for index in attempts.indices where attempts[index].result == nil {
             attempts[index].finish(
-                attempts[index].startedAt == nil ? pending : .unverified("Interrupted during cleanup"))
+                attempts[index].startedAt == nil ? pending : .unverified("Interrupted during cleanup"), at: time)
         }
         after = FixtureSpace.measure(at: base)
-        completedAt = ReviewClock.now
+        completedAt = time
     }
 
     var receipt: SampleReceiptRecord {
