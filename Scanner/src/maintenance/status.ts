@@ -114,6 +114,7 @@ function parseReceipts(version: Version, rows: unknown, now: number) {
       (item) => {
         const status = text(item.status);
         check(outcomes.has(status));
+        if (item.resource === "container") check(status !== "alreadyRemoved");
         const detail = item.detail === null ? null : text(item.detail);
         check(
           (detail === null) ===

@@ -66,7 +66,7 @@ test("receipts preserve individual outcomes offline and reject conflicting ready
       {
         ...second,
         status: "held",
-        detail: "Container changed or no longer eligible",
+        detail: "Scan again to review this container",
       },
     ],
   };
@@ -100,4 +100,15 @@ test("receipts preserve individual outcomes offline and reject conflicting ready
     receipts: [receipt],
   };
   assert.deepEqual(snapshotResult(recovered, now).held, [heldAfterFailure]);
+});
+
+test("an alreadyRemoved reply cannot certify container absence", () => {
+  const receipt = {
+    id,
+    date,
+    results: [{ ...first, status: "alreadyRemoved", detail: null }],
+  };
+  const invalid = { ...snapshot, receipts: [receipt] };
+  assert.throws(() => snapshotResult(invalid, now));
+  assert.throws(() => snapshotResult({ ...invalid, ready: [] }, now, id));
 });
