@@ -138,11 +138,15 @@ function encodedReport(
 export function createCacheSession(
   configPath: string,
   checkInventory?: (entries: readonly Entry[]) => void,
-  pilot = false,
+  pilot: boolean | "batches" = false,
   authorized?: () => boolean,
 ) {
-  requireValid(isAbsolute(configPath) && typeof pilot === "boolean");
-  const mode: ConfigMode = pilot ? "pilot" : "standard";
+  requireValid(
+    isAbsolute(configPath) &&
+      (typeof pilot === "boolean" || pilot === "batches"),
+  );
+  const mode: ConfigMode =
+    pilot === "batches" ? "batches" : pilot ? "pilot" : "standard";
   const seen = new Set<string>();
   const issued = new Set<string>();
   let review: Review | undefined;
@@ -186,7 +190,8 @@ export function createCacheSession(
       issued.add(id.toLowerCase());
     }
     const { target, status } = advance(review.selection, selected);
-    if (pilot) removal = pilotRemoval(review.plan, selected.id, target, status);
+    if (pilot === true)
+      removal = pilotRemoval(review.plan, selected.id, target, status);
     return { requestID, target, status };
   };
 }
