@@ -76,7 +76,7 @@ For each adapter, test immediately below, exactly at, and immediately above the 
 
 **One approval covers the full PR lifecycle** in `neonwatty/storage-bar` targeting `main`. It covers the opening plan PR, engineering and isolated verification for 5C.3a, 6–12 and release acceptance, necessary in-scope fixes, and a closing evidence PR. Create branches, commit, push, open and update PRs, run PR Review Toolkit, address findings, monitor and repair CI, refresh branches, merge verified green PRs and verify the result. Continue across the whole list without asking again per PR. Split a large change into smaller reviewed PRs with the same limits.
 
-**Test scope** Use isolated builds on the development Mac and the designated second Mac recorded privately. Rehearse the reviewed candidate, test-only registration, upgrade, schedule edits and rollback only inside verified isolated test installations. The run may create, alter and remove only its own synthetic test resources. Use disposable projects and a dedicated test engine. Confirm the target account, worker, job and engine are isolated before changing them. If unavailable, leave that test pending and continue independent work. Do not change a shared context, provision an account, grant permissions or use a live engine to unblock testing.
+**Test scope** Use isolated builds on the development Mac and the MacBook Air. The MacBook Air is the designated second Mac for this run. Rehearse the reviewed candidate, test-only registration, upgrade, schedule edits and rollback only inside verified isolated test installations. The run may create, alter and remove only its own synthetic test resources. Use disposable projects and a dedicated test engine. Confirm the target account, worker, job and engine are isolated before changing them. If unavailable, leave that test pending and continue independent work. Do not change a shared context, provision an account, grant permissions or use a live engine to unblock testing.
 
 **Separate decisions** Keep live installation, registration, preview, scanner deployment, policy, schedule, production signing and rollout at the [approval gates](#when-the-run-can-continue). Every real batch still needs an exact owner decision. No unattended cleanup, repository transfer, service migration or iOS work is included.
 
@@ -96,7 +96,7 @@ The [previous run](#current-run-and-next-decisions) completed its preflight and 
 
 - [ ] Record decision reference, date, permitted actions, machines, limits, stopping point and previous working build privately. Check for partially completed operations and spent approvals before any retry.
 - [ ] Confirm repo root, clean isolated branch, remote, current base, available tools, review access, branch protection and CI triggers. Do not build over the running app. Preserve unrelated work.
-- [ ] Check the last receipt against Git, CI, build identity and relevant external state. Refresh invalidated proof. Record any missing dependency with its owner and continue only independent work.
+- [ ] Confirm the second Mac is the designated MacBook Air and verify the isolated test environment before remote work. Check the last receipt against Git, CI, build identity and relevant external state. Refresh invalidated proof. Record any missing dependency with its owner and continue only independent work.
 
 ### Checklist for every PR
 
@@ -432,7 +432,7 @@ Prove one real cache removal, then turn the rehearsal into an everyday workflow.
 **Work checklist**
 
 - [ ] **5C.3a · Rebuild** Re-stage the reviewed pilot from `39d96c0` in an isolated build. Compare signatures, embedded worker and scanner, registration, effective rules, previous build and [rollback path](scanner.md#proposed-installation-and-rollback). Verify the prior CI receipt and record fresh component hashes privately.
-- [ ] **5C.3a · Rehearse** Verify the actual candidate and worker on the authorized isolated test installation using only synthetic projects. Test a mismatched peer, missing registration, stale policy, single-use approval and replay across relaunch. Preserve claims and History. Restore the previous build and verify read-only reporting. The earlier Phase 4 second-Mac proof covered a different build.
+- [ ] **5C.3a · Rehearse** Verify the actual candidate and worker in an isolated test installation on the MacBook Air using only synthetic projects. Test a mismatched peer, missing registration, stale policy, single-use approval and replay across relaunch. Preserve claims and History. Restore the previous build and verify read-only reporting. The earlier Phase 4 second-Mac proof covered a different build.
 - [ ] **5C.3b · Live preview gate** Obtain separate approval for the named installation, registration and read-only checks. Match the candidate and verify folder access, Scan Now publication, the unchanged morning job, report archive and effective policy. Present the exact folder, idle evidence, estimate and permanent effect privately. No candidate means the trial stays open.
 - [ ] **5C.3c · Exact action gate** Obtain separate approval for that folder. Recheck in the original review session. Record the result, claim, direct filesystem state and same-session rescan. Stop on a hold or ambiguity.
 
@@ -698,7 +698,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 ### Phase 11 acceptance
 
-**Autonomous boundary.** Prove edits on an isolated test installation. Leave the installed morning job running until a live schedule change is authorized. Update only the existing job and verify the resulting trigger.
+**Autonomous boundary.** Prove edits in the isolated test installation on the MacBook Air. Leave the installed morning job running until a live schedule change is authorized. Update only the existing job and verify the resulting trigger.
 
 **Definition of done**
 
@@ -760,7 +760,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 **Acceptance checklist**
 
 - [ ] **Candidate** Freeze the integrated revision, component hashes, current baseline, migration inputs and rollback instructions. Run `make check` and capture the tested build identity. Rebuild and repeat affected proof after any candidate change.
-- [ ] **Two Macs** Use the [second-Mac walkthrough](testing.md#second-mac-acceptance) on the development Mac and the authorized second Mac with the same Release artifact. Rehearse clean install, upgrade, quit, reopen and rollback in isolation. Verify bookmarks, receipts, policy, scanner paths and the original test schedule survive.
+- [ ] **Two Macs** Use the [second-Mac walkthrough](testing.md#second-mac-acceptance) on the development Mac and the MacBook Air with the same Release artifact. Rehearse clean install, upgrade, quit, reopen and rollback in isolation. Verify bookmarks, receipts, policy, scanner paths and the original test schedule survive.
 - [ ] **Integrated workflow** Exercise a mixed approval, covered caches, skipped items, a changed checkout, a restarted container, a newly referenced image, an offline engine and interruption. Compare Ready, Held, estimates and History to CLI, disk, Git and engine evidence. Require at most one effect per target. Verify every reported removal directly. Held, skipped and unstarted items have no effect. Reconcile unverified attempts without replay. Relaunch must preserve completed outcomes and require a fresh approval for remaining work.
 - [ ] **Recovery** Verify a failed upgrade returns to the prior working build and preserves the journal. Reconfirm manual scans, one enabled morning trigger, read-only scheduled scans and accurate missed-run status.
 - [ ] **Trial register** Record each enabled type below independently. For each, capture private preview, exact approval, before and after state, recheck, observed verification, remaining holds and rollback limits. A test-only result cannot close a real trial.
