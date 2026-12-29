@@ -96,10 +96,9 @@ test("a lost pull response, failed pull and unresolved creation cannot silently 
     throw new Error("lost reply");
   };
   assert.throws(() => engine.run("resume"), /lost reply/);
-  assert.equal(engine.run("recover").remaining[0], "base");
-  delete engine.onEffect;
-  assert.equal(engine.run("resume").inventory.containers.length, 2);
-  engine.run("teardown");
+  assert.throws(() => engine.run("recover"), /Unproven pull ownership/);
+  assert.throws(() => engine.run("teardown"), /Reconcile/);
+  assert.equal(engine.images.length, 1);
 });
 
 test("additional resources and host or engine drift stop operations", (t) => {

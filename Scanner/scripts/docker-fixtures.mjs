@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import process from "node:process";
 import { withJournal } from "./docker-fixtures/store.mjs";
 import { connect } from "./docker-fixtures/host.mjs";
-import { session } from "./docker-fixtures/session.mjs";
+import { next, session } from "./docker-fixtures/session.mjs";
 
 try {
   const [, , target, flag, context, dir, action, ...extra] = process.argv;
@@ -51,7 +51,7 @@ try {
       phase: result.phase,
       images: result.inventory.images.length,
       containers: result.inventory.containers.length,
-      remaining: result.remaining.length,
+      nextStep: next(result) ?? null,
     }) + "\n",
   );
 } catch (error) {

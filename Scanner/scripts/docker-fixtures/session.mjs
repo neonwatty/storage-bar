@@ -20,7 +20,7 @@ function observe(client, state) {
   return current;
 }
 
-function next(state) {
+export function next(state) {
   return state.phase === "teardown"
     ? teardown(state.inventory)
     : state.remaining[0];
@@ -44,6 +44,10 @@ function complete(client, state, save, output) {
     save("unchanged");
     return;
   }
+  // A public digest has no run-specific marker. Even an exact match may
+  // have been downloaded by someone else after a failed dispatch.
+  if (pending.step === "pull")
+    assert(pending.pullCompleted === true, "Unproven pull ownership");
   verifyEffect(
     pending.step,
     run,
@@ -78,6 +82,11 @@ function mutate(client, state, save, interrupt) {
   const output = client.docker(args, input).toString().trim();
   if (interrupt && step === "create-first")
     throw new Error("Interrupted after create");
+  if (step === "pull") {
+    assert(!/up to date/i.test(output), "Image appeared before pull");
+    state.pending.pullCompleted = true;
+    save("response");
+  }
   if (step === "import" || step.startsWith("create-")) {
     state.pending.returnedId = output;
     save("response");
@@ -95,11 +104,16 @@ function selectPhase(state, action) {
     state.remaining = [];
   } else {
     assert(!next(state), "Unfinished fixture sequence");
-    if (action === "reference")
-      assert.equal(state.phase, "controls", "Requires fresh controls");
-    else if (action === "restart")
-      assert.equal(state.phase, "setup", "Requires a fresh pair");
-    else
+    if (action === "reference" || action === "restart") {
+      const expected = action === "reference" ? "controls" : "setup";
+      assert.equal(state.phase, expected, "Requires a fresh " + expected);
+      assert.equal(
+        state.observedPhase,
+        expected,
+        "Complete verification with inspect",
+      );
+      assert(state.scan, "Missing baseline scan");
+    } else
       assert(
         ["setup", "controls"].includes(action) && state.phase === "preflight",
         "Use a new private run",
@@ -148,8 +162,10 @@ export function session(client, dir, journal, action) {
       while (next(state)) mutate(client, state, save, action === "interrupt");
     }
     const inventory = observe(client, state);
-    state.scan = compareScanner(client, inventory, state.scan?.history);
+    const scan = compareScanner(client, inventory, state.scan?.history);
     observe(client, state);
+    state.scan = scan;
+    if (!next(state)) state.observedPhase = state.phase;
     if (state.phase === "teardown") {
       assert.deepEqual(inventory, empty, "Teardown incomplete");
       state.phase = "closed";
