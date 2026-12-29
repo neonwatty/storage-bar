@@ -200,6 +200,31 @@ test("a changed projection or a receipt for another effect refuses the request",
   }
 });
 
+test("a receipt arriving after expiry during a poll stays in History only", async (t) => {
+  const env = setup(t);
+  const receive = receiver(t, env.pipe);
+  const { requestCleanup } = await import("../dist/maintenance/request.js");
+  const log = t.mock.method(console, "log", () => {});
+  const pending = requestCleanup(env.path, {
+    observation,
+    targets: [env.row.target],
+  });
+  const [[, requestID, expires]] = await receive();
+  t.mock.method(Date, "now", () => expires + 1);
+  const receipt = {
+    id: randomUUID(),
+    requestID,
+    date: new Date(expires + 1).toISOString(),
+    results: [{ ...env.row, status: "removed", detail: null }],
+  };
+  env.publish({ ...env.status, receipts: [receipt] });
+  assert.equal(await pending, 2);
+  assert.equal(
+    JSON.parse(log.mock.calls[0].arguments[0]).reason,
+    "requestExpired",
+  );
+});
+
 test("an unanswered request expires without accepting stdin or environment approval", async (t) => {
   const env = setup(t);
   const read = receiver(t, env.pipe);

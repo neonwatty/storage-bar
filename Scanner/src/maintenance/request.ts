@@ -87,10 +87,16 @@ interface Waiting {
 async function waitForResult(waiting: Waiting) {
   const { file, original, id, expires, proposal, previous } = waiting;
   let busy = false;
-  const deadline = performance.now() + 120_000;
-  while (Date.now() < expires && performance.now() < deadline) {
-    await setTimeout(250);
+  const deadline = performance.now() + Math.min(120_000, expires - Date.now());
+  const remaining = () =>
+    Math.min(expires - Date.now(), deadline - performance.now());
+  for (let left = remaining(); left > 0; left = remaining()) {
+    await setTimeout(Math.min(left, 250));
+    // A process suspension or a slow read can cross the deadline. History
+    // remains available independently of this request's waiting window.
+    if (remaining() <= 0) break;
     const source = readLatest(file);
+    if (remaining() <= 0) break;
     if (source === original && !busy) continue;
     const value = parseJSON(source);
     const current = decode(value, Date.now(), true);
@@ -102,7 +108,9 @@ async function waitForResult(waiting: Waiting) {
       check(
         !previous.has(linked.id.toLowerCase()) && matches(proposal, linked),
       );
-      return snapshotResult(value, Date.now(), linked.id, true);
+      const result = snapshotResult(value, Date.now(), linked.id, true);
+      if (remaining() <= 0) break;
+      return result;
     }
     if (current.receipts.some((row) => !previous.has(row.id.toLowerCase())))
       return unavailable("selectionChanged");
