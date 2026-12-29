@@ -603,10 +603,12 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 #### 8a — Prove the observation chain
 
-- [ ] **Work** Replay dated reports first. Reconstruct the full interval from independently dated same-engine records and stable image IDs. Reject a carried start earlier than the evidence. Keep manual and daily results consistent.
-- [ ] **Verify** Test one observation claiming 30 days, a gap of 36 hours and just over it, non-advancing or missing time, an engine change, a missing image and a reference from a stopped container. Verify the 30-day boundary at ±1 ms.
-- [ ] **Done** Only a complete, unreferenced interval reaching the minimum qualifies for review. Publish the reason and any unknown size through the read-only report. Broken continuity resets or holds the interval. No image action is authorized.
+- [x] **Work** Replay dated reports first. Reconstruct the full interval from independently dated same-engine records and stable image IDs. Reject a carried start earlier than the evidence. Keep manual and daily results consistent.
+- [x] **Verify** Test one observation claiming 30 days, a gap of 36 hours and just over it, non-advancing or missing time, an engine change, a missing image and a reference from a stopped container. Verify the 30-day boundary at ±1 ms.
+- [x] **Done** Only a complete, unreferenced interval reaching the minimum qualifies for review. Publish the reason and any unknown size through the read-only report. Broken continuity resets or holds the interval. No image action is authorized.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 8a and link the final checks.
+
+**8a progress** The read-only scanner passed 44 focused tests and all 151 scanner tests. Consecutive dated observations now decide image review. An unsupported carried date, missing day, unreadable observation, stopped reference or engine change cannot extend the interval. A report may offer review with unknown size. It cannot dispatch removal. The app needs 8b to display review-only candidates separately. Elapsed-time trials remain open.
 
 #### 8b — Show image evidence if the current report view needs changes
 
