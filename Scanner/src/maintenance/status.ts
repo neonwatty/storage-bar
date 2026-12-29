@@ -70,11 +70,14 @@ function targets<T>(
   seen: Set<string>,
   names: string[],
   parse: (row: Record<string, unknown>) => T,
+  held = false,
 ) {
   check(Array.isArray(rows));
   return rows.map((value) => {
     const row = fields(value, ["target", ...names]);
-    const target = text(row.target);
+    const target = held ? row.target : text(row.target);
+    // Keep exact Held paths as escaped JSON data. They carry no authority.
+    check(typeof target === "string" && !/[\0\p{Cs}]/u.test(target));
     check(
       resolve(target) === target &&
         [".next", ".next-local", "node_modules"].includes(basename(target)),
@@ -143,9 +146,15 @@ function decode(value: unknown, now: number) {
       if (status === "unverified") check(!seen.has(target));
     }
   }
-  const held = targets(row.held, seen, ["reason"], (item) => ({
-    reason: text(item.reason),
-  }));
+  const held = targets(
+    row.held,
+    seen,
+    ["reason"],
+    (item) => ({
+      reason: text(item.reason),
+    }),
+    true,
+  );
   if (row.observedAt === null) {
     check(row.freeBytes === null && seen.size === 0);
     return { receipts, inventory: null };

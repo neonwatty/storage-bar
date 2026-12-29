@@ -186,9 +186,11 @@ test("missing, incomplete and empty status remain distinct", (t) => {
 test("an unverified path can be Held but never Ready", (t) => {
   const { snapshot, write, run } = fixture(t);
   const result = snapshot.receipts[0].results[0];
+  snapshot.held[0].target = "/tmp/line\nbreak\t/.next";
   snapshot.held.push({ target: result.target, reason: "Unverified" });
   write();
-  assert.equal(run(0, "status").heldCount, 2);
+  assert.deepEqual(run(0, "status").held, snapshot.held);
+  assert.equal(run(0, "receipt", "--id", id).status, "found");
   snapshot.held.pop();
   snapshot.ready[0].target = result.target;
   write();
