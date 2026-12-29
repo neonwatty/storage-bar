@@ -14,6 +14,7 @@ struct FixtureRegistration {
         }
         let clock = ["\"Hour\" => \(time.hour)", "\"Minute\" => \(time.minute)"]
         guard lines.first == "gui/\(uid)/\(job.label) = {",
+            lines.filter({ $0.hasPrefix("properties = ") }) == ["properties = inferred program"],
             lines.contains("active count = 0"),
             lines.contains("path = " + job.plist),
             lines.contains("program = /usr/bin/env"),

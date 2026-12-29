@@ -39,6 +39,7 @@ private final class SyntheticRegistry {
             arguments = {
                 \(job.arguments.joined(separator: "\n"))
             }
+            properties = inferred program
             stream = com.apple.launchd.calendarinterval
             descriptor = {
                 "Minute" => \(time.minute)
@@ -68,6 +69,10 @@ struct FixtureScheduleTests {
         }
         let value = SyntheticRegistry(job).description(for: time)
         for invalid in [
+            value.replacingOccurrences(of: "inferred program", with: "runatload | inferred program"),
+            value.replacingOccurrences(of: "inferred program", with: "keepalive | inferred program"),
+            value + "\nproperties = inferred program",
+            value + "\nrun interval = 60 seconds",
             value + "\nstream = com.apple.launchd.calendarinterval",
             value.replacingOccurrences(of: "Hour\" => 9", with: "Hour\" => 8"),
             value.replacingOccurrences(of: job.root + "/reports", with: "/other"),
