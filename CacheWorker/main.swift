@@ -7,7 +7,7 @@ guard let pair = try? WorkerPair.resolve(host: host), Bundle.main.bundleIdentifi
 else { exit(EXIT_FAILURE) }
 
 let delegate = WorkerListener(requirement: pair.hostRequirement) {
-    try WorkerProcess(executable: pair.executable, script: pair.script)
+    try PilotScanner.start(pair, host: host)
 }
 let listener = NSXPCListener.service()
 listener.delegate = delegate

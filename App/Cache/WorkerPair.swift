@@ -1,55 +1,96 @@
 import Foundation
 import Security
 
-/// An ad hoc pair only identifies the two binaries in one disposable build.
-/// A live installation needs an independently approved signing identity.
+/// Rehearsals have their own app identities. The pilot additionally requires
+/// a signed opt-in and a separately registered app, worker and Node runtime.
 struct WorkerPair: Sendable {
     let service: String
     let hostRequirement: String
     let workerRequirement: String
     let executable: URL
     let script: URL
+    let permit: PilotPermit?
+    let fixture: Bool
+
+    static var testingPilot: Bool { isFixture(Bundle.main.bundleIdentifier ?? "") }
+
+    static var pilotAvailable: Bool {
+        pilotDirectory(for: .main) != nil
+    }
+
+    private static func isFixture(_ name: String) -> Bool {
+        name.wholeMatch(of: /me\.neonwatty\.storagebar\.fixturepilot[a-f0-9]{32}/) != nil
+    }
+
+    private static func pilotDirectory(for bundle: Bundle) -> URL? {
+        guard bundle.object(forInfoDictionaryKey: "StorageBarCachePilot") as? Bool == true,
+            let id = bundle.bundleIdentifier
+        else { return nil }
+        let app = bundle.bundleURL.standardizedFileURL
+        if isFixture(id) {
+            return app.deletingLastPathComponent().appending(path: "PilotState", directoryHint: .isDirectory)
+        }
+        guard id == "me.neonwatty.storagebar", let home = AccountHome.directory,
+            app.path == home.appending(path: "Applications/StorageBar.app", directoryHint: .isDirectory).path
+        else { return nil }
+        return home.appending(path: ".local/state/storagebar", directoryHint: .isDirectory)
+    }
 
     static func resolve(host: URL) throws -> Self {
         let app = host.standardizedFileURL
+        guard let bundle = Bundle(url: app), let name = bundle.bundleIdentifier else {
+            throw WorkerWire.Failure.unavailable
+        }
+        let directory = pilotDirectory(for: bundle)
         let worker = app.appending(path: "Contents/XPCServices/StorageBarCacheWorker.xpc")
         let executable = worker.appending(path: "Contents/Helpers/node")
-        let script = worker.appending(path: "Contents/Resources/Scanner/test/rehearsal-scanner.mjs")
-        guard let name = Bundle(url: app)?.bundleIdentifier, isRehearsal(name),
+        let module = directory == nil ? "test/rehearsal-scanner.mjs" : "dist/maintenance/pilot-bridge.js"
+        let script = worker.appending(path: "Contents/Resources/Scanner/" + module)
+        guard directory != nil || isRehearsal(name),
             FileManager.default.isExecutableFile(atPath: executable.path),
             FileManager.default.isReadableFile(atPath: script.path),
             [app, worker, executable, script].allSatisfy({ $0.resolvingSymlinksInPath().path == $0.path })
         else { throw WorkerWire.Failure.unavailable }
         let service = name + ".cacheworker"
+        let hostHash = try digest(at: app, identifier: name)
+        let workerHash = try digest(at: worker, identifier: service)
+        let permit = try directory.map { directory in
+            let nodeHash = try digest(at: executable, identifier: "node")
+            let hashes = [hostHash, workerHash, nodeHash].map(hex).joined(separator: " ")
+            return PilotPermit(directory: directory, registration: "storagebar-cache-pilot-v1 \(hashes)\n")
+        }
         return try Self(
-            service: service, hostRequirement: requirement(at: app, identifier: name),
-            workerRequirement: requirement(at: worker, identifier: service),
-            executable: executable, script: script)
+            service: service, hostRequirement: requirement(digest: hostHash),
+            workerRequirement: requirement(digest: workerHash),
+            executable: executable, script: script, permit: permit, fixture: isFixture(name))
     }
 
     static func isRehearsal(_ name: String) -> Bool {
         name.wholeMatch(of: /me\.neonwatty\.storagebar\.fixtureworker[a-f0-9]{32}/) != nil
     }
 
-    private static func requirement(at bundle: URL, identifier: String) throws -> String {
+    private static func digest(at bundle: URL, identifier: String) throws -> Data {
         var code: SecStaticCode?
         var information: CFDictionary?
-        let flags = SecCSFlags(rawValue: 0)
-        guard SecStaticCodeCreateWithPath(bundle as CFURL, flags, &code) == errSecSuccess, let code,
+        let flags = SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckNestedCode)
+        guard SecStaticCodeCreateWithPath(bundle as CFURL, [], &code) == errSecSuccess, let code,
             SecStaticCodeCheckValidity(code, flags, nil) == errSecSuccess,
             SecCodeCopySigningInformation(
                 code, SecCSFlags(rawValue: kSecCSSigningInformation), &information) == errSecSuccess,
             let values = information as? [String: Any],
             values[kSecCodeInfoIdentifier as String] as? String == identifier,
-            let digest = values[kSecCodeInfoUnique as String] as? Data
+            let digest = values[kSecCodeInfoUnique as String] as? Data, digest.count == 20
         else { throw WorkerWire.Failure.unavailable }
-        return try requirement(digest: digest)
+        return digest
+    }
+
+    private static func hex(_ digest: Data) -> String {
+        digest.map { String(format: "%02x", $0) }.joined()
     }
 
     static func requirement(digest: Data) throws -> String {
         guard digest.count == 20 else { throw WorkerWire.Failure.unavailable }
-        let hex = digest.map { String(format: "%02x", $0) }.joined()
-        let expression = "cdhash H\"\(hex)\""
+        let expression = "cdhash H\"\(hex(digest))\""
         var requirement: SecRequirement?
         guard SecRequirementCreateWithString(expression as CFString, [], &requirement) == errSecSuccess
         else { throw WorkerWire.Failure.unavailable }

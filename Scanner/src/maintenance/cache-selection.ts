@@ -1,5 +1,5 @@
 import { basename, isAbsolute, resolve } from "node:path";
-import { object } from "./config.js";
+import { type ConfigMode, object } from "./config.js";
 import { historyFromPlan, validObservationTime } from "./history.js";
 import { dayMs, type Entry } from "./model.js";
 import { readReviewPlan } from "./review-plan.js";
@@ -14,6 +14,8 @@ export type CacheStatus =
 export interface CacheScope {
   observed: number;
   configPath: string;
+  mode: ConfigMode;
+  authorized: (() => boolean) | undefined;
   policy: string;
   engine: string;
 }
@@ -84,7 +86,15 @@ export function cacheSelection(
   input: unknown,
   targets: readonly string[],
   configPath: string,
+  mode: ConfigMode = "standard",
+  authorized?: () => boolean,
 ) {
+  if (
+    mode === "pilot" &&
+    (targets.length !== 1 ||
+      ![".next", ".next-local"].includes(basename(targets[0]!)))
+  )
+    throw new Error("The pilot requires one Next.js cache");
   const snapshot = structuredClone(input);
   const { data, policy, observedAt, engine, entries } =
     readReviewPlan(snapshot);
@@ -105,6 +115,8 @@ export function cacheSelection(
   const scope: CacheScope = {
     observed,
     configPath: resolve(configPath),
+    mode,
+    authorized,
     engine,
     policy: policy.configFingerprint,
   };

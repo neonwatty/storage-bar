@@ -2,7 +2,7 @@
 
 **Outcome.** Quick Review shows what can be cleaned, lets the owner approve a specific batch, and keeps a durable receipt. The daily scan and Scan Now feed the same planner. App and CLI callers use the same policy and verification.
 
-**Current checkpoint.** Phases 1–4, the [cache scanner](https://github.com/neonwatty/storage-bar/pull/6) and [native Review](https://github.com/neonwatty/storage-bar/pull/7) merged. The [private worker](#5c1--verify-the-private-worker-connection) passed a rehearsal with disposable projects. Next, review the installation identity and scanner package. Daily reports and Scan Now remain read-only. Installation and the first real cache each need approval. The approved [native walkthrough](fixture-ux-plan.md) remains the UX baseline.
+**Current checkpoint.** Phases 1–4, the [cache scanner](https://github.com/neonwatty/storage-bar/pull/6), [native Review](https://github.com/neonwatty/storage-bar/pull/7) and [private worker](https://github.com/neonwatty/storage-bar/pull/8) merged. The [single-cache pilot](#5c2--prepare-a-single-cache-pilot) passed the disposable rehearsal. Review the package and [rollback plan](scanner.md#proposed-installation-and-rollback) next. Daily reports and Scan Now remain read-only. Installation and the first real cache each need approval. The approved [native walkthrough](fixture-ux-plan.md) remains the UX baseline.
 
 Follow the [Mac-first roadmap](roadmap.md). Milestone A covers Phases 1–5, [B](#milestone-b--bring-bonsai-to-the-mac) brings the Mac and server together, C covers Phases 6–12, and [D](#milestone-d--connect-the-experiences) extends the phone experience. Phase numbers and letters identify work, independent of GitHub PR numbers.
 
@@ -251,7 +251,7 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 
 ## Phase 5 — Enable real cache cleanup
 
-**Scope and dependencies.** Build on [Phase 4](https://github.com/neonwatty/storage-bar/pull/5) at `f5e709f`. Deliver the scanner and native workflow in separate PRs. Keep daily reports read-only through the rehearsals. No production installation, policy, scheduled job or real cache changes are included through 5C.1.
+**Scope and dependencies.** Build on [Phase 4](https://github.com/neonwatty/storage-bar/pull/5) at `f5e709f`. Deliver the scanner and native workflow in separate PRs. Keep daily reports read-only through the rehearsals. No production installation, policy, scheduled job or real cache changes are included through 5C.2.
 
 ### 5A — Recheck and remove only selected generated output
 
@@ -335,7 +335,36 @@ Move from read-only reports to one verified cache removal. Test each step on dis
 - **[Release rehearsal](testing.md#private-worker-rehearsal)** On the development Mac, the sandboxed app showed two ready caches. After an edit to the second, one click returned **1 removed · 1 held**. The original paths showed only the first directory absent, the edit preserved and both tracked sources intact. Review showed one held item. Relaunch kept the receipt and left both fresh caches untouched.
 - **Boundary** The [XPC service](scanner.md#private-cache-worker) only accepts a staged rehearsal. The ordinary app and both report entry points retain their existing behavior. Review the installation pairing separately before any live changes.
 
-### 5C.2 — Pilot one real cache
+### 5C.2 — Prepare a single-cache pilot
+
+**Scope and dependencies** Start from [PR #8](https://github.com/neonwatty/storage-bar/pull/8) at `8673743`. Bind the sandboxed app, private worker and packaged scanner to the installation. Keep the current installation and report jobs unchanged. Test with synthetic resources only.
+
+**Work checklist**
+
+- [x] Verify both peer identities and the scanner package. Require a separate, installation-specific trust decision. Preserve Daily Reports when the pilot is unavailable.
+- [x] Reload the same effective policy for scan and recheck, including the seven-day worktree override. Keep the existing scan and schedule commands read-only.
+- [x] Let the owner inspect the exact path, idle evidence, estimate and effect before approving one Next.js cache. Keep a single-use record and a receipt across relaunch.
+
+**Definition of done**
+
+- [x] A staged copy can remove only one explicitly selected disposable cache. Changes after review hold the item. A new scan and independent inspection match the receipt.
+- [x] An untrusted or incomplete package, repeated approval, policy change or selection outside the pilot cannot cause removal. No normal build gains an unattended cleanup command.
+
+**Verification**
+
+- [x] Run `make check` and test the installation checks, limits, effective policy and recovery. Run a sandboxed Release rehearsal with disposable projects and verify the original paths before quitting.
+- [x] Record independent implementation review and the [proposed installation and rollback](scanner.md#proposed-installation-and-rollback). Leave installation and live removal for separate owner decisions.
+- [x] Track final review and required macOS CI on the [PR checklist](https://github.com/neonwatty/storage-bar/pull/9) at the exact PR revision. Both must pass before merge.
+
+**Receipt**
+
+- **Revisions** Base and recovery point `8673743`. [PR #9](https://github.com/neonwatty/storage-bar/pull/9) carries implementation `5cebf37` and explicit request UUID validation at `6a55c1b`. The [hosted check](https://github.com/neonwatty/storage-bar/pull/9/checks) and final review are recorded in the PR.
+- **Checks** Both Macs passed `make check` on `6a55c1b` with 90 scanner and 89 Swift tests each, zero skips, strict lint, Release and Periphery. The first run flagged the request ID as unused by application logic. The worker now explicitly rejects malformed IDs before dispatch. Manual and scheduled fixture scans preserved both caches.
+- **Independent review** Rechecking just the list could misinterpret a different checkout as a removal. Confirmation now needs the original session, approval ID, matching checkout identity, policy, engine, no pending staging and direct absence. The worker also validates the package before starting the scanner and on every exchange.
+- **[Release rehearsal](testing.md#single-cache-rehearsal)** The first test copy refused a temporary directory alias. Preserving the physical path fixed startup. With disposable projects, one approval removed only the chosen output. A changed cache was held, including the edit. Both tracked sources survived. Relaunch showed a saved receipt and no second action. A withheld registration left review unavailable and Daily Reports accessible. On `6a55c1b`, Back consumed no attempt and a different selection removed only that folder. The fresh scan, journal and original paths agreed.
+- **Boundary** The regular Release has no pilot flag or bundled Node. The separately staged candidate passed strict signature checks and contains no fixture or scanner CLI. It was neither installed nor launched. No real cleanup, permission, policy, job or installed scanner changes. The next gate belongs to the owner.
+
+### 5C.3 — Pilot one real cache
 
 **Work checklist**
 

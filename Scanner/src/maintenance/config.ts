@@ -81,7 +81,12 @@ function repo(value: unknown): Repository {
   };
 }
 
-export function loadConfig(path: string): Config {
+export type ConfigMode = "standard" | "pilot";
+
+export function loadConfig(
+  path: string,
+  mode: ConfigMode = "standard",
+): Config {
   const input = object(JSON.parse(readFileSync(path, "utf8")));
   keys(input, [
     "repositories",
@@ -103,7 +108,10 @@ export function loadConfig(path: string): Config {
     throw new Error("orbStack must be a boolean");
   }
   const generatedDays = number(input.generatedDays, 7, "generatedDays");
-  const worktreeDays = number(input.worktreeDays, 30, "worktreeDays");
+  // Match the machine launchers on every read, including the last recheck.
+  // Keep the original file as the source for all other policy values.
+  const worktreeDays =
+    mode === "pilot" ? 7 : number(input.worktreeDays, 30, "worktreeDays");
   const warnFreeGB = number(input.warnFreeGB, 500, "warnFreeGB");
   const criticalFreeGB = number(input.criticalFreeGB, 250, "criticalFreeGB");
   if (
