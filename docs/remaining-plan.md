@@ -533,7 +533,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 - [x] **Work** After 6a, show exact path, idle evidence, included outputs, independent holds and the scope of **Caches Only**. Count a covered cache once.
 - [x] **Verify** Exercise whole checkout, caches only and skipped sibling. Change a checkout after review. Compare receipt, disk and `git worktree list --porcelain` after relaunch.
 - [x] **Done** The caches-only path preserves the checkout and branch. A changed checkout is held. Neither approval can silently expand to cover the other action.
-- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 6b and link the final checks.
+- [x] **Receipt** [#22](https://github.com/neonwatty/storage-bar/pull/22) merged as `b701fa4` after independent review and [macOS CI](https://github.com/neonwatty/storage-bar/actions/runs/52536522945) at `75c460d`. The landed tree matched. The signed mixed batch and relaunch agreed with direct inspection. Local checks passed 269 scanner and 119 Swift tests. Live trials remain gated. The PR tracks the [main check](https://github.com/neonwatty/storage-bar/actions/runs/52538293308).
 
 **6b fixture results** On the signed test build at `a851d4e`, **Caches Only** removed one generated directory. The checkout, branch and skipped sibling remained. Whole checkout removed the selected path and registration, preserved both branch tips and left the sibling intact. The app displayed one receipt after relaunch in each case and no claim replayed. A tracked edit made after review caused a hold and survived with the checkout and its cache intact. The test status CLI returned the same outcomes as History. Private copies of all three checkouts matched before each operation. Repeated whole checkout at `c123d6d`, `9daf1cb`, `b61dc4a` and `ef1a6c6` across the scanner corrections. Switching from **Caches Only** back to **Use Worktree** preserved the excluded sibling and counted the selected checkout once. The single approval and receipt matched the direct path and Git checks. These are disposable repositories. No user checkout or installed app was changed.
 
@@ -588,10 +588,18 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 #### 7a — Prove stopped-container removal
 
+**7a timing PR** First correct the read-only eligibility calculation. Keep the exact Docker stop on the reviewed entry. Verify a one-nanosecond change at the seven-day boundary and after a second exit, including a changed stop within the same millisecond. Missing, invalid and future times must hold. The separate execution PR requires the fixture tool and authorized test engine.
+
 - [ ] **Work** Use the [fixture tool](#7-preparation--create-docker-test-resources). Verify the actual Docker endpoint and engine ID before and after each test. Refuse an unknown or changed engine.
-- [ ] **Verify** Preserve Docker stop-time precision across inventory and recheck. Test seven days minus one nanosecond, exactly seven days, plus one nanosecond, future and missing values. Cover a restart followed by a new stop.
+- [x] **Verify** Preserve Docker stop-time precision across inventory and recheck. Test seven days minus one nanosecond, exactly seven days, plus one nanosecond, future and missing values. Cover a restart followed by a new stop.
 - [ ] **Done** Require `maintenance.disposable=true`, exited state, no mounts and no restart policy. Recheck the exact ID, state, engine and latest stop immediately before removal. Verify exact ID absence on the same engine. A restart, replacement or new mount leaves that target untouched. Never stop a running job or remove a volume.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 7a and link the final checks.
+
+**Timing evidence** At `db73f20`, 26 focused checks passed. The checkout scanner held a stop one nanosecond too young and accepted the exact boundary and one nanosecond beyond it. Future, missing and invalid times held. A second exit within the displayed millisecond invalidated recheck. On a verified empty Air engine, the fixture tool pulled one pinned image and ran two disposable containers. Each scanned full ID and raw timestamp matched direct inspection, both before and after restarting one container. Only that stop changed. Both fresh stops stayed held. Tool teardown returned the engine to zero images, containers and volumes. No host setting changed. This proves timing and fresh holds only. Actual elapsed days, removal and app verification remain open.
+
+**Independent boundary check** At `e48e989`, 28 focused scanner tests passed. A separate in-memory check compared the scanner with integer nanosecond arithmetic for 7, 14 and 30 days. All 180,108 comparisons agreed, including one nanosecond early, the exact deadline and one nanosecond beyond it. All 96 invalid inputs and 12 future stops stayed held. This check read no Docker data.
+
+- [ ] **Timing receipt** Record timing PR and CI separately from execution.
 
 #### 7b — Connect container Review and History
 
@@ -613,7 +621,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 - [ ] Run the app and scanner checks. Test a Docker timestamp just inside the threshold with nanosecond precision, the exact threshold, a future timestamp, and a missing timestamp. Only the exact threshold qualifies among these cases. On an isolated engine restart one of two approved stopped fixtures and confirm the other is the only removal. Check a wrong engine and a mounted fixture.
 
-**Receipt.** Existing fixture checks passed at millisecond precision. The installed sub-millisecond boundary failure is reproduced. The precision fix, isolated engine verification, and owner-approved pilot are pending.
+**Receipt.** The checkout scanner passed the [timing checks](#7a--prove-stopped-container-removal). The installed scanner still truncates times. Execution, app verification and the owner-approved trial remain open.
 
 ## Phase 8 — Prove Docker image eligibility
 

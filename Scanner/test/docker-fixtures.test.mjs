@@ -26,6 +26,10 @@ test("two fresh cycles record exact identities, a newer stop and the empty basel
       pair.scan.entries.filter((c) => c.decision === "hold").length,
       2,
     );
+    assert.deepEqual(
+      pair.scan.entries.map((row) => row.finishedAt).sort(),
+      pair.inventory.containers.map((container) => container.finishedAt).sort(),
+    );
     assert.equal(pair.inventory.images[0].tags.length, 1);
     assert.match(pair.inventory.containers[0].finishedAt, /\.\d{9}Z$/);
     const changed = run("restart");
