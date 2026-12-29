@@ -84,13 +84,15 @@ For each adapter, test immediately below, exactly at, and immediately above the 
 
 ### Delivery order and checkpoints
 
-- [ ] **Opening plan PR** Publish this checklist under the approved scope. Validate links, scope, dependencies and recovery points. Complete the full PR cycle below before feature merges.
-- [ ] **Start together** Prepare [5C.3a](#5c3--pilot-one-real-cache), develop [6a](#phase-6--add-linked-worktree-cleanup), prepare [Docker fixtures](#7-preparation--create-docker-test-resources) and replay [8a](#phase-8--prove-docker-image-eligibility). Use independent branches. A pending real cache cannot block fixture work.
+- [x] **Opening plan PR** Publish this checklist under the approved scope. Validate links, scope, dependencies and recovery points. Complete the full PR cycle below before feature merges.
+- [x] **Start together** Prepare [5C.3a](#5c3--pilot-one-real-cache), develop [6a](#phase-6--add-linked-worktree-cleanup), prepare [Docker fixtures](#7-preparation--create-docker-test-resources) and replay [8a](#phase-8--prove-docker-image-eligibility). Use independent branches. A pending real cache cannot block fixture work.
 - [ ] **Run 3** Land each scanner proof before its app integration. Verify the [Docker test build](#7-integration--connect-the-test-app-to-orbstack) before 7b and require 8a evidence before 9a. Finish with the [9c app walkthrough](#9c--clean-up-a-pulled-image-and-its-containers-in-the-app). Keep live controls disabled while the relevant trial is pending.
 - [ ] **Run 4** Begin policy, scheduler and CLI fixture work as their contracts settle. Refresh shared approval tests as adapters land. Test Settings while image history accumulates. Use replayed evidence only for fixture tests. Verify the [routine Release package](#12d--package-the-routine-worker-for-release) before release acceptance.
 - [ ] **Closeout** Verify one integrated candidate on both Macs where authorized. Publish [release evidence](#storage-release-acceptance) and remaining decisions even if a live gate is open. Stop before rollout and Bonsai migration.
 
 Use the numbered PRs below as the initial split. For an optional change, record the existing implementation, the passing proof and why a separate PR is unnecessary. Track each additional fix or split under its parent phase. Serialize merges against current `main`.
+
+**Opening receipt** [#18](https://github.com/neonwatty/storage-bar/pull/18) merged as `f63df30`. The landed tree matches the reviewed revision. [PR checks](https://github.com/neonwatty/storage-bar/actions/runs/52511803959) and [main](https://github.com/neonwatty/storage-bar/actions/runs/52512595085) passed. Independent correctness, tests and documentation review found no blocking issues. Local checks passed 142 scanner and 112 Swift tests with no skips. The PR records the native review limitation and fallback.
 
 ### Start or resume
 
@@ -433,13 +435,15 @@ Prove one real cache removal, then turn the rehearsal into an everyday workflow.
 
 **Work checklist**
 
-- [ ] **5C.3a · Rebuild** Re-stage the reviewed pilot from `39d96c0` in an isolated build. Compare signatures, embedded worker and scanner, registration, effective rules, previous build and [rollback path](scanner.md#proposed-installation-and-rollback). Verify the prior CI receipt and record fresh component hashes privately.
+- [x] **5C.3a · Rebuild** Re-stage the reviewed pilot from `39d96c0` in an isolated build. Compare signatures, embedded worker and scanner, registration, effective rules, previous build and [rollback path](scanner.md#proposed-installation-and-rollback). Verify the prior CI receipt and record fresh component hashes privately.
 - [ ] **5C.3a · Check destinations** Use the Air's current login. The candidate uses the real home directory. Confirm the app, registration, policy, reports, sandbox, inventory lock and its private parent directory, claims and bookmarks are absent or belong to this run. Reject symlinks, shared lock files and conflicting jobs. Never replace a lock or adjust existing permissions. A conflict blocks this rehearsal only.
 - [ ] **5C.3a · Check inputs** Use a fresh test repository. Check its shared Git directory, every registered worktree and the selected cache are inside the test root. Limit the policy to that repository. Read existing Codex activity without changing it. Apply the [engine checks](#7-preparation--create-docker-test-resources) before the pilot accesses Docker. Missing evidence must hold the action.
 - [ ] **5C.3a · Rehearse failures** Use independent disposable fixtures for a mismatched peer, missing registration and stale policy. Verify each blocks removal. A hold after dispatch consumes the single claim. Never reset it for another case.
 - [ ] **5C.3a · Rehearse the candidate** Reserve the installed test pair's single attempt for one eligible synthetic cache via **Review Cache**. Verify the result on disk, then relaunch and confirm replay is blocked. Leave the everyday scanner and job untouched. Preserve claims and History through rollback. Verify read-only reporting with synthetic reports on the previous test build, restore the initial installation state and confirm existing files and jobs are unchanged.
 - [ ] **5C.3b · Live preview gate** Obtain separate approval for the named installation, registration and read-only checks. Match the candidate and verify folder access, Scan Now publication, the unchanged morning job, report archive and effective policy. Present the exact folder, idle evidence, estimate and permanent effect privately. No candidate means the trial stays open.
 - [ ] **5C.3c · Exact action gate** Obtain separate approval for that folder. Recheck in the original review session. Record the result, claim, direct filesystem state and same-session rescan. Stop on a hold or ambiguity.
+
+**5C.3a progress** Rebuilt the [reviewed pilot](https://github.com/neonwatty/storage-bar/pull/9) from `39d96c0`. Local checks passed 90 scanner and 89 Swift tests with no skips. The private staging copy matched all three registered components after transfer. The packaged scanner's read-only inspection found exactly one eligible synthetic cache and held both checkouts. Git registrations and generated bytes were unchanged. The installed-pair test, relaunch and rollback remain open pending reliable control of the Air. No registration or removal occurred.
 
 **Delivery** Record a separate operational receipt for a, b and c. Carry the sanitized results into the next PR or closeout. Any necessary fix gets its own reviewed PR and a fresh rehearsal of affected behavior.
 
@@ -513,10 +517,12 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 #### 6a — Verify and remove a linked checkout
 
-- [ ] **Work** Reuse the 5D approval mechanism with a new claim per batch. Keep the effective seven-day worktree minimum in fixtures and test one tick below, at and above it against the latest checkout evidence. Hold missing or future evidence.
-- [ ] **Verify** Use disposable clean, dirty, locked and unpublished checkouts. Change identity or activity after review. Hold on missing process evidence, unsafe nested projects, unproven dependencies or overlapping mounts. Protect the primary and tool-managed checkouts.
-- [ ] **Done** Only an eligible registered checkout disappears from disk and Git. The branch and sibling survive. Every changed or protected case stays intact.
+- [x] **Work** Reuse the 5D approval mechanism with a new claim per batch. Keep the effective seven-day worktree minimum in fixtures and test one tick below, at and above it against the latest checkout evidence. Hold missing or future evidence.
+- [x] **Verify** Use disposable clean, dirty, locked and unpublished checkouts. Change identity or activity after review. Hold on missing process evidence, unsafe nested projects, unproven dependencies or overlapping mounts. Protect the primary and tool-managed checkouts.
+- [x] **Done** Only an eligible registered checkout disappears from disk and Git. The branch and sibling survive. Every changed or protected case stays intact.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 6a and link the final checks.
+
+**6a progress** The disposable scanner rehearsal passed 26 focused tests and all 168 scanner tests with no skips. Eligibility follows the latest evidence immediately before, at and after seven days. Git removal requires a matching fixture registration, branch, checkout, contents and claim. An uncertain result stops the batch. Review, integrated checks and merge are tracked in the PR. App integration and live acceptance remain separate.
 
 #### 6b — Connect worktree Review and History
 
