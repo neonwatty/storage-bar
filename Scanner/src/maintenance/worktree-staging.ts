@@ -63,7 +63,16 @@ function stagePaths(target: string) {
   const stageId = identity(root);
   const slot = join(root, "slot");
   const recovery = join(root, "recovery");
-  mkdirSync(slot, { mode: 0o700 });
+  const intact = () =>
+    identity(parent) === parentId && identity(root) === stageId;
+  try {
+    mkdirSync(slot, { mode: 0o700 });
+  } catch (error) {
+    // No Git operation was attempted. Retire only the empty private root
+    // we just made. Never recurse or remove a replacement or unknown slot.
+    if (intact()) rmdirSync(root);
+    throw error;
+  }
   return {
     parent,
     root,
@@ -72,7 +81,7 @@ function stagePaths(target: string) {
     slotId: identity(slot),
     moved: join(slot, basename(target)),
     data: join(recovery, basename(target)),
-    intact: () => identity(parent) === parentId && identity(root) === stageId,
+    intact,
   };
 }
 type Stage = ReturnType<typeof stagePaths>;
@@ -243,8 +252,8 @@ function expectedMove(
 
 export function stageCheckout(attempt: Attempt): CacheStatus {
   const { run, row, directory, registration: before } = attempt;
-  const stage = stagePaths(row.target);
   try {
+    const stage = stagePaths(row.target);
     const start = Date.now();
     const move = git(
       run,

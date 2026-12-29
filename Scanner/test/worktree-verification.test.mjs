@@ -1,3 +1,4 @@
+import process from "node:process";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -134,5 +135,31 @@ exec /usr/bin/git "$@"
     const recovery = join(base, stage, "recovery");
     fs.renameSync(join(recovery, "second project"), join(recovery, "renamed"));
     assert.equal(verify(second), "unverified");
+  });
+});
+
+test("a failed staging slot does not invalidate an earlier verified sibling", (t) => {
+  exercise(t, ({ assert, prepare, verify, fs, first, second, base, join }) => {
+    const batch = prepare([first, second]);
+    assert.equal(batch.first(), "removed");
+    assert.equal(verify(first), "verified");
+    const { mkdirSync } = fs;
+    let interrupted = false;
+    fs.mkdirSync = (path, options) => {
+      if (String(path).endsWith("/slot")) {
+        interrupted = true;
+        throw Object.assign(new Error("No space"), { code: "ENOSPC" });
+      }
+      return mkdirSync(path, options);
+    };
+    process.getBuiltinModule("node:module").syncBuiltinESMExports();
+    const status = batch.next();
+    assert.ok(interrupted);
+    assert.equal(verify(first), "verified");
+    assert.equal(status, "unverified");
+    assert.equal(fs.readFileSync(join(second, "app.js"), "utf8"), "tracked");
+    assert.ok(
+      !fs.readdirSync(base).some((n) => n.startsWith(".storagebar-worktree-")),
+    );
   });
 });
