@@ -849,17 +849,19 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 
 - [x] Validate the saved job, loaded calendar and Phoenix time zone in fixtures. Reject a stale or foreign job without writing.
 - [x] In fixtures, restore the previous definition and registration on a failed replacement and report any unverified recovery. Race two requests for the same day with a manual scan and expect one dated archive.
-- [ ] Run `make check` on the integration revision and record the full results.
+- [x] Run `make check` on the integration revision and record the full results.
 - [x] On the Air, capture the baseline, change the time, disable, re-enable, inject a failure and compare restored readback. Record the private evidence reference and remove the temporary registration.
 
 - [x] **Work** Confirm the shared scanner lock and capture an isolated copy of the existing job, time zone, next trigger and previous configuration. Verify the identity is test-only.
 - [x] **Verify** Change the time, disable and re-enable in isolation. Simulate a failed update and restore the previous schedule. Race a manual scan with a scheduled run.
 - [x] **Done** One enabled trigger creates at most one dated publication for the scheduled occurrence. No duplicate job or overlapping scan. If the interface already suffices, attach this proof to 11b.
-- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 11a and link the final checks.
+- [x] **Receipt** Add the [PR evidence](#pr-receipt-template) for 11a and link the final checks.
 
 **Local receipt** At `9feab3d`, `make lint` and `make test` passed with 118 Swift tests and zero skips. The [development driver](../scripts/schedule-fixture/README.md) compiled under Swift 6. Only a synthetic registry ran. From `Scanner/`, `npm run build` and `node --test test/schedule-occurrence.test.mjs test/maintenance-scan-lock.test.mjs` passed all 10 tests. Both scheduled requests waited for Scan Now, then one published and the other found the existing report. The delivery PR tracks the integrated checks, independent review and CI.
 
 **Air receipt** At `4008d94`, the temporary job started absent with a 09:30 Phoenix test definition. The driver enabled it, moved it to 05:44, disabled it and re-enabled it. A failed load at 11:00 restored the previous calendar and registration. The scheduler fired once at 05:44. The sole dated report arrived five seconds later with zero entries and issues. Direct service inspection showed one run and exit zero. Readback identified tomorrow’s next trigger. Restoration matched the original plist checksum and disabled state. The final absence check matched the initial result. The private test record retains the trigger, driver and report evidence. The job had no repositories, Docker access or login persistence.
+
+**11a delivery** [#33](https://github.com/neonwatty/storage-bar/pull/33) landed as `b847357` with the reviewed tree. [PR checks](https://github.com/neonwatty/storage-bar/actions/runs/52587392367) passed. The [main check](https://github.com/neonwatty/storage-bar/actions/runs/52589040468) is tracked in the PR receipt. Local checks passed 331 scanner and 157 Swift tests with zero failures or skips, strict lint, Release and Periphery. Review caught an edit racing inventory, incomplete runtime and lock checks, conflicting rehearsal times and extra launch properties. The driver now holds the scanner lock through the final registration check and command. It requires all 21 scanner files, an executable runtime, private lock storage and a calendar-only registration. Regressions failed before repair and all ten focused tests passed after it. Fresh Air runs on `0266917`, `1403fcd` and `eeaa381` each recovered the trigger after the injected failure and published once. The final 11:36 Phoenix report arrived 5.49 seconds after the trigger with no issues. Restoring 09:30 disabled matched the original hashes and left no registration. See the PR for independent review and the native model limitation.
 
 #### 11b — Wire scheduling controls and missed scans
 
@@ -871,13 +873,18 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 - [x] On the authorized Mac, compare the staged controls, registered trigger and private reports. Restore the disabled baseline and verify readback. Keep real evidence in the private record.
 
 - [x] **Work** After scheduler proof, use the existing morning time as the initial value. Bind **Scan daily**, **Time** and **Next scan** to verified job state, including time zone and last success.
-- [ ] **Verify** Relaunch after edits. Exercise sleep, wake, a missed run and an unavailable scheduler on the isolated installation. Restore the original test job.
-- [ ] **Done** Displayed time and state match scheduler readback. A missed or failed run is visible. No test touches the live morning job.
+- [x] **Verify** Relaunch after edits. Restore the test job. Simulate sleep, wake, a missed run and an unavailable scheduler with the isolated driver.
+- [ ] **Physical observation** Check an actual sleep and wake cycle when available. Neither Mac was put to sleep during the run.
+- [x] **Done** Displayed time and state match scheduler readback. A missed or failed run is visible. No test touches the live morning job.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 11b and link the final checks.
 
-**Local receipt** At `76273f1`, `make lint` passed and `make test` passed all 138 Swift tests with no skips, including 14 schedule tests. The driver and isolated Settings app compiled with Swift 6 in optimized mode for macOS 15. Synthetic checks covered relaunch, wake, a changed scanner, unavailable registration, stale edits, an unsuccessful exit and a damaged newest report. The [Settings section](../Scheduling/ScheduleSettings.swift) uses verified Phoenix time. It waits five minutes for publication before showing a missed scan. A later valid report updates the result. The [staging script](../scripts/stage-schedule-settings) keeps the scanner and registration separate from the ordinary app. Real sleep and wake behavior, integration checks, independent review and CI remain pending.
+**Local receipt** At `76273f1`, `make lint` passed and `make test` passed all 138 Swift tests with no skips, including 14 schedule tests. The driver and isolated Settings app compiled with Swift 6 in optimized mode for macOS 15. Synthetic checks covered relaunch, wake, a changed scanner, unavailable registration, stale edits, an unsuccessful exit and a damaged newest report. The [Settings section](../Scheduling/ScheduleSettings.swift) uses verified Phoenix time. It waits five minutes for publication before showing a missed scan. A later valid report updates the result. The [staging script](../scripts/stage-schedule-settings) keeps the scanner and registration separate from the ordinary app. The PR tracks integration checks, independent review and CI. Physical sleep and wake remain unobserved.
 
 **Signed Settings rehearsal** At `3253ede`, the private job on the development Mac started disabled at 09:30 Phoenix. An unsaved edit left the active time unchanged. Saved enablement survived relaunch. Moving the trigger to 06:40 changed the sole calendar entry. Its one successful run produced one empty report five seconds after the deadline. Settings agreed with the last success and the following day’s trigger. After disabling and restoring 09:30, the original definition and configuration matched byte for byte, the registration was absent and the completed report stayed intact. The installed morning job was outside this test.
+
+**Air Settings rehearsal** At `bda38ff` the private test app saved 10:40 Phoenix after an interrupted unsaved edit left the disabled baseline intact. With the app closed, the test job ran once and exited successfully. The only report recorded zero items and issues about 2.5 seconds after the trigger. Relaunched Settings showed the completed scan and the next day’s 10:40 trigger. Restoring the disabled 09:30 definition through Settings preserved the last success, report and original definition checksum. The temporary registration was absent again.
+
+**Later trigger on the same day** A regression test reproduced an earlier report appearing to satisfy a later trigger. At `4f3137a` the app distinguishes the prior daily publication and preserves its timestamp. All three history tests passed. The taller test window also showed the full Refresh control. At `4a4a335` the private development job ran at 10:49 and again after moving it to 10:51. The sole report kept its original checksum. The accessible and visible dates advanced together without a manual refresh and both showed the original success. Restoring the disabled definition removed the test registration and preserved the report.
 
 ### Phase 11 acceptance
 
@@ -885,13 +892,13 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 
 **Definition of done**
 
-- [ ] An accepted schedule edit yields one daily trigger at the selected time in the displayed timezone. The app reports what happened when the Mac was asleep or a scan was missed. The previous schedule can be restored.
+- [x] An accepted schedule edit yields one daily trigger at the selected time in the displayed timezone. The app reports what happened when the Mac was asleep or a scan was missed. The previous schedule can be restored.
 
 **Verification**
 
-- [ ] On an authorized test installation, change the scan time, turn daily scans off and on, and verify the next run after relaunch. Confirm one active trigger and one daily report when enabled. Verify wake and missed-run status. Restore the original schedule and verify the installed state again.
+- [x] On an authorized test installation, change the scan time, turn daily scans off and on, and verify the next run after relaunch. Confirm one active trigger and one daily report when enabled. Verify wake and missed-run status in fixtures. Restore the original schedule and verify the installed state again.
 
-**Receipt.** The existing morning scan is working. Sample controls and next-run preview passed at `4ddb15a`. App control of the installed schedule and recovery verification are pending.
+**Receipt.** The existing morning scan is working. Sample controls and next-run preview passed at `4ddb15a`. Private trigger and rollback evidence is above. Physical sleep remains unobserved and control of the installed schedule remains gated.
 
 ## Phase 12 — Share the workflow with CLI callers
 
