@@ -6,8 +6,8 @@ import Observation
 final class CleanupPreview {
     private(set) var plan: SamplePlan?
     private(set) var sampleUnavailable = false
-    private var session = UUID()
-    private var revision = UUID()
+    private(set) var session = UUID()
+    private(set) var revision = UUID()
     let recorder = SampleRecorder()
     let runner: (any CleanupRunner)?
     let isRoutine: Bool
@@ -170,11 +170,7 @@ final class CleanupPreview {
         clearSelection()
     }
 
-    var review: SampleApproval? {
-        guard let plan else { return nil }
-        return SampleApproval(
-            id: revision, session: session, plan: plan, scannedAt: scannedAt, rules: rules, items: included)
-    }
+    var pendingRequest: ReviewRequest?
 
     func clean(reviewed: SampleApproval? = nil, delay: Duration = .milliseconds(750)) async {
         guard !isRoutine || reviewed != nil, let current = review else { return }
@@ -264,6 +260,7 @@ extension CleanupPreview {
                     expiry = expireAfterReviewWindow()
                 }
             }
+            pendingRequest = nil
             (skipped, cachesOnly) = dailyRefresh.restore(in: plan, passive: passive)
             if skipped.isEmpty { skipped = initialExclusions }
         } catch {
@@ -293,6 +290,7 @@ extension CleanupPreview {
     }
 
     private func clearSelection() {
+        pendingRequest = nil
         cachesOnly = []
         skipped = initialExclusions
     }

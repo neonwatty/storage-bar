@@ -30,8 +30,22 @@ function timestamp(value: unknown, now: number) {
 function parseReceipts(version: Version, rows: unknown, now: number) {
   check(Array.isArray(rows));
   const ids = new Set<string>();
+  const requests = new Set<string>();
   return rows.map((value) => {
-    const row = fields(value, ["id", "date", "results"]);
+    const linked = version === 6 && Object.hasOwn(object(value), "requestID");
+    const row = fields(value, [
+      "id",
+      "date",
+      "results",
+      ...(linked ? ["requestID"] : []),
+    ]);
+    const context: { requestID?: string } = {};
+    if (linked) {
+      const requestID = text(row.requestID);
+      check(uuid.test(requestID));
+      unique(requests, requestID.toLowerCase());
+      context.requestID = requestID;
+    }
     const id = text(row.id);
     check(uuid.test(id));
     unique(ids, id.toLowerCase());
@@ -55,7 +69,7 @@ function parseReceipts(version: Version, rows: unknown, now: number) {
       },
     );
     check(results.length > 0);
-    return { id, date, results };
+    return { id, date, results, ...context };
   });
 }
 
@@ -125,14 +139,15 @@ function header(value: unknown, clock: number, explicit: boolean) {
       version === 2 ||
       version === 3 ||
       version === 4 ||
-      version === 5,
+      version === 5 ||
+      (explicit && version === 6),
   );
   const keys = ["schemaVersion", "observedAt", "freeBytes", "held", "receipts"];
-  keys.push(...(version === 5 ? ["review", "candidates"] : ["ready"]));
+  keys.push(...(version >= 5 ? ["review", "candidates"] : ["ready"]));
   const fixture: { fixtureOffsetMilliseconds?: number } = {};
   if (
     explicit &&
-    version === 5 &&
+    version >= 5 &&
     Object.hasOwn(snapshot, "fixtureOffsetMilliseconds")
   ) {
     keys.push("fixtureOffsetMilliseconds");
@@ -158,7 +173,7 @@ export function decode(value: unknown, clock: number, explicit: boolean) {
   const seen = new Set<string>();
   const candidates = parseCandidates(
     version,
-    version === 5 ? row.candidates : row.ready,
+    version >= 5 ? row.candidates : row.ready,
     seen,
   );
   for (const { target } of candidates)
@@ -181,17 +196,17 @@ export function decode(value: unknown, clock: number, explicit: boolean) {
       ),
     );
   }
-  const ready = version === 5 ? verifyCoverage(candidates, held) : candidates;
+  const ready = version >= 5 ? verifyCoverage(candidates, held) : candidates;
   checkStatusScope(ready, held, receipts);
   const base = { version, receipts, now, fixture };
   if (row.observedAt === null) {
     check(row.freeBytes === null && seen.size === 0);
-    if (version === 5) check(row.review === null);
+    if (version >= 5) check(row.review === null);
     return { ...base, inventory: null };
   }
   const observedAt = timestamp(row.observedAt, now);
   const freeBytes = integer(row.freeBytes);
-  const context = version === 5 ? review(row.review, candidates) : null;
+  const context = version >= 5 ? review(row.review, candidates) : null;
   return {
     ...base,
     inventory: { observedAt, freeBytes, ready, held, review: context },

@@ -6,6 +6,11 @@ struct ImageConfirmation: View {
     let preview: CleanupPreview
     let approval: SampleApproval
 
+    var canConfirm: Bool {
+        guard !preview.isBusy, preview.canReview, let current = preview.review else { return false }
+        return current.id == approval.id && current.requestID == approval.requestID
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Remove this image?")
@@ -19,13 +24,17 @@ struct ImageConfirmation: View {
                 }
             }
             Text("Space reclaimed is unknown.").foregroundStyle(.secondary)
+            if !canConfirm {
+                Text("This review changed or expired. Cancel and review the image again.")
+                    .foregroundStyle(.secondary)
+            }
             Divider()
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel, action: cancel)
                     .keyboardShortcut(.cancelAction)
                 Button("Clean 1 item", role: .destructive, action: approve)
-                    .disabled(preview.isBusy || !preview.canReview || preview.review?.id != approval.id)
+                    .disabled(!canConfirm)
             }
         }
         .padding()
@@ -38,7 +47,10 @@ struct ImageConfirmation: View {
     }
 
     private func approve() {
-        dismiss()
-        Task { await preview.clean(reviewed: approval) }
+        Task {
+            guard canConfirm else { return }
+            dismiss()
+            await preview.clean(reviewed: approval)
+        }
     }
 }

@@ -2,7 +2,7 @@ import { basename, resolve } from "node:path";
 import { object } from "./config.js";
 import { check, fields, text, unique } from "./status-json.js";
 
-export type Version = 1 | 2 | 3 | 4 | 5;
+export type Version = 1 | 2 | 3 | 4 | 5 | 6;
 
 const imageID = /^sha256:[a-f0-9]{64}$/;
 const repository =
@@ -71,10 +71,10 @@ export function targets<T>(
       worktree ||
       container ||
       image ||
-      (version === 5 && resource === "generated-output");
-    if (version === 5) check(typed);
-    const coverage = version === 5 && worktree && !held;
-    const named = version === 5 && container && !held;
+      (version >= 5 && resource === "generated-output");
+    if (version >= 5) check(typed);
+    const coverage = version >= 5 && worktree && !held;
+    const named = version >= 5 && container && !held;
     const includeReferences = image && !held;
     const keys = ["target", ...names];
     if (typed) keys.push("resource");

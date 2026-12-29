@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import Testing
 
@@ -72,16 +73,32 @@ struct PolicyEditorTests {
         }
     }
 
-    private func preview(_ worker: Worker) -> CleanupPreview {
+    private func preview(_ worker: Worker, requests: Bool = false) -> CleanupPreview {
         let scanner = ProjectScanner(policyEnabled: true) { try await worker.exchange($0) }
-        let runner = CacheRunner(base: base, scanner: scanner, routine: true)
+        let runner = CacheRunner(base: base, scanner: scanner, routine: true, requests: requests)
         return CleanupPreview(routine: runner, policyEnabled: true)
     }
 
-    @Test func rulesRetireReviewAndPublishedStatusUntilRescan() async throws {
+    private func expectRetiredStatus(requests: Bool) throws {
+        let status = try Data(contentsOf: base.appending(component: "status.json"))
+        let json = try #require(JSONSerialization.jsonObject(with: status) as? [String: Any])
+        #expect(json["schemaVersion"] as? Int == (requests ? 6 : 5))
+        #expect(json["review"] is NSNull)
+        #expect(json["observedAt"] is NSNull)
+        #expect((json["candidates"] as? [Any])?.isEmpty == true)
+        if requests {
+            let writer = open(base.appending(component: "review.fifo").path, O_WRONLY | O_NOFOLLOW | O_NONBLOCK)
+            let failure = errno
+            if writer >= 0 { close(writer) }
+            #expect(writer == -1 && failure == ENXIO)
+        }
+    }
+
+    @Test(arguments: [true, false])
+    func rulesRetireReviewAndPublishedStatusUntilRescan(requests: Bool) async throws {
         defer { try? FileManager.default.removeItem(at: base) }
         let worker = try Worker()
-        let review = preview(worker)
+        let review = preview(worker, requests: requests)
         let workspace = ReviewWorkspace(sample: CleanupPreview(), routine: review, sampleLaunch: false)
         workspace.show(.reports)
         #expect(workspace.active === review && !workspace.allowsDailyReports)
@@ -101,12 +118,7 @@ struct PolicyEditorTests {
         await editor.save()
         #expect(review.rulesChanged && !review.canReview)
         #expect(workspace.eligibleCount(reportCount: 2) == 0)
-        let status = try Data(contentsOf: base.appending(component: "status.json"))
-        let json = try #require(JSONSerialization.jsonObject(with: status) as? [String: Any])
-        #expect(json["schemaVersion"] as? Int == 5)
-        #expect(json["review"] is NSNull)
-        #expect(json["observedAt"] is NSNull)
-        #expect((json["candidates"] as? [Any])?.isEmpty == true)
+        try expectRetiredStatus(requests: requests)
         await review.clean(reviewed: prior, delay: .zero)
         await review.scan(delay: .zero)
         #expect(review.ready.map(\.name) == [".next-local"])
@@ -114,7 +126,7 @@ struct PolicyEditorTests {
         #expect(editor.draft.stoppedDays == 12)
         editor.draft = original.editable
         await editor.save()
-        let reopened = preview(worker)
+        let reopened = preview(worker, requests: requests)
         await reopened.loadSample()
         #expect(reopened.policy?.saved?.editable == original.editable)
         #expect(reopened.policy?.saved?.configFingerprint != original.configFingerprint)
@@ -136,13 +148,14 @@ struct PolicyEditorTests {
     @Test func aLostSaveReplyNeedsNewEvidenceBeforeShowingRulesOrCandidates() async throws {
         defer { try? FileManager.default.removeItem(at: base) }
         let worker = try Worker()
-        let review = preview(worker)
+        let review = preview(worker, requests: true)
         await review.loadSample()
         let editor = try #require(review.policy)
         await worker.loseNextReply()
         editor.generatedDays = 10
         await editor.save()
         #expect(editor.uncertain && editor.saved == nil)
+        try expectRetiredStatus(requests: true)
         #expect(review.ready.isEmpty && !review.canReview)
         await review.scan(delay: .zero)
         #expect(editor.saved?.editable.generatedDays == 10)

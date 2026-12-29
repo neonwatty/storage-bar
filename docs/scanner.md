@@ -145,9 +145,23 @@ Signed engine rehearsals project `fixtureOffsetMilliseconds` for their synthetic
 
 - Exit 0 means fresh status, a found receipt or a proposed selection.
 - Exit 1 means invalid arguments.
-- Exit 2 means stale, unavailable or refused. After 24 hours Ready is empty and the CLI omits review choices. A missing, invalid or incomplete snapshot differs from a fresh empty review. A failed scan or active batch suppresses inventory. Completed receipts remain readable without fresh inventory. Proposals require schema 5. A changed UUID, duplicate, unknown, held, reordered or overlapping target, or an image mixed with another selection yields no proposal.
+- Exit 2 means stale, unavailable or refused. After 24 hours Ready is empty and the CLI omits review choices. A missing, invalid or incomplete snapshot differs from a fresh empty review. A failed scan or active batch suppresses inventory. Completed receipts remain readable without fresh inventory. Proposals require schema 5 or 6. A changed UUID, duplicate, unknown, held, reordered or overlapping target, or an image mixed with another selection yields no proposal.
 
-These three commands only read the snapshot and print JSON. They never contact a worker, scan targets, claim approval, change selection or write the journal. File checks cannot establish trust against a same-user rewrite. Compare the proposal with **Quick Review** and use **Edit Selection** in the app. There is no proposal import or execution command. A future dispatch must compare the entire selection and observation to the app’s current review, obtain a separate in-app owner decision and recheck through the same worker.
+These three commands only read the snapshot and print JSON. They never contact a worker, scan targets, claim approval, change selection or write the journal. File checks cannot establish trust against a same-user rewrite. Compare the proposal with **Quick Review** and use **Edit Selection** in the app.
+
+### Request an in-app review
+
+Only [signed routine rehearsals](testing.md#requested-cleanup-rehearsal) publish schema 6. It retains the schema 5 inventory and allows a separate `requestID` on a linked receipt. The CLI requires an explicit fixture snapshot. Ordinary releases, pilot scans, Sample Data and daily reports have no request reader.
+
+```sh
+node Scanner/dist/maintenance/cli.js request --snapshot "$absolute_file" --observation "$observation_id" --target "$first"
+```
+
+Use the same ordered targets as `propose`. Keep Quick Review open. The app shows one pending suggestion, leaves the current selection alone and uses the existing **Edit Selection** controls. The owner checks the exact selected paths or IDs, effects and coverage before choosing **Clean**. Only that click creates a new app approval. For images, inspect the references in **Review Image** before confirming. A different selection still needs its own decision and gives the waiting caller no matching receipt.
+
+The running fixture opens `review.fifo` in its private snapshot directory. Each request is one JSON array terminated by a newline, at most 512 bytes. In order, its fields are protocol version 1, request UUID, Unix expiry in milliseconds, SHA-256 of the exact published snapshot bytes, ordered zero-based candidate indices and corresponding expected effect names. No executable text, worker credential or approval crosses the pipe. The app checks the digest against its own publication and builds the suggested items from its in-memory review. A changed observation, policy, engine, identity, coverage or reference set invalidates the request. The existing worker rechecks the approved batch and uses the same single-use claim. Only the app updates History.
+
+The CLI waits up to two minutes, bounded by scan expiry. Exit 0 returns the same JSON as `receipt --id` for a new matching receipt. Check each outcome for holds, partial completion or uncertainty. Exit 1 means invalid arguments. Exit 2 means the request did not yield a matching receipt. A timeout or lost reply cannot rule out an owner-authorized attempt. Inspect History before retrying. Relaunch recovers the original receipt without dispatching an unfinished item. A request UUID only links that result to the waiting CLI. It cannot authorize another attempt.
 
 ## Rollout
 

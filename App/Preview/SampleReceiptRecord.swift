@@ -10,6 +10,7 @@ struct SampleReceiptRecord: Identifiable, Sendable {
     let date: Date
     let results: [CleanupOutcome]
     let space: Space
+    var requestID: UUID?
 
     var summary: String {
         let groups: [(String, (CleanupOutcome.Status) -> Bool)] = [

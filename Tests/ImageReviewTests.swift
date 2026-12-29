@@ -68,6 +68,32 @@ struct ImageReviewTests {
         #expect(await worker.paths == [fixture.base])
     }
 
+    @Test func imageConfirmationTracksTheCapturedRequestWhileTheScanStaysFresh() async throws {
+        defer { try? FileManager.default.removeItem(at: base) }
+        let worker = Worker(fixture, [.pair], status: "removed")
+        let preview = review(worker)
+        await preview.loadSample()
+        preview.toggle(try #require(preview.ready.first))
+        let initial = try #require(preview.review)
+        let ordinary = ImageConfirmation(preview: preview, approval: initial)
+        #expect(ordinary.canConfirm)
+        let now = Date.now
+        let expiry = Int64(now.addingTimeInterval(90).timeIntervalSince1970 * 1000)
+        let fields: [Any] = [1, UUID().uuidString, expiry, "digest", [0], ["removeImageAndReferences"]]
+        let message = try JSONSerialization.data(withJSONObject: fields)
+        preview.pendingRequest = try ReviewRequest(message: message, digest: "digest", plan: initial.plan, now: now)
+        #expect(!ordinary.canConfirm)
+        let linked = try #require(preview.review)
+        let sheet = ImageConfirmation(preview: preview, approval: linked)
+        #expect(sheet.canConfirm)
+        preview.pendingRequest = nil
+        #expect(preview.review?.id == linked.id)
+        #expect(!sheet.canConfirm)
+        await preview.clean(reviewed: linked, delay: .zero)
+        #expect(await worker.paths.isEmpty)
+        #expect(preview.history.isEmpty)
+    }
+
     @Test func relaunchBeforeClockRefreshPreservesTheInterruptedAttemptTimeline() async throws {
         defer { try? FileManager.default.removeItem(at: base) }
         let worker = Worker(fixture, [.pair], status: "removed")

@@ -28,6 +28,7 @@ struct CacheBatch: JournalBatch, Sendable, Equatable {
 
     let id: UUID
     let date: Date
+    let requestID: UUID?
     let observationID: UUID
     let scannedAt: Date
     let fingerprint: String
@@ -40,6 +41,7 @@ struct CacheBatch: JournalBatch, Sendable, Equatable {
 
     init(_ approval: SampleApproval, base: URL) {
         id = approval.id
+        requestID = approval.requestID
         date = ReviewClock.now
         observationID = approval.plan.report.observationID
         scannedAt = approval.scannedAt
@@ -51,7 +53,7 @@ struct CacheBatch: JournalBatch, Sendable, Equatable {
     }
 
     func follows(_ previous: Self) -> Bool {
-        previous.completedAt == nil && id == previous.id && date == previous.date
+        previous.completedAt == nil && id == previous.id && requestID == previous.requestID && date == previous.date
             && observationID == previous.observationID && scannedAt == previous.scannedAt
             && fingerprint == previous.fingerprint && engine == previous.engine
             && rules == previous.rules && before == previous.before
@@ -81,6 +83,7 @@ struct CacheBatch: JournalBatch, Sendable, Equatable {
                 item: attempt.target.item,
                 status: attempt.result?.status ?? .unverified("Incomplete receipt"))
         }
-        return SampleReceiptRecord(id: id, date: date, results: results, space: .observed(before, after))
+        return SampleReceiptRecord(
+            id: id, date: date, results: results, space: .observed(before, after), requestID: requestID)
     }
 }
