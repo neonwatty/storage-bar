@@ -625,6 +625,8 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Adapter recheck** On the tree from `ced2bb7`, 17 focused tests passed including the list guard from #25. The adapter held a stop changed during the final engine check, preserved the first verified result after later drift and refused to replay an ambiguous operation. Local checks passed 289 scanner and 124 Swift tests without skips. The separate app walkthrough belongs to 7b. The PR records independent review and hosted checks.
 
+**Recovery check** Independent review of [#26](https://github.com/neonwatty/storage-bar/pull/26) found that inspecting an interrupted setup before resuming it could prevent the worker from scanning the completed run. A regression at `1adcb85` reproduced the failure after a lost response to the first start. The worker now starts from the first observation marked complete for the setup phase. The partial state still cannot bind. After recovery and resume, the scan returns both exact IDs without further effects.
+
 #### 7b — Connect container Review and History
 
 - [ ] **Work** After 7a and [test app integration](#7-integration--connect-the-test-app-to-orbstack), display stop age, hold reasons and exact selection. Document opt-in at creation. Exclude running-job stop proposals from removal.

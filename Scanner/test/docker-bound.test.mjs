@@ -135,3 +135,30 @@ test("a container arriving during scanner inventory is never inspected", (t) => 
   assert.equal(engine.effects.length, initial);
   assert(!readdirSync(engine.dir).some((x) => x.startsWith("observation-")));
 });
+
+test("a partial inspection does not replace the first completed setup after recovery", (t) => {
+  const engine = fixture(t);
+  engine.run("preflight");
+  engine.onEffect = ([group, command]) => {
+    if (group === "container" && command === "start") {
+      throw new Error("Lost start response");
+    }
+  };
+  assert.throws(() => engine.run("setup"), /Lost start response/);
+  engine.onEffect = undefined;
+  engine.run("recover");
+  const partial = engine.run("inspect");
+  assert.equal(partial.inventory.containers.length, 1);
+  assert.throws(() => bind(engine.dir, 0, engine.connect));
+  engine.run("resume");
+  const count = engine.effects.length;
+  const plan = review(engine, 0);
+  assert.deepEqual(
+    plan.entries
+      .filter((row) => row.resource === "container")
+      .map((row) => row.target)
+      .sort(),
+    engine.containers.map((item) => item.Id).sort(),
+  );
+  assert.equal(engine.effects.length, count);
+});

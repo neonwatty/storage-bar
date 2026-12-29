@@ -53,7 +53,10 @@ function withFixture(binding, open, body) {
   return withJournal(dir, false, (journal, expected, lock) => {
     const { state, records } = journal;
     const initial = records.find(
-      (record) => record.phase === "setup" && record.event === "observed",
+      (record) =>
+        record.phase === "setup" &&
+        record.event === "observed" &&
+        record.observedPhase === record.phase,
     );
     assert(initial, "Missing verified setup");
     assert.deepEqual(
