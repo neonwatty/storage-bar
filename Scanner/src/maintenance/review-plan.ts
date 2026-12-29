@@ -6,7 +6,7 @@ import {
   type HistorySource,
 } from "./history.js";
 import { completeHistory } from "./history-archive.js";
-import type { Selection } from "./review.js";
+import type { ReviewTarget, Selection } from "./review.js";
 
 type RecordFields = Record<string, unknown>;
 
@@ -117,4 +117,32 @@ export function requireImageScope(snapshot: unknown, selected: Selection[]) {
       throw new Error("Image verification scope changed");
   }
   if (expected.size) throw new Error("Image verification scope changed");
+}
+
+export function includeCheckoutProof(
+  candidates: Selection[],
+  selected: ReviewTarget[],
+) {
+  for (const row of selected) {
+    const source = candidates.find((item) => item.target === row.target);
+    const proof = object(object(source?.checkpoint).worktreeIdentity);
+    const { branch } = proof;
+    if (branch !== undefined && typeof branch !== "string")
+      throw new Error("Invalid worktree branch");
+    row.checkout = {
+      head: String(proof.head),
+      rootId: String(proof.rootId),
+      ...(branch !== undefined ? { branch } : {}),
+    };
+  }
+}
+
+export function countHolds(input: RecordFields[]) {
+  const counts = new Map<string, number>();
+  for (const row of input)
+    if (row.decision === "hold" && Array.isArray(row.reasons))
+      for (const reason of row.reasons)
+        if (typeof reason === "string")
+          counts.set(reason, (counts.get(reason) ?? 0) + 1);
+  return Object.fromEntries([...counts].sort(([a], [b]) => a.localeCompare(b)));
 }

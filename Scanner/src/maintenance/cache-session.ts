@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { isAbsolute } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import type { CacheStatus } from "./cache-selection.js";
+import type { CacheStatus, WorktreeFixtures } from "./cache-selection.js";
 import { absent, pendingCache } from "./cache-staging.js";
 import { prepareCacheBatch } from "./cleanup.js";
 import { type ConfigMode, loadConfig, object } from "./config.js";
@@ -106,6 +106,7 @@ function pilotRemoval(
 function encodedReport(
   plan: Review["plan"],
   removal: ReturnType<typeof pilotRemoval>,
+  worktreeRehearsal: boolean,
 ) {
   let confirmedPilotID: string | undefined;
   if (removal) {
@@ -130,8 +131,23 @@ function encodedReport(
       // Missing filesystem evidence leaves the fresh report unconfirmed.
     }
   }
-  const output = confirmedPilotID ? { ...plan, confirmedPilotID } : plan;
+  const output = worktreeRehearsal
+    ? { ...plan, worktreeRehearsal }
+    : confirmedPilotID
+      ? { ...plan, confirmedPilotID }
+      : plan;
   return Buffer.from(JSON.stringify(output)).toString("base64");
+}
+
+function sessionMode(
+  configPath: string,
+  pilot: boolean | "batches",
+): ConfigMode {
+  requireValid(
+    isAbsolute(configPath) &&
+      (typeof pilot === "boolean" || pilot === "batches"),
+  );
+  return pilot === "batches" ? "batches" : pilot ? "pilot" : "standard";
 }
 
 // One trusted connection owns one session. It supplies the effective config
@@ -141,13 +157,12 @@ export function createCacheSession(
   checkInventory?: (entries: readonly Entry[]) => void,
   pilot: boolean | "batches" = false,
   authorized?: () => boolean,
+  worktreeFixtures?: WorktreeFixtures,
 ) {
+  const mode = sessionMode(configPath, pilot);
   requireValid(
-    isAbsolute(configPath) &&
-      (typeof pilot === "boolean" || pilot === "batches"),
+    !worktreeFixtures || (mode === "batches" && checkInventory && authorized),
   );
-  const mode: ConfigMode =
-    pilot === "batches" ? "batches" : pilot ? "pilot" : "standard";
   const seen = new Set<string>();
   const issued = new Set<string>();
   let review: Review | undefined;
@@ -167,7 +182,7 @@ export function createCacheSession(
       return {
         requestID,
         token,
-        report: encodedReport(plan, removal),
+        report: encodedReport(plan, removal, !!worktreeFixtures),
       };
     }
     requireValid(
@@ -186,6 +201,7 @@ export function createCacheSession(
         configPath,
         mode,
         authorized,
+        worktreeFixtures,
       );
       review.selection = { batch, id, targets, index: 0 };
       issued.add(id.toLowerCase());

@@ -14,6 +14,7 @@ export function inspectFiles(
   root: string,
   checkout = true,
   fingerprintRoot = root,
+  movingPointer?: string,
 ) {
   const hash = createHash("sha256");
   const device = lstatSync(root, { bigint: true }).dev;
@@ -39,6 +40,9 @@ export function inspectFiles(
       const st = lstatSync(path, { bigint: true });
       if (st.dev !== device) throw new Error("Worktree contains a mount");
       latest = Math.max(latest, modifiedAt(st));
+      // Git rewrites only its reciprocal path pointer when moving a checkout.
+      // Its timestamp still counts as activity and callers verify its contents.
+      if (path === movingPointer) continue;
       hash.update(
         JSON.stringify([
           join(fingerprintRoot, relative(root, path)),

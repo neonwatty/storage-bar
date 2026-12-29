@@ -6,7 +6,9 @@ import { dayMs } from "./model.js";
 import { beneath } from "./system.js";
 import { reviewHistory } from "./history-archive.js";
 import {
+  countHolds,
   imageSelections,
+  includeCheckoutProof,
   readReviewPlan,
   requireImageScope,
 } from "./review-plan.js";
@@ -28,16 +30,7 @@ export interface Selection {
 
 export interface ReviewTarget extends Omit<Selection, "checkpoint"> {
   argv?: string[];
-}
-
-function countHolds(input: RecordFields[]) {
-  const counts = new Map<string, number>();
-  for (const row of input)
-    if (row.decision === "hold" && Array.isArray(row.reasons))
-      for (const reason of row.reasons)
-        if (typeof reason === "string")
-          counts.set(reason, (counts.get(reason) ?? 0) + 1);
-  return Object.fromEntries([...counts].sort(([a], [b]) => a.localeCompare(b)));
+  checkout?: { rootId: string; head: string; branch?: string };
 }
 
 function path(input: unknown): input is string {
@@ -287,6 +280,7 @@ export function verificationScope(
   const report = selections(snapshot, bucket, archiveFile);
   const selected = reviewTargets(report, target);
   if (!selected.length) throw new Error("No targets to verify");
+  if (bucket === "worktree") includeCheckoutProof(report.selected, selected);
   if (bucket === "image" && !target) requireImageScope(snapshot, selected);
   return { targets: selected, engine: report.engine };
 }

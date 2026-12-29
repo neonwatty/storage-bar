@@ -17,7 +17,7 @@ import { inventoryWorktrees } from "../dist/maintenance/worktree-plan.js";
 import { readActivity } from "../dist/maintenance/activity.js";
 import { loadConfig } from "../dist/maintenance/config.js";
 import { dayMs } from "../dist/maintenance/model.js";
-import { npmInputs, npmPaths } from "./cache-fixture.mjs";
+import { npmInputs, npmPaths, registrationPaths } from "./cache-fixture.mjs";
 import { command } from "../dist/maintenance/system.js";
 
 const now = Date.parse("2026-12-04T12:00:00Z");
@@ -37,9 +37,7 @@ function ageTree(path, time) {
     join(path, "app.js"),
     ...npmPaths(path),
     join(path, ".env"),
-    join(gd, "HEAD"),
-    join(gd, "index"),
-    join(gd, "logs/HEAD"),
+    ...registrationPaths(path, gd),
   ];
   for (const target of candidates) {
     if (existsSync(target)) utimesSync(target, new Date(time), new Date(time));

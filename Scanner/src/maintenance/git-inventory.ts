@@ -5,11 +5,13 @@ import { beneath, type Command, modifiedAt } from "./system.js";
 export interface Worktree {
   path: string;
   head: string | null;
+  branch: string | null;
   main: boolean;
   guarded: boolean;
 }
 
 export interface Checkout {
+  gitDirectory: string;
   generated: string[];
   changed: boolean;
   untracked: boolean;
@@ -62,6 +64,7 @@ export function worktrees(run: Command, project: string): Worktree[] {
     return {
       path,
       head: rest.find((line) => line.startsWith("HEAD "))?.slice(5) ?? null,
+      branch: rest.find((line) => line.startsWith("branch "))?.slice(7) ?? null,
       main: index === 0,
       guarded: rest.some((line) => /^(locked|prunable)( |$)/.test(line)),
     };
@@ -161,6 +164,7 @@ export function inspectCheckout(run: Command, root: string): Checkout {
     childPath(root, path),
   );
   return {
+    gitDirectory: gd,
     generated: generated.map((path) => childPath(root, path)),
     changed: working.trackedChanges,
     untracked: working.untracked.length > 0,
@@ -220,4 +224,15 @@ export function published(
   return (
     git(run, project, "merge-base", "--is-ancestor", head, ref).status === 0
   );
+}
+
+export function branchAt(
+  run: Command,
+  project: string,
+  branch: string,
+  head: string,
+) {
+  if (!branch.startsWith("refs/heads/")) return false;
+  const ref = git(run, project, "show-ref", "--verify", "--hash", branch);
+  return ref.status === 0 && ref.output.trim() === head;
 }
