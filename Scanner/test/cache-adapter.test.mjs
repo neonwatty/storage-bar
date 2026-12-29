@@ -13,9 +13,9 @@ import { URL } from "node:url";
 import { test } from "node:test";
 import { fixture, generatedFile } from "./cache-fixture.mjs";
 
-// Keep exercising the real adapter in a disposable test process. The public
+// Keep exercising the standard adapter in a disposable test process. The public
 // CLI has no version of this dispatch path or injection point.
-function runWorker(f) {
+function runAdapter(f) {
   const url = new URL("../dist/maintenance/cleanup.js", import.meta.url);
   const config = f.args.indexOf("--config");
   const target = f.args.indexOf("--target");
@@ -44,7 +44,7 @@ function runWorker(f) {
 test("a nested change after the plan holds the directory and preserves links", (t) => {
   const f = fixture(t);
   symlinkSync(join(f.path, ".gitignore"), join(f.target, "link"));
-  const result = runWorker(f);
+  const result = runAdapter(f);
   assert.equal(result.at(-1).status, "held");
   assert.equal(result[0].target, f.target);
   assert.ok(existsSync(generatedFile(f.target)));
@@ -58,7 +58,7 @@ test("an active schedule protects a path with no matching chat", (t) => {
     join(job, "automation.toml"),
     'status = "ACTIVE"\nprompt = "' + f.path + '"',
   );
-  const result = runWorker(f);
+  const result = runAdapter(f);
   assert.equal(result.at(-1).status, "held");
   assert.ok(existsSync(f.target));
 });
@@ -73,7 +73,7 @@ echo n/unrelated
 if [ ! -d "${f.path}/.next" ]; then echo changed > "${generatedFile(f.target)}"; fi
 `,
   );
-  const result = runWorker(f);
+  const result = runAdapter(f);
   assert.equal(result.at(-1).status, "held");
   assert.ok(existsSync(f.target));
   assert.ok(!existsSync(join(f.path, ".next")));
@@ -93,16 +93,16 @@ function withOverride(t) {
 test("changing effective settings invalidates approval even if the cache still qualifies", (t) => {
   const { f, config, policy } = withOverride(t);
   writeFileSync(config, JSON.stringify({ ...policy, worktreeDays: 21 }));
-  const result = runWorker(f);
+  const result = runAdapter(f);
   assert.equal(result.at(-1).status, "held");
   assert.equal(result[0].target, f.target);
   assert.ok(f.targets.every((p) => existsSync(generatedFile(p))));
 });
 
-test("an explicit config and target leave siblings intact in the worker", (t) => {
+test("an explicit config and target leave siblings intact in the standard adapter", (t) => {
   const { f } = withOverride(t);
   const sibling = join(f.path, ".next");
-  const results = runWorker(f);
+  const results = runAdapter(f);
   assert.deepEqual(
     results.map((r) => [r.target, r.status]),
     [[f.target, "removed"]],

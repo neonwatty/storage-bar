@@ -56,7 +56,9 @@ export function applyRequest(raw: string, options: ApplyOptions) {
     config !== undefined &&
     configFingerprint(loadConfig(config, "batches")) !== policyFingerprint
   )
-    throw new Error("Effective policy changed");
+    throw new Error(
+      "Effective policy changed. Check the config and the fixture HOME.",
+    );
   const paths = candidates
     .filter(
       (row) =>

@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import process from "node:process";
+import { URL } from "node:url";
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { applyRequest } from "../dist/maintenance/apply-request.js";
-import { configFingerprint, loadConfig } from "../dist/maintenance/config.js";
+import { loadConfig } from "../dist/maintenance/config.js";
 import { dayMs } from "../dist/maintenance/model.js";
 import { fixture } from "./cache-fixture.mjs";
 
-function paired(f) {
-  const plan = JSON.parse(readFileSync(f.file, "utf8"));
+function paired(f, plan = JSON.parse(readFileSync(f.file, "utf8"))) {
   const review = {
     observationID: randomUUID(),
     engine: plan.dockerHistory.engineId,
@@ -67,21 +69,70 @@ test("legacy cache selectors narrow an exact app review without granting authori
   assert(f.targets.every(existsSync));
 });
 
-test("explicit apply config uses the worker's seven-day override and rejects a new protection", (t) => {
-  const f = fixture(t);
-  const { snapshot } = paired(f);
+function inFixture(f, program, input) {
+  const result = execFileSync(
+    process.execPath,
+    ["--input-type=module", "--eval", program],
+    {
+      env: f.env,
+      input: JSON.stringify(input),
+      encoding: "utf8",
+      timeout: 30_000,
+    },
+  );
+  return JSON.parse(result);
+}
+
+test("explicit config matches the worker only with the same home and protections", (t) => {
+  const f = fixture(t, "separate");
   const config = f.configPath;
-  const effective = loadConfig(config, "batches");
-  assert.equal(effective.worktreeDays, 7);
+  const session = new URL(
+    "../dist/maintenance/cache-session.js",
+    import.meta.url,
+  );
+  const plan = inFixture(
+    f,
+    `
+    import { randomUUID } from "node:crypto";
+    import { readFileSync } from "node:fs";
+    import { createCacheSession } from ${JSON.stringify(session.href)};
+    const config = JSON.parse(readFileSync(0, "utf8"));
+    const scan = createCacheSession(config, undefined, "batches", () => true);
+    const { report } = scan({ operation: "scan", requestID: randomUUID() });
+    console.log(Buffer.from(report, "base64").toString());
+  `,
+    config,
+  );
+  assert.match(plan.activity.interpretation, /worktrees 7d$/);
   assert.equal(loadConfig(config).worktreeDays, 30);
-  snapshot.review.policyFingerprint = configFingerprint(effective);
+  const { snapshot } = paired(f, plan);
   const raw = JSON.stringify(snapshot);
-  assert.deepEqual(applyRequest(raw, { config }).targets, f.targets);
+  assert.throws(() => applyRequest(raw, { config }), /policy changed.*HOME/);
+  const module = new URL(
+    "../dist/maintenance/apply-request.js",
+    import.meta.url,
+  );
+  const check = () =>
+    inFixture(
+      f,
+      `
+    import { readFileSync } from "node:fs";
+    import { applyRequest } from ${JSON.stringify(module.href)};
+    const {raw, config, plan} = JSON.parse(readFileSync(0, "utf8"));
+    try {
+      console.log(JSON.stringify(applyRequest(raw, {config, report: plan})));
+    } catch (error) {
+      console.log(JSON.stringify({error: error.message}));
+    }
+  `,
+      { raw, config, plan },
+    );
+  assert.deepEqual(check().targets, f.targets);
   const data = JSON.parse(readFileSync(config, "utf8"));
   writeFileSync(
     config,
     JSON.stringify({ ...data, protectedPaths: [f.target] }),
   );
-  assert.throws(() => applyRequest(raw, { config }), /policy changed/);
+  assert.match(check().error, /policy changed/);
   assert(f.targets.every(existsSync));
 });
