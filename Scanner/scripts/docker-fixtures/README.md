@@ -1,0 +1,28 @@
+# Disposable OrbStack fixtures
+
+This development tool belongs to [Phase 7 preparation](../../../docs/remaining-plan.md#7-preparation--create-docker-test-resources). It ships outside the scanner package. CI uses an in-memory engine and disposable files. The CLI is for explicitly authorized tests on the designated MacBook Air with OrbStack already running.
+
+Use the scanner's pinned Node version, install from the lockfile and run `npm --prefix Scanner run build`. Keep each run in a fresh, physical 0700 directory outside the checkout under a common 0700 parent. The parent holds the fixture inventory lock. Serialize all other use of the test engine.
+
+Put a 0600 `expected.json` in the run directory with four string fields from the independently verified private preflight.
+
+| Field        | Expected value                                                  |
+| ------------ | --------------------------------------------------------------- |
+| `hostname`   | Node `os.hostname()` on the designated MacBook Air              |
+| `engineId`   | Exact OrbStack Docker engine ID                                 |
+| `cliHash`    | Lowercase SHA-256 hex of the Docker CLI binary                  |
+| `configHash` | Lowercase SHA-256 hex of the original Docker configuration file |
+
+Use the physical absolute run path and replace `ACTION` with one operation at a time.
+
+```sh
+node Scanner/scripts/docker-fixtures.mjs --macbook-air --context orbstack "$run" ACTION
+```
+
+1. Run `preflight` once. Expect an empty engine, default networks and unchanged Docker Desktop routing. A private CLI context points only to the verified local socket. No credentials are copied. Keep the private context, pins and append-only `manifest.jsonl` with the run. Each line contains a `record` and its checksum. Inspect the last record for the inventory, pending intent, completed scanner comparisons and any hold.
+2. Use `setup` to pull the pinned Linux arm64 BusyBox image, tag it and leave two labeled containers exited. Each opts in at creation with `maintenance.disposable=true`. Use `inspect` for an unchanged inventory and `restart` once to verify a later stop for the first container. The scan uses the actual clock. Fresh stops and new unreferenced images must be held. Elapsed-time trials and controlled-clock replay belong to separate checks.
+3. Use `teardown` to retire only unchanged test objects. Expect a closed run with zero images and containers. A failed inspection, a changed host or a running or unrecognized object holds the run. Preserve the journal. Never change the host to force a pass. When testing app-driven cleanup instead, use `verify-empty` after all app receipts to check the baseline without removing anything.
+4. In a separate fresh run, use `preflight`, `controls`, `reference`, then `teardown`. Controls pull the same pin, add a second tag and run a container without the disposable label. A second image imports the verified root layer from a run-owned in-memory archive without building. Check the shared layer IDs and the change from unreferenced to referenced when the new container exits.
+5. In another fresh run use `interrupt` in place of `setup`. It deliberately exits unsuccessfully after the first create succeeds, before recording its ID. Use `recover` to compare the pending operation with direct inspection. This never dispatches a change. Inspect the recorded result before using `resume` for unfinished steps or `teardown` for rollback. An unchanged inventory leaves the step unfinished. An unresolved mismatch prohibits both. If reconciliation confirmed the last effect, use `inspect` to complete verification.
+
+Record the hashes, command results and physical observations privately. A failed pull leaves the pull walkthrough open. Never count a fixture teardown as proof of app-driven removal.
