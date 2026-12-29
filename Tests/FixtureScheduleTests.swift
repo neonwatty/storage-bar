@@ -4,6 +4,7 @@ import Testing
 private final class SyntheticRegistry {
     let job: FixtureJob
     var active: DailyScanTime?
+    var exitCode = 0
 
     init(_ job: FixtureJob) { self.job = job }
 
@@ -34,6 +35,7 @@ private final class SyntheticRegistry {
         """
         gui/\(getuid())/\(job.label) = {
             active count = 0
+            last exit code = \(exitCode)
             path = \(job.plist)
             program = /usr/bin/env
             arguments = {
@@ -204,5 +206,88 @@ struct FixtureScheduleTests {
         let enabled = DailySchedule(time: initial, enabled: true)
         #expect(throws: ScheduleError.unverifiedJob) { try ScheduleEditor(store: store).update(from: off, to: enabled) }
         #expect(registry.active == nil)
+    }
+
+    @Test func settingsRelaunchAndMissedRunAreBasedOnTheVerifiedActivation() throws {
+        let (registry, initial) = try prepare()
+        defer { try? files.removeItem(atPath: job.root) }
+        let store = FixtureStore(job: job, uid: getuid(), zone: { DailySchedule.zone }, run: registry.invoke)
+        let start = try Date("2026-12-31T17:00:00Z", strategy: .iso8601)
+        let seal = try FixtureSeal(job: job).encoded()
+        let driver = FixtureSettingsDriver(store: store, seal: seal, now: { start })
+        let off = DailySchedule(time: initial, enabled: false)
+        let active = DailySchedule(time: initial, enabled: true)
+        #expect(try driver.exchange(nil).schedule == off)
+        let enabled = try driver.exchange(ScheduleEdit(previous: off, requested: active))
+        #expect(enabled.outcome == .waiting)
+        let due = try #require(enabled.next)
+        let reopened = FixtureSettingsDriver(store: store, seal: seal, now: { due.addingTimeInterval(301) })
+        let wake = try reopened.exchange(nil)
+        #expect(wake.outcome == .missed)
+        #expect(wake.next == due.addingTimeInterval(86_400))
+        registry.exitCode = 2
+        let failure = try reopened.exchange(nil)
+        #expect(failure.lastExitFailed && failure.outcome == .missed)
+        let disabled = try reopened.exchange(ScheduleEdit(previous: active, requested: off))
+        #expect(disabled.outcome == .disabled)
+        #expect(disabled.next == nil)
+        #expect(registry.active == nil)
+    }
+
+    @Test func differentIdentityOrChangedPayloadRefusesEditsBeforeTouchingTheJob() throws {
+        let (registry, initial) = try prepare()
+        defer { try? files.removeItem(atPath: job.root) }
+        let store = FixtureStore(job: job, uid: getuid(), zone: { DailySchedule.zone }, run: registry.invoke)
+        let seal = try FixtureSeal(job: job).encoded()
+        let original = try Data(contentsOf: URL(filePath: job.plist))
+        let off = DailySchedule(time: initial, enabled: false)
+        let other = try DailySchedule(time: DailyScanTime(hour: 8, minute: 45), enabled: true)
+        let edit = ScheduleEdit(previous: off, requested: other)
+        let unsealed = FixtureSettingsDriver(store: store, seal: Data(), now: { .now })
+        #expect(throws: ScheduleError.unverifiedJob) { try unsealed.exchange(edit) }
+        try Data("changed".utf8).write(to: URL(filePath: job.root + "/Scanner/daily.mjs"))
+        let altered = FixtureSettingsDriver(store: store, seal: seal, now: { .now })
+        #expect(throws: ScheduleError.unverifiedJob) { try altered.exchange(edit) }
+        #expect(try Data(contentsOf: URL(filePath: job.plist)) == original)
+        #expect(registry.active == nil)
+    }
+
+    @Test func reactivationFromTheDriverDoesNotReuseAnOlderDeadline() throws {
+        let (registry, initial) = try prepare()
+        defer { try? files.removeItem(atPath: job.root) }
+        let store = FixtureStore(job: job, uid: getuid(), zone: { DailySchedule.zone }, run: registry.invoke)
+        let seal = try FixtureSeal(job: job).encoded()
+        let early = try Date("2026-12-31T16:00:00Z", strategy: .iso8601)
+        let late = early.addingTimeInterval(3600)
+        let app = FixtureSettingsDriver(store: store, seal: seal, now: { early })
+        let off = DailySchedule(time: initial, enabled: false)
+        let active = DailySchedule(time: initial, enabled: true)
+        _ = try app.exchange(ScheduleEdit(previous: off, requested: active))
+        _ = try app.exchange(ScheduleEdit(previous: active, requested: off))
+        try store.updateSchedule(ScheduleEdit(previous: off, requested: active), now: { late })
+        let reopened = FixtureSettingsDriver(store: store, seal: seal, now: { late })
+        #expect(try reopened.exchange(nil).outcome == .waiting)
+    }
+
+    @Test func aDeadlineCrossedBeforeBootstrapIsNotAMissedScan() throws {
+        let (registry, initial) = try prepare()
+        defer { try? files.removeItem(atPath: job.root) }
+        let due = try Date("2026-12-31T16:30:00Z", strategy: .iso8601)
+        var clock = due.addingTimeInterval(-1)
+        let store = FixtureStore(
+            job: job, uid: getuid(), zone: { DailySchedule.zone },
+            run: { command in
+                if command.first == "bootstrap" { clock = due.addingTimeInterval(1) }
+                return try registry.invoke(command)
+            })
+        let seal = try FixtureSeal(job: job).encoded()
+        let driver = FixtureSettingsDriver(store: store, seal: seal, now: { clock })
+        let off = DailySchedule(time: initial, enabled: false)
+        let active = DailySchedule(time: initial, enabled: true)
+        _ = try driver.exchange(ScheduleEdit(previous: off, requested: active))
+        let reopened = FixtureSettingsDriver(store: store, seal: seal, now: { due.addingTimeInterval(301) })
+        let reading = try reopened.exchange(nil)
+        #expect(reading.outcome == .waiting)
+        #expect(reading.next == due.addingTimeInterval(86_400))
     }
 }

@@ -20,16 +20,33 @@ struct DailySchedule: Equatable, Sendable {
     let time: DailyScanTime
     let enabled: Bool
 
-    func nextScan(after date: Date) -> Date? {
-        guard enabled, let zone = TimeZone(identifier: Self.zone) else { return nil }
+    static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = zone
+        // Verified schedules always use Phoenix. Never substitute the viewer's time zone.
+        if let phoenix = TimeZone(identifier: zone) { calendar.timeZone = phoenix }
+        return calendar
+    }
+
+    func latestDue(since activation: Date, at now: Date) -> Date? {
+        guard enabled else { return nil }
         let clock = DateComponents(hour: time.hour, minute: time.minute, second: 0)
-        return calendar.nextDate(after: date, matching: clock, matchingPolicy: .strict)
+        guard
+            let due = Self.calendar.nextDate(
+                after: Date(timeIntervalSince1970: now.timeIntervalSince1970.rounded(.down) + 1),
+                matching: clock, matchingPolicy: .strict, direction: .backward),
+            due > activation
+        else { return nil }
+        return due
+    }
+
+    func nextScan(after date: Date) -> Date? {
+        guard enabled, TimeZone(identifier: Self.zone) != nil else { return nil }
+        let clock = DateComponents(hour: time.hour, minute: time.minute, second: 0)
+        return Self.calendar.nextDate(after: date, matching: clock, matchingPolicy: .strict)
     }
 }
 
-enum ScheduleError: Error {
+enum ScheduleError: Error, Equatable {
     case invalidTime
     case unverifiedJob
     case stale
