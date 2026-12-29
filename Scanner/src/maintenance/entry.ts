@@ -137,5 +137,14 @@ export function registrationEvidence(
     modifiedAt(marker.stat),
     modifiedAt(admin),
   );
-  return { id, latest, stable, adminTimes, rootMtime, pointers };
+  return {
+    id,
+    latest,
+    stable,
+    adminTimes,
+    rootMtime,
+    rootCtime: checkout.ctimeNs,
+    rootMode: checkout.mode,
+    pointers,
+  };
 }

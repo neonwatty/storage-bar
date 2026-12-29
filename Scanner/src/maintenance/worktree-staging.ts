@@ -30,14 +30,17 @@ interface Attempt {
   verified: (expected?: string, physical?: string) => boolean;
 }
 
-type Moved = Attempt & { registrationId: string };
+type Moved = Attempt & { registrationId: string; rootCtime: bigint };
 
 export { pendingWorktree } from "./worktree-paths.js";
 
-function sameData({ row, registration }: Attempt, path: string) {
+function sameData({ row, registration, rootCtime }: Moved, path: string) {
+  const root = lstatSync(path, { bigint: true });
   return (
     identity(path) === row.worktreeIdentity.rootId &&
-    lstatSync(path, { bigint: true }).mtimeNs === registration.rootMtime &&
+    root.mtimeNs === registration.rootMtime &&
+    root.ctimeNs === rootCtime &&
+    root.mode === registration.rootMode &&
     inspectFiles(path, true, row.target).fingerprint ===
       row.worktreeIdentity.fingerprint
   );
@@ -175,7 +178,8 @@ function unregister(attempt: Moved, stage: Stage): CacheStatus {
       absent(row.target) &&
       approved(),
   );
-  if (!confirmed() || !absent(stage.data)) return "unverified";
+  if (!confirmed() || !absent(stage.data) || evidence !== attempt.evidence())
+    return "unverified";
   rmdirSync(stage.recovery);
   unlinkSync(stage.slot);
   rmdirSync(stage.root);
@@ -194,6 +198,7 @@ function expectedMove(
   return (
     after.adminTimes === before.adminTimes &&
     after.rootMtime === before.rootMtime &&
+    after.rootMode === before.rootMode &&
     after.pointers.every(
       ({ changed, modified }, index) =>
         changed === before.pointers[index]?.changed ||
@@ -202,11 +207,9 @@ function expectedMove(
   );
 }
 
-export function stageCheckout(attempt: Attempt): CacheStatus {
-  const { run, row, directory, registration: before } = attempt;
+function moveCheckout(run: Command, row: WorktreeTarget, stage: Stage) {
+  let moved = false;
   try {
-    const stage = stagePaths(row.target);
-    const start = Date.now();
     const move = git(
       run,
       row.project,
@@ -216,21 +219,35 @@ export function stageCheckout(attempt: Attempt): CacheStatus {
       row.target,
       stage.moved,
     );
-    if (move.status !== 0) {
-      retireEmpty(stage, row.target, row.worktreeIdentity.rootId);
-      return "unverified";
-    }
-    if (
-      !stage.intact() ||
-      !absent(row.target) ||
-      identity(stage.slot) !== stage.slotId
-    )
-      return "unverified";
+    moved =
+      move.status === 0 &&
+      stage.intact() &&
+      absent(row.target) &&
+      identity(stage.slot) === stage.slotId &&
+      identity(stage.moved) === row.worktreeIdentity.rootId;
+    return moved;
+  } finally {
+    // A command can throw or give a misleading status. Retire a reservation
+    // only after independently proving the original and empty slot survived.
+    if (!moved) retireEmpty(stage, row.target, row.worktreeIdentity.rootId);
+  }
+}
+
+export function stageCheckout(attempt: Attempt): CacheStatus {
+  const { run, row, directory, registration: before } = attempt;
+  try {
+    const stage = stagePaths(row.target);
+    const start = Date.now();
+    if (!moveCheckout(run, row, stage)) return "unverified";
     const registration = registrationEvidence(directory, stage.moved);
     if (registration.stable !== before.stable) return "unverified";
     if (!expectedMove(before, registration, start))
       return restore(attempt, stage);
-    const moved = { ...attempt, registrationId: registration.id };
+    const moved = {
+      ...attempt,
+      registrationId: registration.id,
+      rootCtime: registration.rootCtime,
+    };
     if (!current(moved, stage)) return restore(attempt, stage);
     return unregister(moved, stage);
   } catch {

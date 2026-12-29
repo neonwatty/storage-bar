@@ -7,6 +7,9 @@ for (const [name, change] of Object.entries({
     '/usr/bin/git -C "$HOME/repo" update-ref -d refs/remotes/origin/main',
   "local branch":
     '/usr/bin/git -C "$HOME/repo" update-ref -d refs/heads/fixture',
+  "sibling root": 'touch "$HOME/second project"',
+  "parked mode":
+    'chmod g+r "$stage/recovery/fixture" && chmod g-r "$stage/recovery/fixture"',
   "sibling marker": 'echo "gitdir: /missing" > "$HOME/second project/.git"',
   "nested directory": 'touch "$stage/recovery/fixture/.next"',
 })) {
@@ -46,20 +49,25 @@ echo n/unrelated
   );
 }
 
-test("an unsuccessful move with no effect cannot shadow a verified sibling", (t) => {
-  exercise(t, ({ assert, prepare, first, second, verify, base, fs, join }) => {
+for (const code of [1, 0]) {
+  test(
+    "a no-effect move cannot shadow a verified sibling, exit " + code,
+    (t) => {
+      exercise(
+        t,
+        `({ assert, prepare, first, second, verify, base, fs, join }) => {
     const batch = prepare([first, second]);
     assert.equal(batch.first(), "removed");
     assert.equal(verify(first), "verified");
     fs.writeFileSync(
       join(base, "git"),
-      `#!/bin/sh
+      \`#!/bin/sh
 if [ "$5 $6" = "worktree move" ]; then
   touch "$HOME/rejected"
-  exit 1
+  exit ${code}
 fi
 exec /usr/bin/git "$@"
-`,
+\`,
       { mode: 0o700 },
     );
     assert.equal(batch.next(), "unverified");
@@ -69,5 +77,28 @@ exec /usr/bin/git "$@"
     assert.ok(
       !fs.readdirSync(base).some((n) => n.startsWith(".storagebar-worktree-")),
     );
+  }`,
+      );
+    },
+  );
+}
+
+test("lost publication during the last Git inventory after the last unlink cannot produce a success receipt", (t) => {
+  exercise(t, ({ assert, base, fs, first, second, join, prepare, verify }) => {
+    const batch = prepare([first, second]);
+    const script = `#!/bin/sh
+for stage in "$HOME"/.storagebar-worktree-*; do
+  if [ "$5 $6" = "rev-parse --show-toplevel" ] && [ -d "$stage/recovery" ] && [ ! -d "$stage/recovery/fixture" ] && [ ! -f "$HOME/triggered" ]; then
+    /usr/bin/git -C "$HOME/repo" update-ref -d refs/remotes/origin/main
+    touch "$HOME/triggered"
+  fi
+done
+exec /usr/bin/git "$@"
+`;
+    fs.writeFileSync(join(base, "git"), script, { mode: 0o700 });
+    assert.equal(batch.first(), "unverified");
+    assert.equal(batch.next(), "held");
+    assert.ok(fs.existsSync(join(base, "triggered")));
+    assert.equal(verify(first), "unverified");
   });
 });

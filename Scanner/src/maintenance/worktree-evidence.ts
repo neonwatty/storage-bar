@@ -36,10 +36,14 @@ export function fixtureState(project: string, survivors: Worktree[]) {
   const markers = survivors.map(({ path, main }) => {
     const marker = join(path, ".git");
     const info = lstatSync(marker, { bigint: true });
+    const root = lstatSync(path, { bigint: true });
     if (main ? !info.isDirectory() : !info.isFile())
       throw new Error("Changed registration");
     return [
       identity(path),
+      root.mtimeNs,
+      root.ctimeNs,
+      root.mode,
       info.dev,
       info.ino,
       info.birthtimeNs,
