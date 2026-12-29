@@ -14,6 +14,12 @@ make check
 
 The focused check verifies formatting, lints, type-checks, builds, and runs the fixture suite. Use `npm --prefix Scanner run format` to apply formatting. The full check also verifies the Swift app.
 
+## Dependency proof
+
+A fresh scan may qualify an ignored `node_modules` only when both normal idle and activity checks pass and the scanner can account for every file. The first supported layout is a standalone npm project with 1–16 direct unscoped dependencies, an npm v3 lock and tracked local `file:package.tgz` archives in the project root. The manifest, lock and archive bytes must match the Git index and HEAD. The scanner checks archive integrity, package identities, the installation marker and the entire installed tree. The archive reader accepts a bounded subset of ordinary npm pack files. It never extracts files, runs npm or executes project code.
+
+Registry packages, workspaces, other package managers, scripts, transitive dependencies, links, extra files and unsupported archive layouts stay held. The enclosing worktree also stays held. A separate eligible Next.js folder can still be reviewed. After an approved removal, the owner can restore the verified fixture with `npm ci --offline --ignore-scripts`. The app never reinstalls packages.
+
 ## Generate disposable reports
 
 Run the built entry points with an explicit fixture config. An empty repository list and `"orbStack": false` keep the fixture independent of Git inventories and Docker.
