@@ -29,21 +29,12 @@ struct DailyStorageReport: Decodable, Sendable {
     // Mirror the scanner's hold precedence in the read-only projection.
     // Keep the original rows intact for consumers that bind evidence by index.
     private var reviewEntries: [ReportEntry] {
-        var positions = [String: Int]()
-        var rows = [ReportEntry]()
-        for entry in entries {
-            if entry.kind == .image {
-                if let index = positions[entry.target] {
-                    if rows[index].readyForReview && !entry.readyForReview {
-                        rows[index] = entry
-                    }
-                    continue
-                }
-                positions[entry.target] = rows.count
-            }
-            rows.append(entry)
+        var images = Dictionary(grouping: entries.filter { $0.kind == .image }, by: \.target)
+        return entries.compactMap { entry in
+            guard entry.kind == .image else { return entry }
+            guard let group = images.removeValue(forKey: entry.target) else { return nil }
+            return ReportEntry.imageSummary(group)
         }
-        return rows
     }
 
     var ready: [ReportEntry] {

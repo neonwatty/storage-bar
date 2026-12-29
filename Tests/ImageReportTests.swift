@@ -39,7 +39,13 @@ struct ImageReportTests {
         var held = candidate
         held["decision"] = "hold"
         held["reasons"] = ["Referenced by a container"]
-        for entries in [[held, candidate], [candidate, held], [candidate, held, held]] {
+        var legacy = candidate
+        legacy["action"] = "remove"
+        legacy["resource"] = "docker-image"
+        for entries in [
+            [held, candidate], [candidate, held], [candidate, held, held],
+            [legacy, held], [held, legacy], [candidate, legacy, held], [legacy, candidate, held]
+        ] {
             plan["entries"] = entries
             let report = try DailyStorageReport.decode(JSONSerialization.data(withJSONObject: plan))
             #expect(report.ready.isEmpty)
@@ -47,6 +53,17 @@ struct ImageReportTests {
             #expect(report.held.count == 1)
             #expect(report.held.first?.reason == "Referenced by a container")
             #expect(report.entries.count == entries.count)
+        }
+        var otherHold = held
+        otherHold["reasons"] = ["History incomplete"]
+        for entries in [[held, held, otherHold], [otherHold, legacy, held]] {
+            plan["entries"] = entries
+            let mixed = try DailyStorageReport.decode(JSONSerialization.data(withJSONObject: plan))
+            #expect(mixed.ready.isEmpty)
+            #expect(mixed.held.count == 1)
+            #expect(mixed.held.first?.matches("Referenced") == true)
+            #expect(mixed.held.first?.matches("incomplete") == true)
+            #expect(mixed.held.first?.reasons.count == 2)
         }
         plan["entries"] = [candidate, candidate]
         let duplicate = try DailyStorageReport.decode(JSONSerialization.data(withJSONObject: plan))
