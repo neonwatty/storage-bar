@@ -11,6 +11,7 @@ import type {
 import { absent, pendingCache, removeCache } from "./cache-staging.js";
 import { codexActivity } from "./codex.js";
 import { type Config, loadConfig } from "./config.js";
+import { dependencyHold } from "./dependencies.js";
 import { inventoryDocker } from "./docker.js";
 import { git, inspectCheckout, worktrees } from "./git-inventory.js";
 import { identity, inspectFiles } from "./identity.js";
@@ -145,7 +146,11 @@ function attempt(
   )
     return "held";
   try {
-    return removeCache(row, approved);
+    const tree = { path: root, head: row.approval.head };
+    return removeCache(
+      row,
+      () => !dependencyHold(run, tree, row.target) && approved(),
+    );
   } catch {
     // A failure after entering the mutation path is never a clean hold.
     return "unverified";

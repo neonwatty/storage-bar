@@ -17,6 +17,7 @@ import { inventoryWorktrees } from "../dist/maintenance/worktree-plan.js";
 import { readActivity } from "../dist/maintenance/activity.js";
 import { loadConfig } from "../dist/maintenance/config.js";
 import { dayMs } from "../dist/maintenance/model.js";
+import { npmInputs } from "./cache-fixture.mjs";
 import { command } from "../dist/maintenance/system.js";
 
 const now = Date.parse("2026-12-04T12:00:00Z");
@@ -34,6 +35,11 @@ function ageTree(path, time) {
     path,
     join(path, ".gitignore"),
     join(path, "app.js"),
+    join(path, "package.json"),
+    join(path, "package-lock.json"),
+    join(path, "node_modules/.package-lock.json"),
+    join(path, "node_modules/example"),
+    join(path, "node_modules/example/package.json"),
     join(path, "node_modules"),
     join(path, "node_modules/package.js"),
     join(path, ".env"),
@@ -56,6 +62,7 @@ function setup(t) {
   git(project, "config", "user.email", "fixture@example.test");
   writeFileSync(join(project, ".gitignore"), "node_modules/\n.next/\n.env\n");
   writeFileSync(join(project, "app.js"), "fixture");
+  npmInputs(project);
   git(project, "add", ".");
   git(project, "commit", "-m", "fixture");
   const publishedRef = "refs/remotes/origin/main";
@@ -72,6 +79,7 @@ function setup(t) {
     const checkout = join(base, name);
     git(project, "worktree", "add", "--detach", checkout, source);
     mkdirSync(join(checkout, "node_modules"));
+    npmInputs(checkout, true);
     writeFileSync(join(checkout, "node_modules/package.js"), "rebuildable");
     ageTree(checkout, now - days * dayMs);
     return checkout;

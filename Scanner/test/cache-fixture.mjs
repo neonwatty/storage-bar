@@ -72,7 +72,44 @@ esac
   );
 }
 
-function project(base, env) {
+// Keep Next.js-only projects free of dependency setup. Other tests use
+// matching npm metadata without downloading or installing any package.
+export function npmInputs(root, installed = false) {
+  const manifest = {
+    name: "fixture",
+    version: "1.0.0",
+    dependencies: { example: "1.0.0" },
+  };
+  const packages = {
+    "node_modules/example": {
+      version: "1.0.0",
+      integrity: "sha512-" + "A".repeat(86) + "==",
+      resolved: "https://registry.example.invalid/example-1.0.0.tgz",
+    },
+  };
+  if (installed) {
+    mkdirSync(join(root, "node_modules/example"));
+    writeFileSync(
+      join(root, "node_modules/example/package.json"),
+      JSON.stringify({ name: "example", version: "1.0.0" }),
+    );
+    writeFileSync(
+      join(root, "node_modules/.package-lock.json"),
+      JSON.stringify({ lockfileVersion: 3, packages }),
+    );
+    return;
+  }
+  writeFileSync(join(root, "package.json"), JSON.stringify(manifest));
+  writeFileSync(
+    join(root, "package-lock.json"),
+    JSON.stringify({
+      lockfileVersion: 3,
+      packages: { "": manifest, ...packages },
+    }),
+  );
+}
+
+function project(base, env, dependencies) {
   const repo = join(base, "repo");
   mkdirSync(repo);
   const git = (...args) =>
@@ -90,6 +127,7 @@ function project(base, env) {
     "node_modules/\n.next/\n.next-local/\n",
   );
   writeFileSync(join(repo, "app.js"), "tracked");
+  if (dependencies) npmInputs(repo);
   git("add", ".");
   git("commit", "-m", "fixture");
   return git;
@@ -111,7 +149,14 @@ function checkout(git, path, names) {
     utimesSync(nested, old, old);
     utimesSync(output, old, old);
   }
+  if (names.includes("node_modules")) npmInputs(path, true);
   for (const p of [
+    join(path, "package.json"),
+    join(path, "package-lock.json"),
+    join(path, "node_modules/.package-lock.json"),
+    join(path, "node_modules/example"),
+    join(path, "node_modules/example/package.json"),
+    join(path, "node_modules"),
     path,
     join(path, ".gitignore"),
     join(path, "app.js"),
@@ -137,7 +182,7 @@ export function fixture(t, siblings = false) {
     GIT_CONFIG_NOSYSTEM: "1",
     GIT_TERMINAL_PROMPT: "0",
   };
-  const git = project(base, env);
+  const git = project(base, env, siblings !== "separate");
   const path = join(base, "fixture");
   const names = siblings === "separate" ? [".next"] : ["node_modules"];
   if (siblings === true) names.push(".next");
