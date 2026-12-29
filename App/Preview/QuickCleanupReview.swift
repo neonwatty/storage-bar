@@ -25,6 +25,10 @@ struct QuickCleanupReview: View {
                     if preview.isRoutine, !preview.included.isEmpty {
                         Text("Permanently removes the selected folders.")
                             .font(.callout)
+                        if preview.included.contains(where: { $0.kind == .worktree }) {
+                            Text("Worktrees include their caches. Branches stay.")
+                                .font(.callout)
+                        }
                         if preview.included.contains(where: { $0.name == "node_modules" }) {
                             Text("Reinstall dependencies with `npm ci` before building.")
                                 .font(.callout)

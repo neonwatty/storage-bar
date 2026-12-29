@@ -520,7 +520,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 - [x] **Work** Reuse the 5D approval mechanism with a new claim per batch. Keep the effective seven-day worktree minimum in fixtures and test one tick below, at and above it against the latest checkout evidence. Hold missing or future evidence.
 - [x] **Verify** Use disposable clean, dirty, locked and unpublished checkouts. Change identity or activity after review. Hold on missing process evidence, unsafe nested projects, unproven dependencies or overlapping mounts. Protect the primary and tool-managed checkouts.
 - [x] **Done** Only an eligible registered checkout disappears from disk and Git. The branch and sibling survive. Every changed or protected case stays intact.
-- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 6a and link the final checks.
+- [x] **Receipt** [#19](https://github.com/neonwatty/storage-bar/pull/19) merged as `91cd699` after independent review and [macOS CI](https://github.com/neonwatty/storage-bar/actions/runs/52531422857) at `b55543c`. The landed tree matched. Local checks passed 266 scanner and 112 Swift tests. The CLI preserves uncertain recovery evidence without hiding a verified sibling. The [main check](https://github.com/neonwatty/storage-bar/actions/runs/52533229830) passed.
 
 **6a progress** The disposable scanner rehearsal passed 41 focused tests and all 175 scanner tests with no skips at `164a662`. Independent review of [#19](https://github.com/neonwatty/storage-bar/pull/19) caught a late ignored write, skipped registration activity and an unchecked sibling link. The corrected rehearsal stages the checkout privately, preserves unexpected data and verifies the remaining registrations in both directions. At `5bd9b43`, 73 focused and 201 scanner tests passed. The second review exposed publication, bind mount, activity and survivor changes during staging. Rechecks now run before unregistering and around final discard. The independent CLI also detects a parked copy, interrupted registration or broken survivor link. Recovery data stays available on an uncertain attempt before discard. A failure observed only after files are gone cannot restore them and must produce an unverified receipt. Eligibility follows the latest evidence immediately before, at and after seven days. Git removal requires a matching fixture registration, branch, checkout, contents and claim. An uncertain result stops the batch. The next review caught process checks running too early in the final cache recheck. After Docker and chat inspection, the scanner now checks running processes again. Registration and checkout timestamps also stay pinned around the move. At `3a2dde3`, 94 focused tests and 212 scanner checks passed. Late activity caused a hold or an unverified result with the private copy retained where identity had changed. At `9df5943`, integrated checks passed 251 scanner and 112 Swift tests. Review found that a read-only process opening a parked file during the final Git queries could be missed. A new test reproduced a false removal receipt. At `d777c71`, rechecking activity after the Git proof and checksum walk preserved the recovery copy, stopped the sibling attempt and returned an unverified receipt. A separate injected out-of-space failure left an empty staging directory that made an earlier removal appear unverified. A regression test reproduced that incorrect result. The scanner now retires only its matching empty directory, stops the batch and preserves the earlier verification. Further review reproduced six failures at `44d1496`. The last process scan could outlive evidence for a local or published ref, a sibling link, the checkout root or a nested directory. A refused Git move also left an empty slot that affected sibling verification. The corrected scanner compares on-disk Git and checkout metadata across the final subprocesses and removes only its own empty reservation on a failed move. All six regressions and 39 related tests passed.
 
@@ -530,10 +530,16 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 #### 6b — Connect worktree Review and History
 
-- [ ] **Work** After 6a, show exact path, idle evidence, included outputs, independent holds and the scope of **Caches Only**. Count a covered cache once.
-- [ ] **Verify** Exercise whole checkout, caches only and skipped sibling. Change a checkout after review. Compare receipt, disk and `git worktree list --porcelain` after relaunch.
-- [ ] **Done** The caches-only path preserves the checkout and branch. A changed checkout is held. Neither approval can silently expand to cover the other action.
+- [x] **Work** After 6a, show exact path, idle evidence, included outputs, independent holds and the scope of **Caches Only**. Count a covered cache once.
+- [x] **Verify** Exercise whole checkout, caches only and skipped sibling. Change a checkout after review. Compare receipt, disk and `git worktree list --porcelain` after relaunch.
+- [x] **Done** The caches-only path preserves the checkout and branch. A changed checkout is held. Neither approval can silently expand to cover the other action.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 6b and link the final checks.
+
+**6b fixture results** On the signed test build at `a851d4e`, **Caches Only** removed one generated directory. The checkout, branch and skipped sibling remained. Whole checkout removed the selected path and registration, preserved both branch tips and left the sibling intact. The app displayed one receipt after relaunch in each case and no claim replayed. A tracked edit made after review caused a hold and survived with the checkout and its cache intact. The test status CLI returned the same outcomes as History. Private copies of all three checkouts matched before each operation. Repeated whole checkout at `c123d6d`, `9daf1cb`, `b61dc4a` and `ef1a6c6` across the scanner corrections. Switching from **Caches Only** back to **Use Worktree** preserved the excluded sibling and counted the selected checkout once. The single approval and receipt matched the direct path and Git checks. These are disposable repositories. No user checkout or installed app was changed.
+
+**6b review** Independent review of [#22](https://github.com/neonwatty/storage-bar/pull/22) found a dropped **Caches Only** selection on passive refresh, mixed targets displayed out of order, overlapping Ready and unverified paths in CLI input, and a History warning that implied a registered path still existed on disk. New tests reproduced the dropped selection and contradictory status. Refresh now preserves unchanged selections under a new approval ID. Contiguous sections follow execution order. The status reader rejects double counting and conflicts in both directions. History describes the latest report without asserting a folder exists.
+
+**Mixed selection** The signed app at `c21a3eb` displayed a whole checkout followed by the sibling’s cache. After one approval, History and the CLI reported both removals in that order, including after relaunch. Direct inspection verified the first checkout and registration gone, both branch tips unchanged and the second checkout intact except for its generated folder. The fresh scan held the primary and the recently changed sibling. The 29 kB estimate had no measurable effect on reported free space. One claim and one receipt remained. Review also exposed two failures outside that walkthrough. An expired predecessor hid all prior selections during refresh, and a malformed receipt could double-count a checkout and its cache. Both failed tests before correction. Unchanged selections now survive expiry under fresh evidence. Each receipt must have nonoverlapping targets.
 
 ### Phase 6 acceptance
 
@@ -541,14 +547,14 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Definition of done**
 
-- [ ] An eligible linked worktree can be removed through its precise Git operation. A worktree that changes after review is held.
-- [ ] A worktree approval covers its included caches once. **Caches Only** keeps the worktree and limits the action to the selected generated directories.
+- [x] An eligible linked worktree can be removed through its precise Git operation. A worktree that changes after review is held.
+- [x] A worktree approval covers its included caches once. **Caches Only** keeps the worktree and limits the action to the selected generated directories.
 
 **Verification**
 
-- [ ] Run the app and scanner checks. Use a disposable repository with clean and dirty linked worktrees, an unpublished commit, and a locked checkout. Verify the age boundary and the **Caches Only** path. Change a checkout after approval, then compare its path and `git worktree list --porcelain` with the receipt.
+- [x] Run the app and scanner checks. Use a disposable repository with clean and dirty linked worktrees, an unpublished commit, and a locked checkout. Verify the age boundary and the **Caches Only** path. Change a checkout after approval, then compare its path and `git worktree list --porcelain` with the receipt.
 
-**Receipt.** Planned. Live enablement depends on fixture evidence and owner-approved targets.
+**Receipt.** Signed fixture and independent Git results above. Final review and CI pending. Live enablement depends on fixture evidence and owner-approved targets.
 
 ## Phase 7 — Add stopped-container cleanup
 

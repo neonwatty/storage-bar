@@ -112,6 +112,17 @@ open -n "$app"
 
 For [agent status and receipt parity](scanner.md#read-routine-status), pass the physical path to this test app’s private snapshot. Read **status** before the first click and after each completed rescan. Expect two, one and zero Ready items. Look up both UUIDs with **receipt**. Compare exact paths and outcomes with History. File contents and modification times must stay unchanged across the reads.
 
+## Linked checkout rehearsal
+
+Start with the same checks as the batch rehearsal. Use `scripts/stage-cache-pilot --worktree-test` for a private signed pair. Verify its unique test identity, registration and **Test Projects** label. Only the fixture worker prepares the two linked checkouts. A report or request cannot opt an ordinary build in.
+
+1. Compare **Edit Selection** and the private **status** result with the generated plan. Expect two whole checkouts. Count each included cache once. Record both original paths, branch tips, tracked bytes and `git worktree list --porcelain` from the primary. Copy the disposable projects outside the checkout and compare their contents before approving.
+2. Skip one checkout. Choose **Caches Only** on the other. Confirm the single path is a generated directory. Clean just that directory. Check History, the CLI receipt, the missing cache and the unchanged branch, checkout, source and skipped sibling.
+3. With a fresh test copy, switch **Caches Only** back to **Use Worktree** and skip the second checkout. Clean the one named checkout. Confirm the original path and registration are gone and no recovery area remains. Verify the local branch tip, primary and sibling independently. Quit and relaunch the same copy. Confirm History retained the exact outcome without dispatching another action.
+4. In another rehearsal, change a tracked file in the selected checkout after review. Expect a hold. Verify its contents, Git registration and skipped sibling directly. Uncertainty must stop the batch. Preserve staged data and receipts if inspection is inconclusive.
+
+The worker intentionally keeps this rehearsal’s private home after shutdown for independent inspection. Relaunch creates new disposable checkouts. Compare the receipt with the original paths. Leave everyday projects and the installed worker untouched.
+
 ## Dependency rehearsal
 
 Use `scripts/stage-cache-pilot --dependency-test` in place of `--batch-test` above. Only this rehearsal prepares local npm inputs at staging time. The worker consumes the embedded files without npm access. Confirm **Test Projects**. Check both paths against the temporary plan. Before clicking, copy the disposable dependency folder, Next.js output, source, manifest, archive and lockfile to a private directory outside the checkout. Compare the copies byte for byte.

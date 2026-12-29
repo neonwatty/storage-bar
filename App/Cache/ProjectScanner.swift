@@ -53,7 +53,7 @@ actor ProjectScanner: CacheScanner {
         guard request.requestID == reply.requestID, reply.error != true, let data = reply.report,
             let token = reply.token, UUID(uuidString: token) != nil
         else { throw ReportReadError.unsupported }
-        let plan = try SamplePlan(cacheReport: data, now: .now)
+        let plan = try SamplePlan(cacheReport: data, now: .now, worktrees: WorkerPair.testingWorktrees)
         review = (token, plan.report.observationID)
         return plan
     }
@@ -72,8 +72,8 @@ actor ProjectScanner: CacheScanner {
         case "removed": return .removed
         case "alreadyRemoved": return .alreadyRemoved
         case "held": return .held("Review again after scanning")
-        case "error": return .failed("Couldn’t remove cache")
-        default: return .unverified("Check the cache before retrying")
+        case "error": return .failed("Couldn’t remove item")
+        default: return .unverified("Check the item before retrying")
         }
     }
 }

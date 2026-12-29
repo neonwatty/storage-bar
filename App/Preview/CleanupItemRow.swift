@@ -15,7 +15,10 @@ struct CleanupItemRow: View {
                     Text(activity(target))
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    if item.name == "node_modules" {
+                    if item.kind == .worktree {
+                        Text(coverage(target))
+                            .font(.callout)
+                    } else if item.name == "node_modules" {
                         Text("Reinstall with `npm ci` after cleanup.")
                             .font(.callout)
                     }
@@ -48,8 +51,16 @@ struct CleanupItemRow: View {
         return "\(target.idleDays) days idle · \(source)"
     }
 
+    private func coverage(_ target: SamplePlan.Target) -> String {
+        if preview.usesCaches(for: item) { return "Keep checkout" }
+        let outputs =
+            preview.plan?.candidates.filter { item.includes.contains($0.item.id) }
+            .map { String($0.target.dropFirst(target.target.count + 1)) } ?? []
+        return outputs.isEmpty ? "Keep branch" : "Keep branch · Includes " + outputs.joined(separator: ", ")
+    }
+
     private var context: String? {
-        if preview.isRoutine { return isIncluded ? nil : "Skipped" }
+        if preview.isRoutine { return isIncluded || preview.usesCaches(for: item) ? nil : "Skipped" }
         if preview.usesCaches(for: item) { return "\(item.location) · Caches only" }
         if !isIncluded { return "\(item.location) · Skipped" }
         if preview.hasCaches(for: item) { return "\(item.location) · Includes \(item.includes.count) caches" }

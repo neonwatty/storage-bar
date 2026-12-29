@@ -5,17 +5,20 @@ actor CacheRunner: CleanupRunner {
     private let scanner: any CacheScanner
     private let singleUse: Bool
     private let routine: Bool
+    private let worktrees: Bool
     private var reviewed: SamplePlan?
     private var reviewedHistory = Set<UUID>()
 
     init(
         base: URL = URL.applicationSupportDirectory.appending(path: "StorageBar/CacheProjects"),
-        scanner: any CacheScanner, singleUse: Bool = false, routine: Bool = false
+        scanner: any CacheScanner, singleUse: Bool = false, routine: Bool = false,
+        worktrees: Bool = false
     ) {
         self.base = base
         self.scanner = scanner
         self.singleUse = singleUse
         self.routine = routine
+        self.worktrees = routine && !singleUse && worktrees
     }
 
     func scan() async throws -> FixtureRunner.Snapshot {
@@ -95,17 +98,21 @@ actor CacheRunner: CleanupRunner {
     }
 
     private func available(_ plan: SamplePlan, history: [SampleReceiptRecord]) -> SamplePlan {
-        let uncertain = Set(
-            history.flatMap(\.results).compactMap { result -> String? in
-                if case .unverified = result.status { return result.id }
-                return nil
-            })
+        let uncertain = history.flatMap(\.results).filter {
+            if case .unverified = $0.status { return true }
+            return false
+        }
+        let unavailable = Set(
+            plan.candidates.filter {
+                !PilotPermit.accepts(path: $0.target, batches: routine, worktrees: worktrees)
+                    || $0.item.gigabytes == nil
+            }.map(\.item.id))
         var held = plan.held
         let choices = plan.candidates.filter { target in
             let reason: String
-            if uncertain.contains(target.item.id) {
+            if uncertain.contains(where: { Self.overlaps($0, target) }) {
                 reason = "Check previous attempt"
-            } else if !PilotPermit.accepts(path: target.target, batches: routine) || target.item.gigabytes == nil {
+            } else if unavailable.contains(target.item.id) || !target.item.includes.isDisjoint(with: unavailable) {
                 reason = "Unavailable for cleanup"
             } else {
                 return true
@@ -116,9 +123,18 @@ actor CacheRunner: CleanupRunner {
         return SamplePlan(disposable: plan, candidates: choices, held: held)
     }
 
+    // A prior uncertain effect can involve a path absent in this scan.
+    // Keep the enclosing checkout and any child of an uncertain checkout held.
+    private static func overlaps(_ result: CleanupOutcome, _ target: SamplePlan.Target) -> Bool {
+        guard let path = result.cachePath else { return true }
+        return path == target.target || path.hasPrefix(target.target + "/") || target.target.hasPrefix(path + "/")
+    }
+
     private func isReviewable(_ plan: SamplePlan) -> Bool {
         plan.report.complete && plan.report.isFresh(at: .now)
-            && plan.candidates.allSatisfy { $0.item.kind == .cache && $0.action == "remove" }
+            && plan.candidates.allSatisfy {
+                ($0.item.kind == .cache || (worktrees && $0.item.kind == .worktree)) && $0.action == "remove"
+            }
     }
 
     private func validate(_ approval: SampleApproval, current: SampleApproval) throws {

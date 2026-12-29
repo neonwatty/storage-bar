@@ -12,6 +12,8 @@ import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { object } from "./config.js";
+import { checkStatusScope } from "./status-scope.js";
+import { parseJSON } from "./status-json.js";
 import { dayMs } from "./model.js";
 
 const defaultPath = join(
@@ -66,6 +68,7 @@ function unique(seen: Set<string>, key: string) {
 }
 
 function targets<T>(
+  version: 1 | 2,
   rows: unknown,
   seen: Set<string>,
   names: string[],
@@ -74,20 +77,32 @@ function targets<T>(
 ) {
   check(Array.isArray(rows));
   return rows.map((value) => {
-    const row = fields(value, ["target", ...names]);
+    const worktree = version === 2 && object(value).resource === "worktree";
+    const row = fields(
+      value,
+      worktree ? ["resource", "target", ...names] : ["target", ...names],
+    );
     const target = held ? row.target : text(row.target);
     // Keep exact Held paths as escaped JSON data. They carry no authority.
     check(typeof target === "string" && !/[\0\p{Cs}]/u.test(target));
     check(
       resolve(target) === target &&
-        [".next", ".next-local", "node_modules"].includes(basename(target)),
+        (worktree
+          ? target !== "/"
+          : [".next", ".next-local", "node_modules"].includes(
+              basename(target),
+            )),
     );
     unique(seen, target);
-    return { target, ...parse(row) };
+    return {
+      ...(worktree ? { resource: "worktree" } : {}),
+      target,
+      ...parse(row),
+    };
   });
 }
 
-function parseReceipts(rows: unknown, now: number) {
+function parseReceipts(version: 1 | 2, rows: unknown, now: number) {
   check(Array.isArray(rows));
   const ids = new Set<string>();
   return rows.map((value) => {
@@ -97,6 +112,7 @@ function parseReceipts(rows: unknown, now: number) {
     unique(ids, id.toLowerCase());
     const date = timestamp(row.date, now);
     const results = targets(
+      version,
       row.results,
       new Set(),
       ["status", "detail"],
@@ -125,10 +141,12 @@ function decode(value: unknown, now: number) {
     "held",
     "receipts",
   ]);
-  check(row.schemaVersion === 1);
-  const receipts = parseReceipts(row.receipts, now);
+  const version = row.schemaVersion;
+  check(version === 1 || version === 2);
+  const receipts = parseReceipts(version, row.receipts, now);
   const seen = new Set<string>();
   const ready = targets(
+    version,
     row.ready,
     seen,
     ["estimatedBytes", "idleDays"],
@@ -140,13 +158,8 @@ function decode(value: unknown, now: number) {
   for (const { target } of ready) {
     check(!/[\p{Cf}\p{Zl}\p{Zp}]/u.test(target));
   }
-  // Only Held paths may overlap an unverified attempt.
-  for (const { results } of receipts) {
-    for (const { target, status } of results) {
-      if (status === "unverified") check(!seen.has(target));
-    }
-  }
   const held = targets(
+    version,
     row.held,
     seen,
     ["reason"],
@@ -155,13 +168,24 @@ function decode(value: unknown, now: number) {
     }),
     true,
   );
+  checkStatusScope(ready, held, receipts);
+  const hasCheckout = [
+    ...ready,
+    ...held,
+    ...receipts.flatMap((r) => r.results),
+  ].some((item) => item.resource === "worktree");
+  check(hasCheckout === (version === 2));
   if (row.observedAt === null) {
     check(row.freeBytes === null && seen.size === 0);
-    return { receipts, inventory: null };
+    return { version, receipts, inventory: null };
   }
   const observedAt = timestamp(row.observedAt, now);
   const freeBytes = integer(row.freeBytes);
-  return { receipts, inventory: { observedAt, freeBytes, ready, held } };
+  return {
+    version,
+    receipts,
+    inventory: { observedAt, freeBytes, ready, held },
+  };
 }
 
 function unavailable(reason: string) {
@@ -169,22 +193,23 @@ function unavailable(reason: string) {
 }
 
 export function snapshotResult(value: unknown, now: number, id?: string) {
-  const { receipts, inventory } = decode(value, now);
+  const { version, receipts, inventory } = decode(value, now);
   if (id !== undefined) {
     const receipt = receipts.find(
       (row) => row.id.toLowerCase() === id.toLowerCase(),
     );
     return receipt
-      ? { schemaVersion: 1, status: "found", receipt }
+      ? { schemaVersion: version, status: "found", receipt }
       : unavailable("notFound");
   }
   const receiptIDs = receipts.map((row) => row.id);
-  if (!inventory) return { ...unavailable("incomplete"), receiptIDs };
+  if (!inventory)
+    return { ...unavailable("incomplete"), schemaVersion: version, receiptIDs };
   const { observedAt, freeBytes, held } = inventory;
   const fresh = now - Date.parse(observedAt) <= dayMs;
   const ready = fresh ? inventory.ready : [];
   return {
-    schemaVersion: 1,
+    schemaVersion: version,
     status: fresh ? "fresh" : "stale",
     observedAt,
     freeBytes,
@@ -225,21 +250,6 @@ function readPrivateFile(file: string) {
   } finally {
     closeSync(fd);
   }
-}
-
-// JSON.parse silently overwrites duplicate keys. Compare the number of
-// key tokens in the input with the surviving properties before trusting it.
-function parseJSON(source: string): unknown {
-  let count = 0;
-  const value: unknown = JSON.parse(source, function (key, item: unknown) {
-    if (key && !Array.isArray(this)) count++;
-    return item;
-  });
-  for (const [token] of source.matchAll(/"(?:[^"\\]|\\.)*"\s*:?/g)) {
-    if (token.endsWith(":")) count--;
-  }
-  check(count === 0);
-  return value;
 }
 
 function query(file: string, id?: string) {
