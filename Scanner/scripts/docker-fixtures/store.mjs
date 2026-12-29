@@ -34,6 +34,15 @@ function privateFile(path, flags) {
   return fd;
 }
 
+export function readPrivate(path) {
+  const fd = privateFile(path, constants.O_RDONLY);
+  try {
+    return readFileSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+
 function directory(path) {
   const info = lstatSync(path);
   assert(

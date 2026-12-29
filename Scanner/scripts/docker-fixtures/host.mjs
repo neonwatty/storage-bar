@@ -19,6 +19,26 @@ const binaries = "/Applications/Docker.app/Contents/Resources/bin/";
 export const context = ["--context", "orbstack"];
 export const hash = (data) => createHash("sha256").update(data).digest("hex");
 
+// Only an exact, single-reference Docker miss proves absence. Reject
+// timeouts, ambiguous output, unrelated references and other daemon errors.
+export function missingImage(args, result) {
+  if (
+    result.error ||
+    result.status !== 1 ||
+    args.length !== 5 ||
+    args[0] !== context[0] ||
+    args[1] !== context[1] ||
+    args[2] !== "image" ||
+    args[3] !== "inspect" ||
+    !["", "[]"].includes(result.stdout?.toString().trim())
+  )
+    return false;
+  const message = result.stderr?.toString().trim();
+  return ["Error", "Error response from daemon"].some(
+    (prefix) => message === prefix + ": No such image: " + args[4],
+  );
+}
+
 function command(path, args, options = {}) {
   const result = spawnSync(path, args, {
     timeout: 30000,
@@ -26,6 +46,26 @@ function command(path, args, options = {}) {
     env: { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", HOME: userInfo().homedir },
     ...options,
   });
+  if (path === cli && missingImage(args, result)) {
+    const error = new Error("Image not found");
+    error.code = "IMAGE_NOT_FOUND";
+    throw error;
+  }
+  if (
+    !result.error &&
+    result.status === 1 &&
+    path === cli &&
+    args[2] === "image" &&
+    args[3] === "rm" &&
+    args[4] === "--no-prune" &&
+    /conflict.*(?:must be forced|requires force)/i.test(
+      result.stderr?.toString(),
+    )
+  ) {
+    const error = new Error("Image removal refused without force");
+    error.code = "IMAGE_REQUIRES_FORCE";
+    throw error;
+  }
   if (result.error || result.status !== 0)
     throw new Error(
       `Unable to verify or run ${path === cli ? args.slice(2, 4).join(" ") : path}`,
@@ -229,6 +269,8 @@ export function connect(dir, expected, baseline, lock) {
 
 // inventoryDocker handles individual command failures. Latch the first error
 // so its best-effort reads cannot continue on a lost or changed engine.
+// Exact negative image lookups and explicit no-force refusals allow the
+// provider to complete verification on the same engine.
 export function guardedCommand(execute, engineId) {
   let failure;
   return (args, input) => {
@@ -239,7 +281,8 @@ export function guardedCommand(execute, engineId) {
         assert.equal(result.toString().trim(), engineId, "Engine changed");
       return result;
     } catch (error) {
-      failure = error;
+      if (!["IMAGE_REQUIRES_FORCE", "IMAGE_NOT_FOUND"].includes(error.code))
+        failure = error;
       throw error;
     }
   };

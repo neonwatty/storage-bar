@@ -1,7 +1,4 @@
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { randomUUID } from "node:crypto";
 import { report } from "../../dist/maintenance/report.js";
 import { completeHistory } from "../../dist/maintenance/history-archive.js";
 import { dayMs } from "../../dist/maintenance/model.js";
@@ -9,26 +6,46 @@ import { connect, context, hash } from "./host.mjs";
 import { inspect } from "./inspect.mjs";
 import { withJournal } from "./store.mjs";
 import { batch, validateChanges } from "./bound-removal.mjs";
+import { archive, compareHistory, controlledClock } from "./bound-history.mjs";
+import { annotateImages } from "./bound-image.mjs";
+
+const phases = ["setup", "controls", "images"];
 
 // Only used by separately staged fixture pairs. The binding is sealed in the
 // signed worker, not selected by a scan, policy, environment or client frame.
-function identity(state, expected, offset) {
+function identity(state, expected, offset, imageHistory) {
   const { dir, run, inventory, pins, phase } = state;
-  assert.equal(phase, "setup", "Requires a fresh setup");
+  if (imageHistory) {
+    assert.equal(offset, 0, "Invalid initial clock");
+    assert(phases.includes(phase), "Requires fresh image fixtures");
+  } else assert.equal(phase, "setup", "Requires a fresh setup");
   assert.equal(state.event, "observed");
   assert.equal(state.observedPhase, phase);
   assert(!state.pending && !state.remaining.length && state.scan);
   assert.match(run, /^storagebar-[a-f0-9-]{36}$/);
   assert.deepEqual(pins.expected, expected);
-  assert.equal(inventory.images.length, 1);
-  assert.deepEqual(inventory.images[0].tags, [run + ":base"]);
-  assert.deepEqual(inventory.containers.map((c) => c.role).sort(), [
-    "first",
-    "second",
-  ]);
+  const base = inventory.images.find((i) => !i.sibling);
+  if (phase === "setup") {
+    assert.equal(inventory.images.length, 1);
+    assert.deepEqual(base.tags, [run + ":base"]);
+    assert.deepEqual(inventory.containers.map((c) => c.role).sort(), [
+      "first",
+      "second",
+    ]);
+  } else {
+    assert.equal(inventory.images.length, 2);
+    assert.deepEqual(base.tags, [run + ":alias", run + ":base"]);
+    assert.deepEqual(
+      inventory.containers.map((c) => c.role),
+      phase === "controls" ? ["plain"] : [],
+    );
+  }
   assert(inventory.containers.every((c) => c.status === "exited"));
-  const fingerprint = hash(JSON.stringify({ pins, inventory, offset }));
-  return { dir, run, fingerprint, offset };
+  const mode = imageHistory ? { imageHistory: true } : {};
+  const fingerprint = hash(
+    JSON.stringify({ pins, inventory, offset, ...mode }),
+  );
+  return { dir, run, fingerprint, offset, ...mode };
 }
 
 function clock(offset) {
@@ -36,66 +53,100 @@ function clock(offset) {
   return Date.now() + offset;
 }
 
-export function bind(dir, offset, open = connect) {
+export function bind(dir, offset, open = connect, imageHistory = false) {
   clock(offset);
   return withJournal(dir, false, ({ state }, expected, lock) => {
-    const fixture = identity(state, expected, offset);
+    const fixture = identity(state, expected, offset, imageHistory);
     const client = open(dir, expected, state.pins, lock);
     assert.deepEqual(inspect(client, state), state.inventory);
     return fixture;
   });
 }
 
-function withFixture(binding, open, body) {
-  const { dir, offset } = binding;
-  const now = () => clock(offset);
-  const started = now();
+function withFixture(binding, open, body, advance) {
+  const { dir, offset, imageHistory } = binding;
+  clock(offset);
+  const start = Date.now();
   return withJournal(dir, false, (journal, expected, lock) => {
     const { state, records } = journal;
     const initial = records.find(
       (record) =>
-        record.phase === "setup" &&
+        phases.includes(record.phase) &&
         record.event === "observed" &&
         record.observedPhase === record.phase,
     );
     assert(initial, "Missing verified setup");
-    assert.deepEqual(
-      binding,
-      identity(initial, expected, offset),
-      "Foreign run",
-    );
-    validateChanges(records.slice(records.indexOf(initial)));
+    const signed = identity(initial, expected, offset, imageHistory);
+    if (advance === undefined) assert.deepEqual(binding, signed, "Foreign run");
+    const changes = records.slice(records.indexOf(initial));
+    validateChanges(changes);
+    if (!imageHistory)
+      assert(
+        !changes.some((record) => record.event === "observation"),
+        "Different test clock",
+      );
     assert(!state.pending && !state.remaining.length, "Unresolved operation");
+    const timing = imageHistory
+      ? controlledClock(signed, changes, advance)
+      : { now: () => clock(offset), offset };
+    const started = start + timing.offset;
     const client = open(dir, expected, initial.pins, lock);
     const current = inspect(client, state);
-    // An otherwise unchanged container may have exited again. Its new stop
-    // cannot be approved under this binding, even with the test clock offset.
-    assert.deepEqual(
+    compareInventory(current, state);
+    const when = timing.now();
+    const plan = readReport(
+      dir,
+      client,
+      when,
       current,
-      {
-        ...state.inventory,
-        containers: state.inventory.containers.map((item, i) => ({
-          ...item,
-          finishedAt: current.containers[i]?.finishedAt,
-        })),
-      },
-      "Fixture inventory changed",
+      timing.previous?.(when),
     );
-    const plan = readReport(dir, client, now(), current);
     assert.deepEqual(inspect(client, state), current);
-    annotate(plan, current, initial, state, binding);
-    return body({ plan, current, client, journal, now, started });
+    annotate(plan, current, initial, state, signed);
+    if (imageHistory) {
+      plan.fixtureOffset = timing.offset;
+      plan.fixtureFingerprint = signed.fingerprint;
+      annotateImages(plan, current, signed);
+    }
+    return body({ plan, current, client, journal, now: timing.now, started });
   });
+}
+
+// Separate operator entry point. No wire request accepts an offset or path.
+export function observe(dir, offset, open = connect) {
+  assert(Number.isSafeInteger(offset), "Invalid clock offset");
+  return withFixture(
+    { dir, offset: 0, imageHistory: true },
+    open,
+    archive,
+    offset,
+  );
+}
+
+function compareInventory(current, state) {
+  // An otherwise unchanged container may have exited again. Its new stop
+  // cannot be approved under this binding, even with the test clock offset.
+  assert.deepEqual(
+    current,
+    {
+      ...state.inventory,
+      containers: state.inventory.containers.map((item, i) => ({
+        ...item,
+        finishedAt: current.containers[i]?.finishedAt,
+      })),
+    },
+    "Fixture inventory changed",
+  );
+  assert(
+    current.images.every((image) => image.tags.length),
+    "Unproven pull ownership",
+  );
 }
 
 function annotate(plan, current, initial, state, binding) {
   const engineId = initial.pins.expected.engineId;
   assert.deepEqual(plan.issues, []);
-  assert.equal(plan.dockerHistory?.engineId, engineId);
-  assert.deepEqual(
-    plan.dockerHistory.objects.map((r) => r.id).sort(),
-    [...current.images, ...current.containers].map((i) => i.id).sort(),
-  );
+  compareHistory(plan.dockerHistory, current, engineId);
   for (const { name, id, image, finishedAt } of current.containers) {
     const row = plan.entries.find(
       (entry) => entry.target === name + " (" + id + ")",
@@ -127,12 +178,8 @@ export function provider(binding, open = connect) {
   return {
     inventory() {
       review = undefined;
-      return visit(({ plan }) => {
-        writeFileSync(
-          join(fixed.dir, "observation-" + randomUUID() + ".json"),
-          JSON.stringify(plan),
-          { mode: 0o600, flag: "wx", flush: true },
-        );
+      return visit((fixture) => {
+        const plan = archive(fixture);
         review = globalThis.structuredClone(plan);
         return plan;
       });
@@ -148,7 +195,7 @@ export function provider(binding, open = connect) {
   };
 }
 
-function readReport(dir, client, now, inventory) {
+function readReport(dir, client, now, inventory, previous) {
   const config = {
     repositories: [],
     protectedPaths: [],
@@ -186,5 +233,5 @@ function readReport(dir, client, now, inventory) {
     }
     return { status: 0, output };
   };
-  return report(config, run, now);
+  return report(config, run, now, previous);
 }

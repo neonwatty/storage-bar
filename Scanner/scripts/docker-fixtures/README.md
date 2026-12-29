@@ -70,3 +70,18 @@ Only the separately signed engine-test worker loads the bound provider. Generate
 Private reports identify containers by their full ID in `target`, with `containerName` for display and the exact stop in `finishedAt`. Only eligible rows carry `containerIdentity`. The worker requires a fresh, ordered selection and a matching single-use claim. It records each intended removal and verifies exact absence on the same engine. A changed stop stays held for this binding, including after another scan.
 
 If an attempt is unverified, preserve the evidence and inspect the pending intent. The fixture tool's `recover` action compares the engine with the journal without repeating the removal. A new attempt requires another scan and approval. Use `teardown` separately for the remaining unchanged fixture inventory, including the image. Never count that teardown as a reviewed removal.
+
+## Private image review
+
+[Phase 9a](../../../docs/remaining-plan.md#9a--bind-removal-to-the-image-and-its-tags) adds the private worker. Its in-memory engine tests exercise the same inventory, observation journal and single-use approvals as container review. Run these checks from the repository root after installing scanner dependencies.
+
+```sh
+npm --prefix Scanner run build
+node --test 'Scanner/test/docker-image-*.test.mjs'
+```
+
+The setup case holds both fresh stops, advances seven days, then removes each separately. The first complete scan without references starts the new image interval. Daily observations through day 29 and checks immediately before and at 30 days establish the boundary. The controls case adds a reference after review. The images case keeps a shared-layer sibling intact. No Docker access or elapsed-time claim is involved.
+
+Do not stage an `image-history` binding with the fixed-offset container app. That app rejects advanced observations as future reports. Signed app testing requires the [9b interface](../../../docs/remaining-plan.md#9b--review-image-effects-and-receipts) and its matching worker. Keep the fixed-offset container rehearsal separate.
+
+A qualified row binds the full image ID, tags, repository digests, layers, engine, run, binding fingerprint, empty container references and observed start. The reclaim estimate is unknown. The worker rechecks each reference before its exact non-forced removal with `--no-prune`. It verifies the ID and every reference are absent and compares all survivors. An explicit force conflict with a verified unchanged inventory is held. A partial result or lost response stays unverified. Preserve the journal and use `recover` only to inspect unresolved effects. A bare public digest left after interruption stays held. Never resume a reviewed removal or count an operator scan as an approval.

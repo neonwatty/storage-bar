@@ -10,6 +10,7 @@ const pair = ["create-first", "start-first", "create-second", "start-second"];
 export const sequences = {
   setup: [...base, ...pair],
   controls: [...base, "alias", "import", "create-plain", "start-plain"],
+  images: [...base, "alias", "import"],
   reference: ["create-reference", "start-reference"],
   restart: ["start-first"],
 };

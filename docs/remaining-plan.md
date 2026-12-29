@@ -583,7 +583,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **[PR #25](https://github.com/neonwatty/storage-bar/pull/25) follow-up** The [first hosted check](https://github.com/neonwatty/storage-bar/actions/runs/52546879259) flagged the app entry point and 232 related declarations. Keep one unconditional Swift entry point and select the test launch inside it. Repeat strict Periphery and both Release builds. A regression reproduced a container joining between verification and the scanner’s list. The test now confirms the worker stops before inspecting that ID or saving a report. All four binding tests passed. Engine staging also rebuilt a deliberately stale scanner from the previous base. The signed copy contained the current bridge and no daily helper. Repeat the read-only engine check with fresh bindings before adapter delivery.
 
-**Isolation follow-up** At `ed5e000`, disabling background monitoring still left menu and window routes to the managed scanner. Restrict those routes and report events in the test workspace. Stage the dedicated app without its managed scan helper. Verify both disabled and ordinary navigation in Swift tests and inspect a newly signed pair before repeating the engine tests. The ordinary status CLI rejects observations in the future. Compare shifted reports directly until the fixture-aware CLI in 7b.
+**Isolation follow-up** At `ed5e000`, disabling background monitoring still left menu and window routes to the managed scanner. Restrict those routes and report events in the test workspace. Stage the dedicated app without its managed scan helper. Verify both disabled and ordinary navigation in Swift tests and inspect a newly signed pair before repeating the engine tests. The ordinary status CLI rejects observations in the future. Compare shifted reports through the status reader with the fixture clock supplied explicitly. The ordinary CLI still uses real time.
 
 **Launch isolation** The first engine variant also compiled the ordinary fixture launch options. The dedicated variant now omits those runners. The staging check rejects an older build that still advertises them. The normal Release retains the existing fixture entry points. Compare the two products after rebuilding.
 
@@ -619,7 +619,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **7a execution PR** The [private container worker](../Scanner/scripts/docker-fixtures/README.md#private-container-review) checks the original fixture inventory, clock and engine before accepting an ordered selection. It records intent, rechecks the exact stop and claim, and removes one full ID at a time without force. Success requires the expected reply and an independent inventory showing only that ID gone. The ordinary scanner cannot apply these test entries.
 
-**Execution evidence** At `67fc8b5`, 33 focused synthetic checks passed across the Docker fixture suites. After building the scanner, run `node --test Scanner/test/docker-*.test.mjs` from the repository root. A restart held only the changed target. A late mount or revoked claim stopped dispatch. Lost replies and engine drift after dispatch left the result unverified, stopped the batch and required inspection without replay. An earlier verified removal survived a later refusal. Full checks, review and CI belong in the PR receipt. The [7b walkthrough](#7b--connect-container-review-and-history) still needs an app-approved removal on the test engine. No elapsed-time or live trial is claimed here.
+**Execution evidence** At `67fc8b5`, 33 focused synthetic checks passed across the Docker fixture suites. After building the scanner, run `node --test Scanner/test/docker-*.test.mjs` from the repository root. A restart held only the changed target. A late mount or revoked claim stopped dispatch. Lost replies and engine drift after dispatch left the result unverified, stopped the batch and required inspection without replay. An earlier verified removal survived a later refusal. Full checks, review and CI belong in the PR receipt. The [7b walkthrough](#7b--connect-container-review-and-history) records the later app-approved removal on the test engine. No elapsed-time or live trial is claimed here.
 
 **Late restart check** At `54d7dfc`, simulating a second `/bin/true` exit during the final engine check reproduced an incorrect `removed` result. At `8a918d0`, the worker repeated the exact container inspection after that check and returned `held`, cleared pending intent and issued no removal. All 34 synthetic Docker tests passed, including wrong-engine, expiry and revoked-claim cases. Scanner lint, formatting and type checks passed. Docker inspection and removal remain separate requests. A restart and exit between the last inspection and removal can still escape detection. Keep other clients from modifying the fixtures during the Air walkthrough.
 
@@ -631,8 +631,8 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 - [x] **Work** After 7a and [test app integration](#7-integration--connect-the-test-app-to-orbstack), display stop age, hold reasons and exact selection. Document [opt-in at creation](scanner.md#stopped-containers). Exclude running-job stop proposals from removal.
 - [x] **Verify** In the app, review two eligible disposable containers. Restart one and let it exit again before the final recheck. Click **Clean 2 items** for the original selection. Compare History with independent inspection of both IDs on the original engine.
-- [ ] **Done** Only the unchanged container is removed. The restarted item is held, History reflects both, and a disconnected engine cannot report success.
-- [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 7b and link the final checks.
+- [x] **Done** Only the unchanged container is removed. The restarted item is held, History reflects both, and a disconnected engine cannot report success.
+- [x] **Receipt** [#27](https://github.com/neonwatty/storage-bar/pull/27) merged as `16e658d`. Review caught an inaccurate hold message and an unsupported container outcome in the status reader. Both regressions failed before correction. At `e96149d`, 294 scanner and 132 Swift tests passed without failures or skips. All five independent review roles cleared the revision, [PR CI](https://github.com/neonwatty/storage-bar/actions/runs/52567473204) passed and the landed tree matched. The PR tracks [main verification](https://github.com/neonwatty/storage-bar/actions/runs/52568994614).
 
 **7b fixture evidence** At `9795b0d`, 124 Swift and 216 scanner tests passed. The fixture review shows the full ID and completed days since exit. Synthetic cases covered a changed stop, skipped IDs, unavailable replies and a mixed receipt. History retained the ordered outcomes after reopening, and the original approval could not dispatch again. The PR receipt will record the integrated checks, independent review and CI.
 
@@ -646,12 +646,12 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Definition of done**
 
-- [ ] Eligible stopped containers can be removed by exact ID. A restart, attached data, or engine change holds that item.
-- [ ] The receipt reports verified targets and current holds individually.
+- [x] Eligible stopped containers can be removed by exact ID. A restart, attached data, or engine change holds that item.
+- [x] The receipt reports verified targets and current holds individually.
 
 **Verification**
 
-- [ ] Run the app and scanner checks. Test a Docker timestamp just inside the threshold with nanosecond precision, the exact threshold, a future timestamp, and a missing timestamp. Only the exact threshold qualifies among these cases. On an isolated engine restart one of two approved stopped fixtures and confirm the other is the only removal. Check a wrong engine and a mounted fixture.
+- [x] Run the app and scanner checks. Test a Docker timestamp just inside the threshold with nanosecond precision, the exact threshold, a future timestamp, and a missing timestamp. Only the exact threshold qualifies among these cases. On an isolated engine restart one of two approved stopped fixtures and confirm the other is the only removal. Check a wrong engine and a mounted fixture.
 
 **Receipt.** The checkout passed the nanosecond boundary and synthetic removal checks. Signed readback confirmed the changed stop on the test engine. The [signed walkthrough](#7b--connect-container-review-and-history) verified one app removal and one changed stop. Real elapsed time and the owner-approved live trial remain open. The installed scanner is unchanged.
 
@@ -704,10 +704,22 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 #### 9a — Bind removal to the image and its tags
 
-- [ ] **Work** Require 8a proof and the isolated engine checks from 7a. Recreate the [test images](#7-preparation--create-docker-test-resources) for each independent case. Bind the engine, exact image ID, every tag and repository digest reference, expected effects and container references to the approval.
-- [ ] **Verify** Use disposable multi-tag and shared-layer fixtures. Recheck immediately before acting. Add a stopped-container reference, change a tag or replace an image after approval. Simulate an engine change. Record partial effects if removal stops between references.
+- [x] **Work** Require 8a proof and the isolated engine checks from 7a. Bind the engine, exact image ID, every tag and repository digest reference, expected effects and container references to the approval.
+- [x] **Synthetic checks** Use disposable multi-tag and shared-layer fixtures. Recheck immediately before acting. Add a stopped-container reference, change a tag or replace an image after approval. Simulate an engine change. Record partial effects if removal stops between references.
+- [x] **Late changes** Move an approved alias to a sibling or add a stopped reference during the last checks. Expect zero removal attempts. Reassign a tag after survivor inspection or interrupt a digest lookup. Expect an unverified receipt and a pending intent.
+- [x] **Engine checks** Recreate the [test images](#7-preparation--create-docker-test-resources) for each independent case. Inspect each approved operation and the surviving image directly on the original engine.
 - [ ] **Done** Changed cases hold. If removal would require force, hold and report it. Verify absence of the original ID and every approved reference on the same reachable engine. A removed tag alone, an unavailable engine or a remaining image never counts as verified removal.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 9a and link the final checks.
+
+**9a engine reply check** At `440d1cc`, the empty test engine returned an exact missing-image error for each of four separate inspections covering an ID, a tag and two digest references. The test worker’s parser accepted each reply. The engine ID and host settings matched before and after. This checks the parser only. The signed app check below covers an actual test removal.
+
+**9a fixture receipt** At `0b4c355`, 49 focused Docker checks passed on synthetic inventories. The [image test provider](../Scanner/scripts/docker-fixtures/README.md#private-image-review) and image tests were unchanged at `8760586`. Tests covered a surviving shared-layer sibling, changed references, a force refusal, a partial untag, a lost response and loss of the engine. A partial change stayed unverified. Recovery inspected the intent without repeating removal. Only the test worker accepts these operations. The PR tracks independent review and CI.
+
+**9a regression receipt** On `e73360d`, a moved alias allowed three removal attempts, a late reassignment passed verification and a force refusal after untagging lost its reason. The [regression tests](../Scanner/test/docker-image-guards.test.mjs) now confirm that the worker checks the container list and resolves the exact target after the engine guard, then checks approval. Completion and recovery require an explicit missing-image response for the full ID, every tag and every repository digest on the pinned engine. A refusal after an untag stays unverified with `partialImageRequiresForce`. The worker never retries with force.
+
+From `Scanner/`, `npm run format:check`, `npm run lint` and `node --test 'test/docker-*.test.mjs'` passed with 57 synthetic tests. The Air check below confirmed the Docker CLI’s missing-image replies. Reserve the test engine exclusively throughout the run. Docker inspects and removes in separate calls, so another writer can still change a tag between calls.
+
+**9a engine verification** The signed test app at `fe4f6cb` exercised this adapter with two independent sets of fixtures and a simulated clock. A new stopped reference held the selected image before dispatch. Direct inspection confirmed both images and both stopped containers remained. A fresh case removed only the selected multi-tag image. Each of its two tags, two repository digests and full image ID returned an explicit miss on the same engine. The sibling retained its identity, references and shared layer. The operator separately retired the survivors and verified the empty baseline after each case. A later change limits recovery to complete setup observations. Both cases began from complete setups. No live cleanup or real elapsed time is claimed.
 
 #### 9b — Review image effects and receipts
 

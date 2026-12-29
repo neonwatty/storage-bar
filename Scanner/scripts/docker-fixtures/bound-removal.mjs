@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
 import { dayMs } from "../../dist/maintenance/model.js";
 import { container, inspect } from "./inspect.mjs";
+import { removeImage, validateImageChange } from "./bound-image.mjs";
 
 function without(inventory, id) {
   return {
@@ -19,10 +20,19 @@ export function validateChanges(records) {
     assert.equal(record.run, prior.run);
     assert.equal(record.dir, prior.dir);
     assert.deepEqual(record.pins, prior.pins);
-    assert(["setup", "restart"].includes(record.phase), "Fixture retired");
+    assert(
+      record.phase === prior.phase ||
+        (prior.phase === "setup" && record.phase === "restart"),
+      "Fixture retired",
+    );
     if (!isDeepStrictEqual(record.inventory, prior.inventory)) {
       assert(["verified", "reconciled"].includes(record.event));
       const { step, args, reviewed } = prior.pending;
+      if (step === "remove-image") {
+        validateImageChange(prior, record.inventory);
+        prior = record;
+        continue;
+      }
       const item = prior.inventory.containers.find((c) => c.id === args.at(-1));
       assert(item, "Unlisted target");
       if (record.phase === "restart" && step === "start-first") {
@@ -98,13 +108,15 @@ function remove(fixture, item, approved, attempt) {
 function selection(plan, targets) {
   const rows = plan.entries.filter(
     (row) =>
-      row.resource === "container" &&
       row.decision === "candidate" &&
       row.action === "remove" &&
-      row.containerIdentity &&
+      ((row.resource === "container" && row.containerIdentity) ||
+        (row.resource === "image" &&
+          row.imageIdentity &&
+          targets.length === 1)) &&
       targets.includes(row.target),
   );
-  assert(rows.length, "No reviewed containers");
+  assert(rows.length, "No reviewed targets");
   assert.deepEqual(
     rows.map((row) => row.target),
     targets,
@@ -120,21 +132,30 @@ export function batch(plan, targets, visit, authorized) {
   return {
     next(target) {
       const row = rows.shift();
-      assert(row && row.target === target, "Unexpected container");
+      assert(row && row.target === target, "Unexpected target");
       if (stopped) return { target, status: "held" };
       const attempt = { dispatched: false };
       try {
         const status = visit((fixture) => {
-          const approved = () => fresh(fixture, observed, authorized);
+          const approved = () =>
+            plan.fixtureOffset === fixture.plan.fixtureOffset &&
+            fresh(fixture, observed, authorized);
           const entry = fixture.plan.entries.find((r) => r.target === target);
           if (!isDeepStrictEqual(entry, row) || !approved()) return "held";
+          if (row.resource === "image")
+            return removeImage(fixture, row, approved, attempt);
           const item = fixture.current.containers.find((c) => c.id === target);
           return remove(fixture, item, approved, attempt);
         });
         return { target, status };
       } catch {
         stopped = true;
-        return { target, status: attempt.dispatched ? "unverified" : "held" };
+        const uncertain = attempt.dispatched || attempt.partial;
+        return {
+          target,
+          status: uncertain ? "unverified" : "held",
+          ...(attempt.detail ? { detail: attempt.detail } : {}),
+        };
       }
     },
   };

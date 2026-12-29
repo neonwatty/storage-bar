@@ -50,9 +50,11 @@ function refs(value) {
   return value.toSorted();
 }
 
-function image(docker, id, run) {
+export function image(docker, id, run, reference = id) {
   assert.match(id, /^sha256:[a-f0-9]{64}$/, "Image ID unavailable");
-  const [item] = JSON.parse(docker(["image", "inspect", id]));
+  const items = JSON.parse(docker(["image", "inspect", reference]));
+  assert.equal(items.length, 1, "Image inspection ambiguous");
+  const [item] = items;
   assert.equal(item.Id, id, "Image replaced");
   assert(
     item.Os === "linux" && item.Architecture === "arm64",

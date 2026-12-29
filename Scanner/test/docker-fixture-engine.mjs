@@ -135,7 +135,10 @@ function mutation(engine, args, input) {
     return key;
   } else if (operation === "rm" && group === "image") {
     assert.equal(key, "--no-prune");
-    assert.equal(engine.containers.length, 0);
+    const selected = engine.images.find(
+      (i) => i.Id === target || i.RepoTags.includes(target),
+    );
+    assert(selected && !engine.containers.some((c) => c.Image === selected.Id));
     engine.images = engine.images.filter((i) => i.Id !== target);
     for (const item of engine.images)
       item.RepoTags = item.RepoTags.filter((t) => t !== target);
@@ -165,8 +168,19 @@ function inspect(engine, args) {
       return engine.images.map((i) => i.Id).join("\n");
     case "container ls":
       return engine.containers.map((i) => i.Id).join("\n");
-    case "image inspect":
-      return JSON.stringify(engine.images.filter((i) => i.Id === args[2]));
+    case "image inspect": {
+      const items = engine.images.filter(
+        (i) =>
+          i.Id === args[2] ||
+          i.RepoTags.includes(args[2]) ||
+          i.RepoDigests.includes(args[2]),
+      );
+      if (!items.length)
+        throw Object.assign(new Error("No such image"), {
+          code: "IMAGE_NOT_FOUND",
+        });
+      return JSON.stringify(items);
+    }
     case "container inspect":
       if (args.includes("--format"))
         return engine.containers

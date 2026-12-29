@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { randomUUID } from "node:crypto";
 import { strict as assert } from "node:assert";
 import { inspect, empty, compareScanner } from "./inspect.mjs";
+import { validateImageIntent, verifyImageChange } from "./bound-image.mjs";
 import {
   sequences,
   plan,
@@ -41,6 +42,21 @@ function complete(client, state, save, output) {
   const { run, pending, inventory } = state;
   // A reviewed removal may be reconciled by inspection only. It must never
   // enter the fixture tool's resumable setup or teardown sequence.
+  if (pending.step === "remove-image") {
+    assert(
+      !next(state) && output === undefined,
+      "Invalid interrupted image removal",
+    );
+    validateImageIntent(state);
+    const after = inspect(client, state);
+    requireOwnership(after);
+    const same = isDeepStrictEqual(after, inventory);
+    if (!same) verifyImageChange(client, state, after);
+    state.inventory = after;
+    state.pending = null;
+    save(same ? "unchanged" : "reconciled");
+    return;
+  }
   if (pending.reviewed === true)
     assert(
       ["setup", "restart"].includes(state.phase) &&
@@ -136,7 +152,8 @@ function selectPhase(state, action) {
       assert(state.scan, "Missing baseline scan");
     } else
       assert(
-        ["setup", "controls"].includes(action) && state.phase === "preflight",
+        ["setup", "controls", "images"].includes(action) &&
+          state.phase === "preflight",
         "Use a new private run",
       );
     state.remaining = [...sequences[action]];

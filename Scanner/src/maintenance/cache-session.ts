@@ -70,7 +70,7 @@ function selection(request: Record<string, unknown>) {
 function advance(
   current: NonNullable<Review["selection"]>,
   { id, index, targets }: ReturnType<typeof selection>,
-) {
+): { target: string; status: CacheStatus; detail?: string } {
   requireValid(
     current.id === id &&
       current.index === index &&
@@ -216,9 +216,9 @@ export function createCacheSession(
       review.selection = { batch, id, targets, index: 0 };
       issued.add(id.toLowerCase());
     }
-    const { target, status } = advance(review.selection, selected);
+    const { target, status, detail } = advance(review.selection, selected);
     if (pilot === true)
       removal = pilotRemoval(review.plan, selected.id, target, status);
-    return { requestID, target, status };
+    return { requestID, target, status, ...(detail ? { detail } : {}) };
   };
 }
