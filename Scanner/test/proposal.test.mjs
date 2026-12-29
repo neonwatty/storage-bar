@@ -182,6 +182,17 @@ test("no stale, ambiguous, or overlapping review can yield a proposal", () => {
     assert.throws(() => snapshotResult({ ...file, ...invalid }, now, request));
 });
 
+test("covered outputs can be siblings but cannot contain one another", () => {
+  const { child, whole } = folders("/fixtures");
+  const select = (target) => {
+    const targets = [child.target, target];
+    const rows = [child, { ...child, target }, { ...whole, covered: targets }];
+    return snapshotResult(snapshot(rows), now, { observation, targets });
+  };
+  assert.equal(select(join(whole.target, "node_modules")).status, "proposed");
+  assert.throws(() => select(join(child.target, "node_modules")));
+});
+
 const image = {
   resource: "image",
   target: "sha256:" + "a".repeat(64),

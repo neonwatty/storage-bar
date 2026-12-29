@@ -1,4 +1,4 @@
-import { checkStatusScope } from "./status-scope.js";
+import { checkBatch, checkStatusScope } from "./status-scope.js";
 import { object } from "./config.js";
 import { check, fields, text, unique, uuid } from "./status-json.js";
 import { requiredVersion, targets, type Version } from "./status-targets.js";
@@ -96,6 +96,8 @@ function verifyCoverage(rows: Candidate[], held: { target: string }[]) {
     const child = ({ target }: { target: string }) =>
       target.startsWith(item.target + "/");
     const outputs = rows.filter(child);
+    // Caches Only allows these alternatives to be selected together.
+    checkBatch(outputs);
     const expected = new Set(item.covered);
     check(!held.some(child) && outputs.length === expected.size);
     for (const row of outputs) {
