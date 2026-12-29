@@ -26,8 +26,19 @@ struct DailyStorageReport: Decodable, Sendable {
 
     var complete: Bool { issues.isEmpty && activity.available && disk != nil }
 
+    // Mirror the scanner's hold precedence in the read-only projection.
+    // Keep the original rows intact for consumers that bind evidence by index.
+    private var reviewEntries: [ReportEntry] {
+        var images = Dictionary(grouping: entries.filter { $0.kind == .image }, by: \.target)
+        return entries.compactMap { entry in
+            guard entry.kind == .image else { return entry }
+            guard let group = images.removeValue(forKey: entry.target) else { return nil }
+            return ReportEntry.imageSummary(group)
+        }
+    }
+
     var ready: [ReportEntry] {
-        let candidates = entries.filter(\.canRemove)
+        let candidates = reviewEntries.filter(\.readyForReview)
         let worktrees = candidates.filter { $0.kind == .worktree && $0.target.hasPrefix("/") }
         return candidates.filter { candidate in
             guard candidate.kind == .cache else { return true }
@@ -35,7 +46,7 @@ struct DailyStorageReport: Decodable, Sendable {
         }
     }
 
-    var held: [ReportEntry] { entries.filter { !$0.canRemove } }
+    var held: [ReportEntry] { reviewEntries.filter { !$0.readyForReview } }
 
     var scope: String {
         let counts = Dictionary(grouping: ready, by: \.kind).mapValues(\.count)

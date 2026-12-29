@@ -24,27 +24,7 @@ struct ReportItemList: View {
                 ContentUnavailableView(query.isEmpty ? "No items" : "No matching items", systemImage: "magnifyingglass")
             } else {
                 List(matches) { item in
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Text(item.name).fontWeight(.medium)
-                            Spacer()
-                            if let kind = item.kind {
-                                Text(kind.title)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        if let path = item.displayPath {
-                            Text(path)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(2)
-                        }
-                        if let reason = item.reason {
-                            Text(reason).foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.vertical, 3)
+                    ReportItemRow(item: item)
                 }
                 .listStyle(.inset)
             }

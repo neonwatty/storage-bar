@@ -599,7 +599,7 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Independent boundary check** At `e48e989`, 28 focused scanner tests passed. A separate in-memory check compared the scanner with integer nanosecond arithmetic for 7, 14 and 30 days. All 180,108 comparisons agreed, including one nanosecond early, the exact deadline and one nanosecond beyond it. All 96 invalid inputs and 12 future stops stayed held. This check read no Docker data.
 
-- [ ] **Timing receipt** Record timing PR and CI separately from execution.
+- [x] **Timing receipt** [#23](https://github.com/neonwatty/storage-bar/pull/23) merged as `49fe86c` after independent review and [macOS CI](https://github.com/neonwatty/storage-bar/actions/runs/52540790341) at `914e4df`. The landed tree matched. The independent comparison matched 180,108 cases. The verified checkout preserves raw Docker timestamps. The installed version remains unchanged. The PR tracks the [main check](https://github.com/neonwatty/storage-bar/actions/runs/52542323735).
 
 #### 7b — Connect container Review and History
 
@@ -640,10 +640,12 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 #### 8b — Show image evidence if the current report view needs changes
 
-- [ ] **Work** Use 8a reports to compare qualified, held and unknown-size entries against the planner. Expose observed time without implying a known creation or last-use date.
-- [ ] **Verify** Open each synthetic report in Release. Confirm exact reason, unknown estimate and no actionable image selection.
-- [ ] **Done** The view agrees with the report. If the existing view passes, attach the walkthrough to 8a and record 8b as unnecessary.
+- [x] **Work** Use 8a reports to compare qualified, held and unknown-size entries against the planner. Expose observed time without implying a known creation or last-use date.
+- [x] **Verify** Open each synthetic report in Release. Confirm exact reason, unknown estimate and no actionable image selection.
+- [x] **Done** The view agrees with the report. If the existing view passes, attach the walkthrough to 8a and record 8b as unnecessary.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 8b and link the final checks.
+
+**8b fixture receipt** The signed, isolated Release at `222fe82` displayed one image ready for review with an observed start and unknown size. A stopped container, the image it referenced and a second image short of 30 days stayed held. The report gave the hold reasons and offered no **Clean** action. The report view and tests were unchanged at `f774c21`. A follow-up compatibility check reproduced an older scanner’s image removal label entering the daily Ready count. The report view now holds those entries pending a new history check. The badge reflects image review candidates as of the scan. Daily Reports displays the supplied decision without authenticating the scanner or replaying the archive. The scanner verifies the dated history. A new regression reproduced one ID appearing in both lists. The view now groups duplicate image IDs and gives a hold precedence in either order while preserving the raw report. The delivery agent will record independent review and CI in the PR. Live observations remain separate.
 
 ### Phase 8 acceptance
 
@@ -651,11 +653,11 @@ Build on Phase 5 without waiting for the server migration. Reuse the approval an
 
 **Definition of done**
 
-- [ ] An image becomes ready only after the required history of being unreferenced on the same engine. A reference from a stopped container, an observation gap that breaks policy, or an engine change holds it.
+- [x] An image becomes ready only after the required history of being unreferenced on the same engine. A reference from a stopped container, an observation gap that breaks policy, or an engine change holds it.
 
 **Verification**
 
-- [ ] Run the scanner checks one tick before, at, and after the 30-day review boundary. Confirm a single observation, a stopped-container reference, an engine change, and a broken history cannot inherit earlier time. Open the report in the app and verify the reason is visible.
+- [x] Run the scanner checks one tick before, at, and after the 30-day review boundary. Confirm a single observation, a stopped-container reference, an engine change, and a broken history cannot inherit earlier time. Open the report in the app and verify the reason is visible.
 
 - [x] **Preliminary replay** Check elapsed-time boundaries and broken observation sequences with synthetic images. Keep live observations and removal outside this PR.
 - [x] **Before enablement** Verify the entire dated chain independently of the carried start time. Reject a claim older than the available evidence.

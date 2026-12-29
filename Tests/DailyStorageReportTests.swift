@@ -26,13 +26,15 @@ struct DailyStorageReportTests {
         }
         """
 
-    @Test func showsOnlyRemovalCandidatesAndCountsCoveredCacheOnce() throws {
+    @Test func holdsLegacyImageAndCountsCoveredCacheOnce() throws {
         let report = try DailyStorageReport.decode(Data(reportJSON.utf8))
 
-        #expect(report.ready.map(\.target) == ["/fixtures/checkout", "/fixtures/checkout-other/.next", "fixture-image"])
-        #expect(report.held.map(\.target) == ["fixture-running", "fixture-held"])
-        #expect(report.held.last?.reason == "Mounted data")
+        #expect(report.ready.map(\.target) == ["/fixtures/checkout", "/fixtures/checkout-other/.next"])
+        #expect(report.held.map(\.target) == ["fixture-running", "fixture-held", "fixture-image"])
+        #expect(report.held.first { $0.target == "fixture-held" }?.reason == "Mounted data")
         #expect(report.held.first?.reason?.contains("separate stop review") == true)
+        #expect(report.held.last?.imageDetail == "Read only · Size unknown")
+        #expect(report.held.last?.reason == "Image history needs verification.")
         #expect(report.disk?.freeBytes == 420_000_000_000)
     }
 
@@ -69,7 +71,7 @@ struct DailyStorageReportTests {
         try Data("in progress".utf8).write(to: directory.appending(component: "2026-12-29.json.tmp"))
         let managed = directory.appending(component: "other")
         let readable = ReportFolder.readSnapshot(in: directory, managedFolder: managed)
-        #expect(readable.report?.ready.count == 3)
+        #expect(readable.report?.ready.count == 2)
 
         try Data("malformed".utf8).write(to: directory.appending(component: "2026-12-28.json"))
         let unreadable = ReportFolder.readSnapshot(in: directory, managedFolder: managed)
