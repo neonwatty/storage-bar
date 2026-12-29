@@ -32,6 +32,29 @@ struct ImageReportTests {
         #expect(report.estimate == "1 unknown")
     }
 
+    @Test func imageHoldWinsInEitherOrderAndOneIDCountsOnce() throws {
+        let data = try imageReport("candidate", reason: "Observed unreferenced since " + since)
+        var plan = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let candidate = try #require((plan["entries"] as? [[String: Any]])?.first)
+        var held = candidate
+        held["decision"] = "hold"
+        held["reasons"] = ["Referenced by a container"]
+        for entries in [[held, candidate], [candidate, held], [candidate, held, held]] {
+            plan["entries"] = entries
+            let report = try DailyStorageReport.decode(JSONSerialization.data(withJSONObject: plan))
+            #expect(report.ready.isEmpty)
+            #expect(report.scope.isEmpty)
+            #expect(report.held.count == 1)
+            #expect(report.held.first?.reason == "Referenced by a container")
+            #expect(report.entries.count == entries.count)
+        }
+        plan["entries"] = [candidate, candidate]
+        let duplicate = try DailyStorageReport.decode(JSONSerialization.data(withJSONObject: plan))
+        #expect(duplicate.ready.count == 1)
+        #expect(duplicate.held.isEmpty)
+        #expect(duplicate.estimate == "1 unknown")
+    }
+
     @Test func stoppedReferencesAndShortIntervalsStayHeld() throws {
         for reason in ["Referenced by a container", "Observed unreferenced since \(since), fewer than 30 days"] {
             let report = try DailyStorageReport.decode(imageReport("hold", reason: reason))
