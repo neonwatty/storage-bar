@@ -174,11 +174,18 @@ export async function requestCleanup(
   snapshot: string,
   request: ProposalRequest,
   expectedSnapshot?: string,
+  requireRemoval = false,
 ): Promise<number> {
   try {
     const result = await submit(resolve(snapshot), request, expectedSnapshot);
     console.log(JSON.stringify(result));
-    return result.status === "found" ? 0 : 2;
+    if (result.status !== "found" || !("receipt" in result)) return 2;
+    if (
+      requireRemoval &&
+      result.receipt.results.some((row) => row.status !== "removed")
+    )
+      return 2;
+    return 0;
   } catch {
     console.log(JSON.stringify(unavailable("invalid")));
     return 2;

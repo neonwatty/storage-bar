@@ -21,7 +21,7 @@ const help = [
   "       storage-maintenance propose --observation <uuid> --target <path-or-id> [--target ...] [--snapshot <file>]",
   "       storage-maintenance request --snapshot <fixture-status> --observation <uuid> --target <path-or-id> [--target ...]",
   "       storage-maintenance receipt --id <uuid> [--snapshot <file>]",
-  "       storage-maintenance apply --report <file> [--target <cache-path>] [--config <file>]",
+  "       storage-maintenance apply --report <app-status-or-plan> [--snapshot <fixture-status>] [--target <cache-path>] [--config <file>]",
   "       storage-maintenance review --report <file> --bucket <cache|worktree|container|image>",
   "       storage-maintenance recheck --report <file> --bucket <worktree|container> --target <id-or-path> [--config <file>]",
   "       storage-maintenance verify --report <file> --bucket <cache|worktree|container|image> [--target <id-or-path>] [--config <file>]",
@@ -72,6 +72,7 @@ function scanArguments(args: string[]) {
     options: {
       config: { type: "string" },
       report: { type: "string" },
+      snapshot: { type: "string" },
       previous: { type: "string" },
       bucket: { type: "string" },
       target: { type: "string" },
@@ -96,33 +97,30 @@ async function main(args: string[]): Promise<number> {
     return 0;
   }
   const operation = parsed.positionals[0];
+  if (operation === "apply") {
+    const { report, snapshot, target, config } = parsed.values;
+    const options = parsed.tokens.filter((token) => token.kind === "option");
+    if (
+      parsed.positionals.length !== 1 ||
+      !report?.trim() ||
+      !Object.entries(parsed.values).every(
+        ([name, value]) =>
+          ["config", "report", "target", "snapshot"].includes(name) &&
+          typeof value === "string" &&
+          value.trim(),
+      ) ||
+      new Set(options.map((token) => token.name)).size !== options.length
+    )
+      throw new Error(help);
+    const { legacyApply } = await import("./apply-request.js");
+    return legacyApply(report, snapshot, config, target);
+  }
+  if (parsed.values.snapshot !== undefined) throw new Error(help);
   if (
     parsed.positionals.length === 1 &&
     ["review", "recheck", "verify"].includes(operation ?? "")
   ) {
     return inspectOperation(operation!, parsed.values);
-  }
-  if (
-    parsed.positionals.length === 1 &&
-    parsed.positionals[0] === "apply" &&
-    parsed.values.report &&
-    Object.keys(parsed.values).every((key) =>
-      ["config", "report", "target"].includes(key),
-    )
-  ) {
-    const options = parsed.tokens.filter((token) => token.kind === "option");
-    if (
-      new Set(options.map((token) => token.name)).size !== options.length ||
-      parsed.values.target === "" ||
-      parsed.values.config === ""
-    )
-      throw new Error(help);
-    const { cleanup } = await import("./cleanup.js");
-    return cleanup(
-      parsed.values.report,
-      parsed.values.config,
-      parsed.values.target,
-    );
   }
   if (
     parsed.values.report !== undefined ||

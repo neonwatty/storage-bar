@@ -947,10 +947,14 @@ At `57be155` a replay of the final Air status at its recorded observation time m
 
 #### 12c — Close the legacy execution path
 
-- [ ] **Work** After 12b, route interactive `apply` through the common approval and verification flow. If retirement is necessary, seek a separate decision and keep the affected rollout blocked.
-- [ ] **Verify** Test the machine override, a stale batch, a changed protection, simultaneous callers and a missing approval through the legacy command. Compare IDs and outcomes to the app.
-- [ ] **Done** Every supported execution entry point shares policy and one-use authority or refuses without effect. No scheduled or agent caller can grant itself approval.
+- [x] **Work** After 12b, route interactive `apply` through the common approval and verification flow. If retirement is necessary, seek a separate decision and keep the affected rollout blocked.
+- [x] **Verify** Test the machine override, a stale batch, a changed protection, simultaneous callers and a missing approval through the legacy command. Compare IDs and outcomes to the app.
+- [x] **Done** Every supported execution entry point shares policy and one-use authority or refuses without effect. No scheduled or agent caller can grant itself approval.
 - [ ] **Receipt** Add the [PR evidence](#pr-receipt-template) for 12c and link the final checks.
+
+**12c rehearsal** The [compatibility command](scanner.md#reviewed-caches) at `162daea` and the app used one observation, policy and journal. In a signed disposable rehearsal, interactive `apply` and a second `request` for the same path left the two preselected items and files intact. After excluding the first and approving the second in the app, one claim, journal and receipt matched one removed output. Independent copies matched all surviving project files. The successful caller and History agreed with the CLI receipt after relaunch. The competing caller returned `selectionChanged` and replay returned `observationChanged`. An unanswered request expired. A manual scan cancelled a new request. Neither produced a claim, receipt or changed file.
+
+**Checks** At `54df1c0`, `make check` passed 320 scanner and 140 Swift tests with zero failures or skips, strict lint, Release and Periphery. Cases include the seven-day machine override, newly protected folders, changed evidence, stale selection and missing approval. Only the checkout changed. The installed CLI and live execution remain separate gates.
 
 #### 12d — Package the routine worker for Release
 

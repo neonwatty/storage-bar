@@ -1,6 +1,3 @@
-import { randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { createInterface } from "node:readline/promises";
 import { isDeepStrictEqual } from "node:util";
 import { recheckAndRemove } from "./cache-recheck.js";
 import {
@@ -11,31 +8,10 @@ import {
   type CacheTarget,
   manifest,
 } from "./cache-selection.js";
-import { type ConfigMode, defaultConfigPath } from "./config.js";
+import { type ConfigMode } from "./config.js";
 import type { Entry } from "./model.js";
 
 export { manifest };
-
-async function confirm(selected: CacheTarget[]) {
-  const { stdin, stderr } = process;
-  if (!stdin.isTTY || !stderr.isTTY)
-    throw new Error("Owner approval requires an interactive terminal");
-  const rl = createInterface({ input: stdin, output: stderr });
-  try {
-    for (const item of selected)
-      stderr.write(JSON.stringify(item.target) + "\n");
-    const code =
-      "REMOVE " + selected.length + " " + randomBytes(4).toString("hex");
-    const reply = await rl.question(
-      "Permanently delete only unchanged generated directories above? Type " +
-        code +
-        " to approve: ",
-    );
-    return reply === code;
-  } finally {
-    rl.close();
-  }
-}
 
 function sequence<T extends BatchTarget>(
   rows: T[],
@@ -114,32 +90,11 @@ function simulatedBatch(rows: CacheTarget[], services: Services) {
   });
 }
 
-export async function applyPlan(
-  input: unknown,
-  services?: Services,
-  configPath = defaultConfigPath,
-  target?: string,
-) {
-  const selected = manifest(input, Date.now()).filter(
-    (row) => target === undefined || row.target === target,
-  );
-  if (!selected.length) throw new Error("Target is not a reviewed cache");
-  const targets = selected.map((row) => row.target);
-  const batch = services
-    ? simulatedBatch(selected, services)
-    : prepareCacheBatch(input, targets, configPath);
-  if (!(await (services?.confirm ?? confirm)(selected)))
-    throw new Error("Approval declined");
-  return targets.map((path) => batch.next(path));
-}
-
-export async function cleanup(
-  file: string,
-  configPath = defaultConfigPath,
-  target?: string,
-) {
-  const input: unknown = JSON.parse(readFileSync(file, "utf8"));
-  const results = await applyPlan(input, undefined, configPath, target);
-  console.log(JSON.stringify({ mode: "apply", results }));
-  return results.some((r) => r.status !== "removed") ? 2 : 0;
+// The legacy terminal command now goes through the app. This pure driver
+// remains for injected lifecycle tests and cannot fall back to a real adapter.
+export async function applyPlan(input: unknown, services: Services) {
+  const selected = manifest(input, Date.now());
+  const batch = simulatedBatch(selected, services);
+  if (!(await services.confirm(selected))) throw new Error("Approval declined");
+  return selected.map((row) => batch.next(row.target));
 }

@@ -125,12 +125,8 @@ function fixture(t) {
 
 test("review lists exact targets, validates age and refuses incomplete reports", (t) => {
   const { file, project, worktree, plan } = fixture(t);
-  assert.deepEqual(review(file, "cache", now).batchArgv, [
-    "storage-maintenance",
-    "apply",
-    "--report",
-    file,
-  ]);
+  assert.equal(review(file, "cache", now).batchArgv, undefined);
+  assert.equal(review(file, "cache", now).requiresAppReview, true);
   assert.equal(review(file, "cache", now).targets[0].argv, undefined);
   assert.equal(review(file, "worktree", now).targets[0].target, worktree);
   assert.equal(review(file, "worktree", now).targets[0].project, project);
