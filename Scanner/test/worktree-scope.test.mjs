@@ -87,11 +87,7 @@ test("all mode follows later Git registrations and removals without editing scop
   assert.equal(readFileSync(f.configPath, "utf8"), saved);
 });
 
-test("a stale registration cannot expand scope into a replacement repository", (t) => {
-  const f = fixture(t, "separate");
-  save(f, { worktreeMode: "all", worktreeRoots: [] });
-  renameSync(f.path, join(f.env.HOME, "original checkout"));
-  f.git("init", f.path);
+function incomplete(f) {
   const result = spawnSync(
     process.execPath,
     [f.args[0], "plan", "--json", "--config", f.configPath],
@@ -99,6 +95,66 @@ test("a stale registration cannot expand scope into a replacement repository", (
   );
   assert.equal(result.status, 2);
   const plan = JSON.parse(result.stdout);
+  return plan;
+}
+
+test("duplicate paths cannot override an exclusion with a second inventory", () => {
+  const first = {
+    path: "/repo",
+    worktreeMode: "all",
+    excludedWorktrees: ["/linked"],
+  };
+  const second = {
+    path: "/repo/",
+    worktreeMode: "selected",
+    selectedWorktrees: ["/linked"],
+  };
+  assert.throws(
+    () => resolveConfig({ repositories: [first, second] }),
+    /Duplicate repository/,
+  );
+});
+
+test("all mode rejects a configured path replaced with another repo's linked checkout", (t) => {
+  const f = fixture(t, "separate");
+  const configured = join(f.env.HOME, "configured");
+  f.git("init", configured);
+  writeFileSync(
+    f.configPath,
+    JSON.stringify({
+      repositories: [
+        { path: configured, worktreeMode: "all", worktreeRoots: [] },
+      ],
+    }),
+  );
+  renameSync(configured, join(f.env.HOME, "moved"));
+  f.git("worktree", "add", "--detach", configured);
+  const plan = incomplete(f);
+  assert.deepEqual(plan.issues, [
+    "Git inventory unavailable for " + configured,
+  ]);
+  assert.deepEqual(plan.entries, []);
+});
+
+test("swapped linked checkouts of the same repo do not supply cache approvals", (t) => {
+  const f = fixture(t, "separate");
+  const other = join(f.env.HOME, "second project");
+  const temporary = join(f.env.HOME, "swap");
+  save(f, { worktreeMode: "all", worktreeRoots: [] });
+  renameSync(f.path, temporary);
+  renameSync(other, f.path);
+  renameSync(temporary, other);
+  const plan = incomplete(f);
+  assert.equal(plan.issues.length, 2);
+  for (const path of [f.path, other]) held(plan, path, "Inspection incomplete");
+});
+
+test("a stale registration cannot expand scope into a replacement repository", (t) => {
+  const f = fixture(t, "separate");
+  save(f, { worktreeMode: "all", worktreeRoots: [] });
+  renameSync(f.path, join(f.env.HOME, "original checkout"));
+  f.git("init", f.path);
+  const plan = incomplete(f);
   assert.equal(plan.issues.length, 1);
   held(plan, f.path, "Inspection incomplete");
 });

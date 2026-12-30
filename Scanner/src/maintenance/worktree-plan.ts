@@ -1,16 +1,10 @@
 import { discoverWorktrees, scopeHold } from "./worktree-scope.js";
 import { dependencyHold, trackedDependencies } from "./dependencies.js";
-import { bindCheckout, entry } from "./entry.js";
+import { bindCheckout, entry, requireLinkedCheckout } from "./entry.js";
 import { identity, inspectFiles } from "./identity.js";
 import { activityForTree, type Activity } from "./activity.js";
 import { type Config, type Repository } from "./config.js";
-import {
-  inspectCheckout,
-  published,
-  commonGitDir,
-  requireCheckoutRoot,
-  type Worktree,
-} from "./git-inventory.js";
+import { inspectCheckout, published, type Worktree } from "./git-inventory.js";
 import {
   atLeastDaysOld,
   generatedMinimum,
@@ -43,13 +37,8 @@ function baseHold(
   const hold = scopeHold(tree, project, scan.config);
   if (hold) return [hold];
   if (!canonicalDir(path)) return ["Worktree path missing or noncanonical"];
-  // A registration can outlive its checkout. Verify the link before using
-  // dynamic scope to inspect a path outside a configured folder.
-  if (project.worktreeMode === "all" || project.worktreeMode === "selected") {
-    requireCheckoutRoot(scan.run, path);
-    if (commonGitDir(scan.run, project.path) !== commonGitDir(scan.run, path))
-      throw new Error("Linked checkout no longer belongs to this repository");
-  }
+  if (project.worktreeMode === "all" || project.worktreeMode === "selected")
+    requireLinkedCheckout(scan.run, project.path, tree);
   return [];
 }
 

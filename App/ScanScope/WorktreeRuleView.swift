@@ -82,9 +82,11 @@ struct WorktreeRuleView<AddFolder: View>: View {
                 }
             } label: {
                 Text(summary(registrations)).font(.callout.weight(.medium))
+                    .help(expanded ? "Hide linked worktrees" : "Show linked worktrees")
             }
             if store.practice {
                 Button(simulateNew ? "Remove Sample Worktree" : "Simulate New Worktree") {
+                    expanded = true
                     simulateNew.toggle()
                     refresh()
                 }

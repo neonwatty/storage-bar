@@ -35,7 +35,15 @@ export function discoverWorktrees(config: Config, run: Command) {
       ) {
         throw new Error("Path is protected or noncanonical");
       }
-      return [{ repo, trees: worktrees(run, repo.path) }];
+      const trees = worktrees(run, repo.path);
+      if (
+        trees[0]?.path !== repo.path ||
+        new Set(trees.map((tree) => tree.path)).size !== trees.length
+      )
+        throw new Error(
+          "Expected a primary checkout with unique registrations",
+        );
+      return [{ repo, trees }];
     } catch {
       issues.push(`Git inventory unavailable for ${repo.path}`);
       return [];

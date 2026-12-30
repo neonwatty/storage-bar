@@ -221,9 +221,14 @@ export function resolveConfig(
   if (input.orbStack !== undefined && typeof input.orbStack !== "boolean") {
     throw new Error("orbStack must be a boolean");
   }
+  const repositories = input.repositories.map(repo);
+  if (
+    new Set(repositories.map((item) => item.path)).size !== repositories.length
+  )
+    throw new Error("Duplicate repository");
   const home = homedir();
   return {
-    repositories: input.repositories.map(repo),
+    repositories,
     protectedPaths: [
       ...builtInProtections(),
       ...paths(input.protectedPaths ?? []),

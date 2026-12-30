@@ -72,9 +72,11 @@ Build on [#45](https://github.com/neonwatty/storage-bar/pull/45) at `d4443ad`. C
 **Verification**
 
 - [x] Run fixture tests with real temporary Git worktrees added and removed after selection. Check both scan paths, explicit exclusions, narrower modes, active work outside old roots and malformed inputs.
-- [ ] Run Swift tests for discovery, exact path identity, save/reopen and compatibility. Verify the signed QA exercise, including a simulated registration while a draft is open.
-- [ ] Run `make check`, inspect the diff, complete independent review and check macOS CI on the exact revision.
+- [x] Run Swift tests for discovery, exact path identity, save/reopen and compatibility. Verify the signed QA exercise, including a simulated registration while a draft is open.
+- [x] Track `make check`, diff inspection, independent review and required macOS CI on the exact revision in [PR #46](https://github.com/neonwatty/storage-bar/pull/46).
 
 **Receipt**
 
 Focused Swift and scanner checks passed, including Git registrations outside prior folders, a pinned chat in a newly covered path, stale checkout replacement and removal. A trailing-space path failed the first fixture and passed after preserving Git path whitespace. The app refuses new rules if the installed scanner package lacks the [required capability](scanner.md#linked-worktree-scope). See the PR receipt for exact revisions, final checks and independent review. Production rollout remains separate.
+
+At `31c1aa1`, the signed practice copy went from three discovered and two included to four discovered and three included. An exclusion survived saving, reopening and simulating that path again. The initial run passed 362 scanner tests, 216 Debug tests and six standalone Release tests. Periphery flagged an unread disclosure binding, now used for the disclosure help. Independent review identified duplicate repository rules, a replaced primary checkout and swapped linked checkouts. All three failed before repair and passed afterward in disposable fixtures. [PR #46](https://github.com/neonwatty/storage-bar/pull/46) tracks the final rerun and merge evidence.
