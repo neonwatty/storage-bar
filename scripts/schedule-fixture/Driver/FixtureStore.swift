@@ -84,7 +84,8 @@ struct FixtureStore: ScheduleStore {
         + [
             "activity.js", "codex.js", "config.js", "daily.js", "dependencies.js", "docker-time.js", "docker.js",
             "entry.js", "git-inventory.js", "history-archive.js", "history.js", "identity.js", "model.js", "npm-tar.js",
-            "report.js", "scan-lock.js", "scan-lock.node", "scan-run.js", "system.js", "worktree-plan.js"
+            "report.js", "scan-lock.js", "scan-lock.node", "scan-run.js", "system.js", "worktree-plan.js",
+            "worktree-scope.js"
         ].map { "Scanner/dist/maintenance/" + $0 }
 
     private func checkScanner() throws {

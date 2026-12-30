@@ -85,7 +85,7 @@ export function classifyThread(row: Thread, turns: Turn[], now: number) {
 }
 
 function inventory(
-  config: Config,
+  paths: readonly string[],
   root: string,
   now: number,
   databases: DatabaseSync[],
@@ -111,7 +111,6 @@ function inventory(
       ...queue!.prepare("SELECT thread_id FROM queued_items").all(),
     ].map((r) => r.thread_id),
   );
-  const paths = config.repositories.flatMap((repo) => repo.worktreeRoots);
   const query = history!.prepare(
     "SELECT status,started_at,completed_at FROM thread_turns WHERE thread_id=? ORDER BY rollout_ordinal DESC",
   );
@@ -137,12 +136,15 @@ export function codexActivity(
   config: Config,
   root: string,
   now: number,
+  paths: readonly string[] = config.repositories.flatMap(
+    (repo) => repo.worktreeRoots,
+  ),
 ): Activity[] | null {
   const dbs: DatabaseSync[] = [];
   try {
     for (const file of ["state_5", "thread_history_1", "goals_1", "queue_1"])
       dbs.push(open(root, file));
-    return inventory(config, root, now, dbs);
+    return inventory(paths, root, now, dbs);
   } catch {
     return null;
   } finally {

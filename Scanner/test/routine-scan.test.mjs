@@ -160,6 +160,7 @@ test("the packaged scanner contains only the reviewed files and cannot be restag
     "routine-scan.js",
     "system.js",
     "worktree-plan.js",
+    "worktree-scope.js",
   ]);
   const snapshot = () =>
     readdirSync(scanner)

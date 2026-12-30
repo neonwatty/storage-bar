@@ -38,7 +38,12 @@ export function stillIdle(
     )
   )
     return false;
-  const activity = codexActivity(config, join(homedir(), ".codex"), Date.now());
+  const activity = codexActivity(
+    config,
+    join(homedir(), ".codex"),
+    Date.now(),
+    roots,
+  );
   if (!activity) return false;
   const chat = activityForTree(activity, root);
   return (

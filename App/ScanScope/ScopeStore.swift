@@ -4,10 +4,13 @@ import Foundation
 actor ScopeStore {
     private let home: URL
     nonisolated let practice: Bool
+    nonisolated let builtInProtections: [String]
 
     init(home: URL, practice: Bool = false) {
         self.home = home
         self.practice = practice
+        let protected = [".codex/worktree-recovery", "Library/Developer/CoreSimulator", ".android/avd"]
+        builtInProtections = practice ? [] : protected.map { home.appending(path: $0).path }
     }
 
     private var folder: URL { home.appending(path: ".config/engineering-managers") }
@@ -23,7 +26,7 @@ actor ScopeStore {
             try checkDirectory(folder)
             if !FileManager.default.fileExists(atPath: file.path) {
                 let example = """
-                    {"repositories":[{"path":"/Demo/Notes","worktreeRoots":["/Demo/Branches"]}],
+                    {"repositories":[{"path":"/Demo/Notes","worktreeRoots":["/Demo/Branches"],"worktreeMode":"all"}],
                      "protectedPaths":["/Demo/Branches/Release"],"orbStack":true}
                     """
                 try create(Data(example.utf8), at: file)
@@ -38,6 +41,9 @@ actor ScopeStore {
         defer { close(lock) }
         guard flock(lock, LOCK_EX | LOCK_NB) == 0 else { throw ScopeError.busy }
         guard try read() == previous.source else { throw ScopeError.stale }
+        if draft.repositories.contains(where: \.requiresWorktreeRules), !supportsWorktreeRules() {
+            throw ScopeError.scannerUpdate
+        }
         let result = try previous.changing(to: draft)
         let temporary = folder.appending(component: ".scope-\(UUID().uuidString)")
         try create(result.source, at: temporary)
@@ -53,8 +59,7 @@ actor ScopeStore {
             try URL(filePath: path).resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true
         else { throw ScopeError.invalidPath }
         if selection == .repository {
-            let protected = [".codex/worktree-recovery", "Library/Developer/CoreSimulator", ".android/avd"]
-            guard !protected.contains(where: { ScanScope.includes(home.appending(path: $0).path, path) }) else {
+            guard !builtInProtections.contains(where: { ScanScope.includes($0, path) }) else {
                 throw ScopeError.builtIn
             }
             var info = stat()
@@ -63,6 +68,35 @@ actor ScopeStore {
             }
         }
         return path
+    }
+
+    // Both installed launchers must use the same scanner package. Never invoke a launcher to probe it.
+    func supportsWorktreeRules() -> Bool {
+        if practice { return true }
+        let launcher = home.appending(path: ".local/bin/storage-maintenance").resolvingSymlinksInPath()
+        guard FileManager.default.isExecutableFile(atPath: launcher.path) else { return false }
+        var package = launcher.deletingLastPathComponent()
+        if launcher.lastPathComponent == "cli.js" {
+            package = package.deletingLastPathComponent().deletingLastPathComponent()
+        }
+        struct Manifest: Decodable {
+            let name: String
+            let worktreeScopeVersion: Int
+        }
+        guard let data = try? Data(contentsOf: package.appending(component: "package.json")),
+            let info = try? JSONDecoder().decode(Manifest.self, from: data)
+        else { return false }
+        return info.name == "storagebar-scanner" && info.worktreeScopeVersion == 1
+    }
+
+    func discover(_ repository: String, simulateNew: Bool) throws -> [String] {
+        if practice {
+            let name = URL(filePath: repository).lastPathComponent
+            let release = name == "Notes" ? "/Demo/Branches/Release" : "/Demo/Branches/\(name)-release"
+            let existing = ["/Demo/Branches/\(name)-feature", release, "/Demo/Experiments/\(name)"]
+            return simulateNew ? existing + ["/Demo/New/\(name)-fix"] : existing
+        }
+        return try WorktreeDiscovery.paths(in: repository)
     }
 
     private func checkDirectory(_ url: URL) throws {

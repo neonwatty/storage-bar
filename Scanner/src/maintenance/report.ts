@@ -8,6 +8,7 @@ import { configFingerprint, type Config } from "./config.js";
 import { inventoryDocker } from "./docker.js";
 import { diskLevel, generatedMinimum } from "./model.js";
 import { activePaths, beneath, type Command } from "./system.js";
+import { discoverWorktrees } from "./worktree-scope.js";
 import { inventoryWorktrees } from "./worktree-plan.js";
 
 function disk(config: Config) {
@@ -45,6 +46,39 @@ function checkMounts(
     }
   }
 }
+
+function collectWorktrees(
+  config: Config,
+  run: Command,
+  now: number,
+  only?: ReadonlySet<string>,
+) {
+  const active = config.repositories.length
+    ? activePaths(run)
+    : new Set<string>();
+  const discovery = discoverWorktrees(config, run);
+  const activity = !config.repositories.length
+    ? []
+    : config.activityFile
+      ? readActivity(config.activityFile, now)
+      : codexActivity(
+          config,
+          join(homedir(), ".codex"),
+          now,
+          discovery.activityRoots,
+        );
+  const git = inventoryWorktrees(
+    config,
+    run,
+    now,
+    active,
+    activity,
+    only,
+    discovery,
+  );
+  return { git, active, activity };
+}
+
 export function report(
   config: Config,
   run: Command,
@@ -52,16 +86,8 @@ export function report(
   previous?: HistorySource,
   only?: ReadonlySet<string>,
 ) {
-  const active = config.repositories.length
-    ? activePaths(run)
-    : new Set<string>();
-  const activity = !config.repositories.length
-    ? []
-    : config.activityFile
-      ? readActivity(config.activityFile, now)
-      : codexActivity(config, join(homedir(), ".codex"), now);
   const docker = inventoryDocker(config, run, now, previous);
-  const git = inventoryWorktrees(config, run, now, active, activity, only);
+  const { git, active, activity } = collectWorktrees(config, run, now, only);
   checkMounts(git, docker);
   const issues = [...git.issues, ...docker.issues];
   if (!active) issues.push("Running process inventory unavailable");

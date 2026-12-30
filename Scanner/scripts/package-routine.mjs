@@ -21,6 +21,7 @@ const modules = [
   "routine-scan",
   "system",
   "worktree-plan",
+  "worktree-scope",
 ];
 
 export function packageRoutine(root) {

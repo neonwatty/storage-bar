@@ -1,7 +1,12 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { type Repository } from "./config.js";
-import { commonGitDir, type Worktree } from "./git-inventory.js";
+import {
+  commonGitDir,
+  git,
+  requireCheckoutRoot,
+  type Worktree,
+} from "./git-inventory.js";
 import { identity, inspectFiles } from "./identity.js";
 import { atLeastDaysOld, type Entry, decision, iso } from "./model.js";
 import { type Command, modifiedAt } from "./system.js";
@@ -87,9 +92,7 @@ function pointer(file: string) {
   return { stat, text: readFileSync(file, "utf8").replace(/\n$/, "") };
 }
 
-// Keep stable metadata separate from the two pointers Git updates on a move.
-// Validate both directions even while the data is parked off its registered path.
-export function registrationEvidence(
+function registrationPointers(
   directory: string,
   root: string,
   registered = root,
@@ -103,10 +106,61 @@ export function registrationEvidence(
     resolve(directory, back.text) !== join(registered, ".git") ||
     resolve(directory, pointer(join(directory, "commondir")).text) !==
       dirname(dirname(directory)) ||
-    !lstatSync(join(directory, "HEAD")).isFile() ||
-    !lstatSync(join(directory, "index")).isFile()
+    !lstatSync(join(directory, "HEAD")).isFile()
   )
     throw new Error("Unverified linked checkout");
+  return { marker, link, back };
+}
+
+// A stale Git listing can point to another checkout of the same repository.
+// Verify both pointers before reading status or considering generated outputs.
+export function linkedCheckoutHold(
+  run: Command,
+  project: string,
+  tree: Worktree,
+) {
+  const root = tree.path;
+  const shared = commonGitDir(run, project);
+  const marker = pointer(join(root, ".git"));
+  const directory = resolve(root, marker.text.slice(8));
+  if (
+    !marker.text.startsWith("gitdir: ") ||
+    dirname(directory) !== join(shared, "worktrees")
+  )
+    throw new Error("Checkout does not belong to this repository");
+  registrationPointers(directory, root);
+  requireCheckoutRoot(run, root);
+  const head = git(run, root, "rev-parse", "--verify", "HEAD");
+  if (
+    head.status !== 0 ||
+    head.output.replace(/\n$/, "") !== tree.head ||
+    commonGitDir(run, root) !== shared
+  )
+    throw new Error("Linked checkout changed during discovery");
+  // An absent index holds this checkout. It does not invalidate other
+  // registrations or require a status command in an incomplete checkout.
+  if (!hasIndex(directory)) return "Git registration evidence incomplete";
+}
+
+function hasIndex(directory: string) {
+  return lstatSync(join(directory, "index"), {
+    throwIfNoEntry: false,
+  })?.isFile();
+}
+
+// Keep stable metadata separate from the two pointers Git updates on a move.
+// Validate both directions even while the data is parked off its registered path.
+export function registrationEvidence(
+  directory: string,
+  root: string,
+  registered = root,
+) {
+  const { marker, link, back } = registrationPointers(
+    directory,
+    root,
+    registered,
+  );
+  if (!hasIndex(directory)) throw new Error("Unverified linked checkout");
   const files = inspectFiles(directory, false, directory, link);
   const stable = [
     identity(directory),

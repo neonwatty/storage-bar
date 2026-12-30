@@ -33,25 +33,31 @@ function checked(run: Command, path: string, ...args: string[]): string {
   return result.output;
 }
 
+// rev-parse terminates a path with a single newline. Other whitespace
+// belongs to the path and can distinguish two different registrations.
+export function gitPath(run: Command, root: string, ...args: string[]) {
+  return checked(run, root, "rev-parse", ...args).replace(/\n$/, "");
+}
+
+export function requireCheckoutRoot(run: Command, root: string) {
+  if (gitPath(run, root, "--show-toplevel") !== root)
+    throw new Error("Allowlisted path must be a repository root");
+}
+
 export function commonGitDir(run: Command, project: string): string {
-  const directory = checked(
+  const directory = gitPath(
     run,
     project,
-    "rev-parse",
     "--path-format=absolute",
     "--git-common-dir",
-  ).trim();
+  );
   if (!isAbsolute(directory))
     throw new Error("Git common directory unavailable");
   return directory;
 }
 
 export function worktrees(run: Command, project: string): Worktree[] {
-  if (
-    checked(run, project, "rev-parse", "--show-toplevel").trim() !== project
-  ) {
-    throw new Error("Allowlisted path must be a repository root");
-  }
+  requireCheckoutRoot(run, project);
   const output = checked(run, project, "worktree", "list", "--porcelain", "-z");
   const records = output.split("\0\0").filter(Boolean);
   if (!records.length) throw new Error("Empty worktree inventory");
@@ -136,7 +142,7 @@ function trackedPaths(output: string): {
 }
 
 export function inspectCheckout(run: Command, root: string): Checkout {
-  const gd = checked(run, root, "rev-parse", "--absolute-git-dir").trim();
+  const gd = gitPath(run, root, "--absolute-git-dir");
   if (!isAbsolute(gd)) throw new Error("Git metadata path unavailable");
   const working = status(
     checked(

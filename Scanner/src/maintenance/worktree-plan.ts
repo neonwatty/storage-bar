@@ -1,14 +1,10 @@
+import { discoverWorktrees, scopeHold } from "./worktree-scope.js";
 import { dependencyHold, trackedDependencies } from "./dependencies.js";
-import { bindCheckout, entry } from "./entry.js";
+import { bindCheckout, entry, linkedCheckoutHold } from "./entry.js";
 import { identity, inspectFiles } from "./identity.js";
 import { activityForTree, type Activity } from "./activity.js";
 import { type Config, type Repository } from "./config.js";
-import {
-  inspectCheckout,
-  published,
-  worktrees,
-  type Worktree,
-} from "./git-inventory.js";
+import { inspectCheckout, published, type Worktree } from "./git-inventory.js";
 import {
   atLeastDaysOld,
   generatedMinimum,
@@ -38,16 +34,11 @@ function baseHold(
   scan: Inspection,
 ): string[] {
   const { path } = tree;
-  if (tree.main) return ["Primary worktree"];
-  if (!project.worktreeRoots.some((root) => beneath(path, root))) {
-    return ["Outside allowed worktree roots"];
-  }
-  if (scan.config.protectedPaths.some((root) => beneath(path, root))) {
-    return ["Protected path"];
-  }
-  if (tree.guarded) return ["Git marks the worktree locked or prunable"];
+  const hold = scopeHold(tree, project, scan.config);
+  if (hold) return [hold];
   if (!canonicalDir(path)) return ["Worktree path missing or noncanonical"];
-  return [];
+  const registration = linkedCheckoutHold(scan.run, project.path, tree);
+  return registration ? [registration] : [];
 }
 
 function activityReasons(
@@ -257,22 +248,10 @@ export function inventoryWorktrees(
   open: Set<string> | null,
   activity: Activity[] | null,
   only?: ReadonlySet<string>,
+  discovery = discoverWorktrees(config, run),
 ): Inventory {
-  const result: Inventory = { entries: [], issues: [] };
-  const groups = config.repositories.flatMap((repo) => {
-    try {
-      if (
-        !canonicalDir(repo.path) ||
-        config.protectedPaths.some((path) => beneath(repo.path, path))
-      ) {
-        throw new Error("Path is protected or noncanonical");
-      }
-      return [{ repo, trees: worktrees(run, repo.path) }];
-    } catch {
-      result.issues.push(`Git inventory unavailable for ${repo.path}`);
-      return [];
-    }
-  });
+  const { groups, issues } = discovery;
+  const result: Inventory = { entries: [], issues: [...issues] };
   const scan = {
     config,
     run,
