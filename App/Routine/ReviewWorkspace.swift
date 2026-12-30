@@ -36,7 +36,7 @@ final class ReviewWorkspace {
                 images: ReviewClock.imageClock != nil, requests: WorkerPair.testingRoutine)
             routine = CleanupPreview(routine: runner, policyEnabled: WorkerPair.testingPolicy)
         }
-        #if STORAGEBAR_ENGINE_TEST
+        #if STORAGEBAR_ENGINE_TEST || STORAGEBAR_LOCAL_QA
             return ReviewWorkspace(sample: sample, routine: routine, sampleLaunch: sampleLaunch, isolated: true)
         #else
             return ReviewWorkspace(sample: sample, routine: routine, sampleLaunch: sampleLaunch)

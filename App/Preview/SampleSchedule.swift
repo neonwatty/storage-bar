@@ -1,6 +1,6 @@
 import Foundation
 
-struct SampleSchedule {
+struct SampleSchedule: Codable, Equatable {
     var daily = true
     var time = Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: .now) ?? .now
 

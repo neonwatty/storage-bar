@@ -7,6 +7,11 @@ enum StorageBarMain {
     static func main() async {
         #if STORAGEBAR_ENGINE_TEST
             await EngineRehearsal.start()
+        #elseif STORAGEBAR_LOCAL_QA
+            guard WorkerPair.testingPolicy,
+                Bundle.main.object(forInfoDictionaryKey: "StorageBarLocalQA") as? Bool == true
+            else { exit(EXIT_FAILURE) }
+            StorageBarApp.main()
         #else
             StorageBarApp.main()
         #endif
@@ -14,7 +19,7 @@ enum StorageBarMain {
 }
 
 struct StorageBarApp: App {
-    #if STORAGEBAR_ENGINE_TEST
+    #if STORAGEBAR_ENGINE_TEST || STORAGEBAR_LOCAL_QA
         // This variant must use its signed worker even if launched with a
         // command line intended for the ordinary synthetic fixture runners.
         @State private var workspace = ReviewWorkspace.configured(
@@ -53,8 +58,12 @@ struct StorageBarApp: App {
         .menuBarExtraStyle(.menu)
 
         Window("Review Cleanup", id: "cleanup") {
-            reviewWindow
-                .task { startMonitoring() }
+            #if STORAGEBAR_LOCAL_QA
+                LocalQAReview(workspace: workspace)
+            #else
+                reviewWindow
+                    .task { startMonitoring() }
+            #endif
         }
         .defaultSize(width: 520, height: 470)
         .defaultLaunchBehavior(.presented)

@@ -1,0 +1,92 @@
+#!/bin/bash
+# Stage a new private QA installation. No launcher, shared job or live reports.
+set -euo pipefail
+[[ $# == 0 ]] || { echo 'Usage: scripts/stage-local-qa' >&2; exit 2; }
+cd -P "$(git rev-parse --show-toplevel)"
+[[ ! -L .build && ! -L .build/qa && ! -L Scanner/dist && "$PWD" != *'*'* ]]
+
+revision=$(git rev-parse --verify HEAD)
+check_revision() {
+    local status current
+    status=$(git status --porcelain --untracked-files=normal) || return 1
+    current=$(git rev-parse --verify HEAD) || return 1
+    [[ -z "$status" && "$current" == "$revision" ]] || {
+        echo 'QA staging requires the same clean revision throughout the build.' >&2
+        return 1
+    }
+}
+
+code_hash() {
+    local details digest
+    details=$(codesign --display --verbose=4 "$1" 2>&1) || return 1
+    grep -Fxq "Identifier=$2" <<<"$details" || return 1
+    digest=$(awk -F= '/^CDHash=/{print $2}' <<<"$details") || return 1
+    [[ "$digest" =~ ^[a-f0-9]{40}$ ]] || return 1
+    printf '%s' "$digest"
+}
+
+check_revision
+unset NODE_OPTIONS NODE_PATH
+[[ "$(node --version)" == "v$(sed 's/^v//' Scanner/.nvmrc)" ]]
+runtime=$(node -p 'process.execPath')
+codesign --verify --strict "$runtime"
+runtime_hash=$(code_hash "$runtime" node)
+make qa-release >&2
+npm --prefix Scanner run build >&2
+check_revision
+source_app=.build/qa/Build/Products/Release/StorageBar.app
+codesign --verify --deep --strict "$source_app"
+keys=$(strings "$source_app/Contents/MacOS/StorageBar")
+grep -Fxq StorageBarLocalQA <<<"$keys"
+if grep -Exq -- '--(cache-projects|worker-projects|disposable)' <<<"$keys"; then exit 1; fi
+
+suffix=$(uuidgen | tr -d '-' | tr 'A-F' 'a-f')
+[[ "$suffix" =~ ^[a-f0-9]{32}$ ]]
+id="me.neonwatty.storagebar.fixturepilot$suffix"
+root="$PWD/.build/StorageBarQA.$suffix"
+app="$root/StorageBar QA.app"
+worker="$app/Contents/XPCServices/StorageBarCacheWorker.xpc"
+scanner="$worker/Contents/Resources/Scanner"
+node="$worker/Contents/Helpers/node"
+mkdir -m 700 "$root"
+mkdir -m 700 "$root/PilotState" "$app"
+mkdir "$app/Contents"
+for part in Info.plist MacOS PkgInfo Resources XPCServices; do
+    ditto "$source_app/Contents/$part" "$app/Contents/$part"
+done
+[[ ! -e "$app/Contents/Helpers" && ! -e "$scanner" && ! -e "$node" ]]
+mkdir -p "$worker/Contents/Helpers" "$scanner/test"
+cp "$runtime" "$node"
+codesign --verify --strict "$node"
+[[ "$(code_hash "$node" node)" == "$runtime_hash" ]]
+cp Scanner/package.json "$scanner/"
+ditto Scanner/dist "$scanner/dist"
+cp Scanner/test/policy-projects.mjs "$scanner/test/pilot-projects.mjs"
+cp Scanner/test/policy-fixture.mjs "$scanner/test/"
+TMPDIR="$root/PilotState" "$runtime" --input-type=module --eval '
+    import { stagePolicy } from "./Scanner/test/policy-projects.mjs";
+    process.stdout.write(JSON.stringify(await stagePolicy({ after() {} })));
+' > "$scanner/test/policy-binding.json"
+for key in StorageBarCacheBatches StorageBarPolicyTest StorageBarLocalQA; do
+    plutil -insert "$key" -bool YES "$app/Contents/Info.plist"
+done
+plutil -replace CFBundleName -string 'StorageBar QA' "$app/Contents/Info.plist"
+plutil -replace CFBundleIdentifier -string "$id" "$app/Contents/Info.plist"
+plutil -replace CFBundleIdentifier -string "$id.cacheworker" "$worker/Contents/Info.plist"
+codesign --force --sign - --options runtime "$worker"
+codesign --force --sign - --options runtime --entitlements StorageBar.entitlements "$app"
+codesign --verify --deep --strict "$app"
+app_hash=$(code_hash "$app" "$id")
+worker_hash=$(code_hash "$worker" "$id.cacheworker")
+node_hash=$(code_hash "$node" node)
+[[ "$node_hash" == "$runtime_hash" ]]
+check_revision
+umask 077
+cd "$root"
+printf 'storagebar-cache-batches-v1 %s %s %s\n' "$app_hash" "$worker_hash" "$node_hash" \
+    > PilotState/cache-batches.pin
+printf 'revision=%s\nidentifier=%s\nscope=disposable-policy\n' "$revision" "$id" > qa.txt
+find 'StorageBar QA.app' -type f -exec shasum -a 256 {} + > files.sha256
+shasum -a 256 qa.txt PilotState/cache-batches.pin >> files.sha256
+shasum -a 256 --check --quiet files.sha256
+printf '%s\n' "$app"

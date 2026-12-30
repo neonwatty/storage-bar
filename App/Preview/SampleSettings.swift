@@ -18,7 +18,7 @@ struct SampleSettings: View {
                     Toggle("Atlas worktrees", isOn: $preview.rules.keepsAtlasWorktrees)
                         .accessibilityLabel("Keep Atlas worktrees")
                 }
-                Section("Scan schedule") {
+                Section("Scan schedule · Simulation") {
                     Toggle("Scan daily", isOn: $preview.schedule.daily)
                         .accessibilityLabel("Scan daily")
                     if preview.schedule.daily {
