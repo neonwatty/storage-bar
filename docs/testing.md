@@ -38,6 +38,12 @@ codesign --verify --strict --deep "$app"
 4. Open the sample and change the simulated daily time. Quit and reopen. Check the sample time again. No job runs from these controls. Rehearse an actual trigger separately with the [private driver](../scripts/schedule-fixture/README.md).
 5. Keep this app and its state as the baseline for the upgrade rehearsal. To start with new targets, stage a new pair from a clean checkout. Never reset a claim, refill a consumed folder or reuse another installation’s registration.
 
+### Unified walkthrough
+
+Use **Sample Data** to simulate a ready, empty, stale or offline review. The **Menu** button uses the same actions and drive indicator as the status item. Test the actual menu bar separately. Switch between **Light** and **Dark** inside the window. Return to **Test Projects** for the two staged outputs.
+
+Check both test paths against their independent backups before confirming any removal. This build pauses five seconds before each disposable project recheck to give you time to press **Cancel**. Verify **Not run** and compare both folders. Use a fresh review to test a changed output or skip one sibling. Compare History with the exact paths, receipt and spent claim after relaunch. [QA2–QA4](remaining-plan.md#local-qa-preparation) track the signed walkthrough and upgrade results.
+
 ## Sample approval
 
 The [synthetic plan](../App/Preview/SamplePlan.json) is shared by Swift and the scanner's review tests. It includes display labels and an image row projected from Docker history. The sample clock starts at the fixture observation. Adjusting the example thresholds only changes the sample.

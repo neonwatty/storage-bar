@@ -1099,21 +1099,21 @@ Every merge below matched its reviewed tree. Counts are local passing tests on t
 
 ### QA1 — Isolate the app and establish a baseline
 
-- [ ] **Work** Stage a separate locally signed QA app with a stable identity across two versions. Map each workflow to its test data. Revisit the [supplementary Release test failure](#5c3--pilot-one-real-cache) without changing signing protections.
-- [ ] **Verify** Launch and quit the earlier build. Check signatures, scanner and registration. Try a missing or mismatched registration. Expect no effect and no fallback to everyday storage. Verify ordinary builds cannot enter this QA session through launch arguments or report data.
-- [ ] **Done** Retain a verified baseline, its test state and recovery instructions. Account for any remaining test-host limit.
+- [x] **Work** Stage a separate locally signed QA app with a stable identity across two versions. Map each workflow to its test data. Revisit the [supplementary Release test failure](#5c3--pilot-one-real-cache) without changing signing protections.
+- [x] **Verify** Launch and quit the earlier build. Check signatures, scanner and registration. Try a missing or mismatched registration. Expect no effect and no fallback to everyday storage. Verify ordinary builds cannot enter this QA session through launch arguments or report data.
+- [x] **Done** Retain a verified baseline, its test state and recovery instructions. Account for any remaining test-host limit.
 - **Receipt** [#40](https://github.com/neonwatty/storage-bar/pull/40) landed as `ff8441d` with the reviewed tree after independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52646373737). Local checks passed 355 scanner and 192 Swift tests with no failures or skips, strict lint, Release and Periphery. The [main workflow](https://github.com/neonwatty/storage-bar/actions/runs/52648461095) is recorded in the PR receipt.
 
 **QA1 test host** The embedded Release test reproduced the signing-team mismatch. All six [report cases](testing.md#release-report-checks) passed in a standalone Release target. The app keeps its signing settings and Debug integration tests. [#41](https://github.com/neonwatty/storage-bar/pull/41) landed as `c9fa834` with the reviewed tree after independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52648887770). Local checks passed 355 scanner and 192 Swift tests with no failures or skips, strict lint, Release and Periphery. The [main workflow](https://github.com/neonwatty/storage-bar/actions/runs/52650403144) is recorded in the PR receipt.
 
-**QA1 staging** The [QA package](testing.md#isolated-local-qa-app) uses a policy test worker, two generated projects, private History, a synthetic report bookmark and simulated sample settings. The first rehearsal refused missing registration on launch and retry. Restoring it recovered both candidates. The bookmark and changed sample time survived relaunch. Keep final baseline verification open until the merged package is staged.
+**QA1 staging** The [QA package](testing.md#isolated-local-qa-app) uses a policy test worker, two generated projects, private History, a synthetic report bookmark and simulated sample settings. The first rehearsal refused missing registration on launch and retry. Restoring it recovered both candidates. The bookmark and changed sample time survived relaunch. The signed baseline refused missing registration and recovered after restoration. The ordinary Release binary excludes the QA entry point. Retain the earlier installation and its private state for QA4. [#42](https://github.com/neonwatty/storage-bar/pull/42) landed as `8b460e6` with the reviewed tree after independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52651189950). Local checks passed 355 scanner and 194 Swift tests with no failures or skips, strict lint, Release and Periphery. The [main workflow](https://github.com/neonwatty/storage-bar/actions/runs/52652714003) is recorded in the PR receipt. Six standalone Release report tests passed.
 
 ### QA2 — Unify the walkthrough
 
 - [ ] **Work** After QA1, connect the menu, Review, Scan Now, selection, progress, History, Settings and scheduling in one isolated application. Label simulated results and actual disposable effects.
 - [ ] **Verify** Follow [Sample approval](testing.md#sample-approval) and [Disposable cache execution](testing.md#disposable-cache-execution) where applicable. Inspect empty, ready, held, stale, incomplete and unavailable states. Compare a single approved effect with the receipt and disk. Check cancellation, replacement after review, skip and replay. No sample command may execute.
 - [ ] **Done** All walkthrough steps use one app. Relaunch preserves the expected settings and disposable History. A changed target stays intact.
-- **Receipt** Pending QA1.
+- **Receipt** [Unified walkthrough](testing.md#unified-walkthrough) in progress. In an early signed build, automation reached the receipt too late to cancel. Both backed-up outputs were removed and source files matched. With a five-second pause, cancellation left both untouched. Changing a generated file after review resulted in a hold and preserved the new contents. Repeat on the reviewed package.
 
 ### QA3 — Check appearance and the menu
 

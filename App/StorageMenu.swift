@@ -27,7 +27,7 @@ struct StorageMenu: View {
             }
             .disabled(workspace.active?.isBusy == true || workspace.active?.policy?.changed == true)
         }
-        Button("Quit StorageBar", action: quit)
+        Button(quitTitle, action: quit)
             .keyboardShortcut("q")
     }
 
@@ -109,6 +109,14 @@ struct StorageMenu: View {
     }
 
     private func reload() { Task { await reports.reload() } }
+
+    private var quitTitle: String {
+        #if STORAGEBAR_LOCAL_QA
+            "Quit StorageBar QA"
+        #else
+            "Quit StorageBar"
+        #endif
+    }
 
     private func quit() { NSApp.terminate(nil) }
 }
