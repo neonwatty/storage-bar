@@ -4,12 +4,19 @@
 | --- | --- |
 | Formatting and strict lint | `make lint` |
 | Debug tests | `make test` |
+| Optimized report reader tests | `make report-test` |
 | Clean Release build | `make release` |
 | Isolated routine Release build | `make routine-release` |
 | Release index dead-code audit | `make dead-code` |
 | Full local and CI gate | `make check` |
 
 Xcode builds a Release index and Periphery uses it to check for unused code. Investigate each result before removing code. Add focused fixture tests for behavior changes. Fixture tests cover the dot, worktree overlap, partial cleanup, report freshness, and dated file selection. Confirm the newest malformed report produces an error instead of silently reading an older file.
+
+## Release report checks
+
+Run `make report-test` to exercise the six daily report and snapshot cases in Release. The standalone test bundle compiles the same reader sources as the app. The normal Debug tests still import the app and run these cases as part of the full suite. Both commands run under `make check`.
+
+The [local QA rehearsal](remaining-plan.md#local-qa-preparation) reproduced the signing-team mismatch when loading an instrumented test bundle into the hardened Release app. The standalone tests need no app host. They cover stale, incomplete, malformed and unsupported input, report selection and counts. Verify the installed app and its signatures separately during upgrade testing.
 
 ## Sample approval
 
