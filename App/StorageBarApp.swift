@@ -59,13 +59,17 @@ struct StorageBarApp: App {
 
         Window("Review Cleanup", id: "cleanup") {
             #if STORAGEBAR_LOCAL_QA
-                LocalQAReview(workspace: workspace)
+                LocalQAReview(workspace: workspace, reports: reports)
             #else
                 reviewWindow
                     .task { startMonitoring() }
             #endif
         }
-        .defaultSize(width: 520, height: 470)
+        #if STORAGEBAR_LOCAL_QA
+            .defaultSize(width: 680, height: 690)
+        #else
+            .defaultSize(width: 520, height: 470)
+        #endif
         .defaultLaunchBehavior(.presented)
     }
 

@@ -3,27 +3,15 @@
 
     struct LocalQAReview: View {
         let workspace: ReviewWorkspace
+        let reports: LiveStorageReports
+        @AppStorage("qaAppearance") private var appearance = QAAppearance.system
         @AppStorage("qaSampleClock") private var storedClock: Data?
         @State private var invalidClock = false
 
         var body: some View {
             if let preview = workspace.active {
                 VStack(spacing: 0) {
-                    HStack {
-                        Label(
-                            workspace.source == .sample
-                                ? "QA · Simulation only" : "QA · Disposable projects only",
-                            systemImage: "testtube.2"
-                        )
-                        .font(.headline)
-                        Spacer()
-                        Button(workspace.source == .sample ? "Test Projects" : "Try Sample") {
-                            workspace.show(workspace.source == .sample ? .routine : .sample)
-                        }
-                        .disabled(preview.isBusy || preview.policy?.changed == true)
-                        QABookmarkCheck().disabled(preview.isBusy)
-                    }
-                    .padding(10)
+                    QAControls(workspace: workspace, reports: reports, appearance: $appearance)
                     if invalidClock {
                         Text("Saved sample time unavailable. Showing the current simulation.")
                             .font(.callout)
@@ -32,7 +20,8 @@
                     CleanupReview(preview: preview, showDailyReport: nil)
                         .id(workspace.source)
                 }
-                .frame(minWidth: 560, minHeight: 520)
+                .frame(minWidth: 620, minHeight: 570)
+                .preferredColorScheme(appearance.scheme)
                 .onAppear(perform: restoreClock)
                 .onChange(of: workspace.sample.schedule) { _, schedule in
                     do {

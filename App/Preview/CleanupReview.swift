@@ -132,7 +132,7 @@ struct CleanupReview: View {
                             .disabled(preview.isBusy)
                     } else {
                         Button(cleanLabel(count: review.items.count)) {
-                            Task { await preview.clean(reviewed: review) }
+                            Task { await clean(review) }
                         }
                         .buttonStyle(.borderedProminent)
                         .disabled(preview.included.isEmpty || preview.isBusy)
@@ -160,6 +160,17 @@ struct CleanupReview: View {
             }
         }
         .padding(16)
+    }
+
+    private func clean(_ review: SampleApproval) async {
+        #if STORAGEBAR_LOCAL_QA
+            // Leave time to try Cancel before each disposable project recheck.
+            if preview.isRoutine {
+                await preview.clean(reviewed: review, delay: .seconds(5))
+                return
+            }
+        #endif
+        await preview.clean(reviewed: review)
     }
 
     private func cleanLabel(count: Int) -> String {
