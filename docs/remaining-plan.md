@@ -1104,7 +1104,9 @@ Every merge below matched its reviewed tree. Counts are local passing tests on t
 - [ ] **Done** Retain a verified baseline, its test state and recovery instructions. Account for any remaining test-host limit.
 - **Receipt** [#40](https://github.com/neonwatty/storage-bar/pull/40) landed as `ff8441d` with the reviewed tree after independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52646373737). Local checks passed 355 scanner and 192 Swift tests with no failures or skips, strict lint, Release and Periphery. The [main workflow](https://github.com/neonwatty/storage-bar/actions/runs/52648461095) is recorded in the PR receipt.
 
-**QA1 test host** The embedded Release test reproduced the signing-team mismatch. All six [report cases](testing.md#release-report-checks) passed in a standalone Release target. The app keeps its signing settings and Debug integration tests. The packaging and launch checks follow separately.
+**QA1 test host** The embedded Release test reproduced the signing-team mismatch. All six [report cases](testing.md#release-report-checks) passed in a standalone Release target. The app keeps its signing settings and Debug integration tests. [#41](https://github.com/neonwatty/storage-bar/pull/41) landed as `c9fa834` with the reviewed tree after independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52648887770). Local checks passed 355 scanner and 192 Swift tests with no failures or skips, strict lint, Release and Periphery. The [main workflow](https://github.com/neonwatty/storage-bar/actions/runs/52650403144) is recorded in the PR receipt.
+
+**QA1 staging** The [QA package](testing.md#isolated-local-qa-app) uses a policy test worker, two generated projects, private History, a synthetic report bookmark and simulated sample settings. The first rehearsal refused missing registration on launch and retry. Restoring it recovered both candidates. The bookmark and changed sample time survived relaunch. Keep final baseline verification open until the merged package is staged.
 
 ### QA2 — Unify the walkthrough
 

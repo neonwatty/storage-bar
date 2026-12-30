@@ -5,6 +5,7 @@
 | Formatting and strict lint | `make lint` |
 | Debug tests | `make test` |
 | Optimized report reader tests | `make report-test` |
+| Isolated QA Release build | `make qa-release` |
 | Clean Release build | `make release` |
 | Isolated routine Release build | `make routine-release` |
 | Release index dead-code audit | `make dead-code` |
@@ -17,6 +18,25 @@ Xcode builds a Release index and Periphery uses it to check for unused code. Inv
 Run `make report-test` to exercise the six daily report and snapshot cases in Release. The standalone test bundle compiles the same reader sources as the app. The normal Debug tests still import the app and run these cases as part of the full suite. Both commands run under `make check`.
 
 The [local QA rehearsal](remaining-plan.md#local-qa-preparation) reproduced the signing-team mismatch when loading an instrumented test bundle into the hardened Release app. The standalone tests need no app host. They cover stale, incomplete, malformed and unsupported input, report selection and counts. Verify the installed app and its signatures separately during upgrade testing.
+
+## Isolated local QA app
+
+Use a clean checkout on the authorized development Mac. Use the Node in `Scanner/.nvmrc` and an unused, private build location. Keep the entire output directory together. Never install a bare build from DerivedData.
+
+```sh
+npm --prefix Scanner ci
+make check
+app=$(scripts/stage-local-qa)
+root=$(dirname "$app")
+(cd "$root" && cat qa.txt && shasum -a 256 --check files.sha256)
+codesign --verify --strict --deep "$app"
+```
+
+1. Confirm the expected revision and new test identifier. The app contains the policy fixture worker and no live report launcher. Record the file list digest and keep the paired registration private. The [local QA plan](remaining-plan.md#local-qa-preparation) tracks verification separately from live acceptance.
+2. On a fresh test pair, preserve the registration outside its directory and launch the app. Expect **Cache review unavailable** even after **Scan Now**. Confirm both synthetic outputs remain and no claim exists. Quit, restore the original registration with its mode intact and verify the manifest again. Never repoint a live registration.
+3. Open the staged **StorageBar QA** app. Expect **Test Projects** with two generated folders. Check the complete paths against the staged binding before any approved removal. Use **Check Bookmark** to save a read-only bookmark for a synthetic report in this app’s container. Quit, reopen and verify the bookmark again. This exercises app-owned data. External folder permission is a separate check.
+4. Open the sample and change the simulated daily time. Quit and reopen. Check the sample time again. No job runs from these controls. Rehearse an actual trigger separately with the [private driver](../scripts/schedule-fixture/README.md).
+5. Keep this app and its state as the baseline for the upgrade rehearsal. To start with new targets, stage a new pair from a clean checkout. Never reset a claim, refill a consumed folder or reuse another installation’s registration.
 
 ## Sample approval
 
