@@ -1139,6 +1139,10 @@ Every merge below matched its reviewed tree. Counts are local passing tests on t
 - [x] **Done** Deliver the verified app with any open owner checks clearly marked. Stop before manual QA, live changes and migration.
 - **Receipt** The [owner walkthrough](local-qa.md) uses a new private installation from `636244a`. Launch showed two ready items and empty History. The shared menu rescanned both projects. After quit both matched independent copies, with no receipt or spent approval. The scheduling fixture remained off. The [handoff PR](https://github.com/neonwatty/storage-bar/pull/44) tracks its own review, merge and main verification. Private paths, identity, checksums and recovery copies stay outside Git. Owner QA is next.
 
+## Scan Scope before Bonsai
+
+Follow the [Scan Scope checklist](scan-scope.md) for the regular app and the QA practice window. Existing installations, jobs and the read-only candidate stay separate.
+
 ## Milestone B — Bring Bonsai to the Mac
 
 **Outcome.** One menu bar for storage and automations. A separately running Swift server supports the optional phone app. Local review and scanning work with that service stopped. See [repository ownership](roadmap.md#where-the-code-will-live).

@@ -50,6 +50,7 @@
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     Spacer()
+                    ScanScopeButton()
                     QABookmarkCheck().disabled(busy)
                 }
             }

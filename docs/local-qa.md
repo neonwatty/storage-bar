@@ -14,6 +14,10 @@ Allow 30–60 minutes. Open **StorageBar QA** from the private handoff. Keep it 
 6. **Optional disposable cleanup.** In **Test Projects**, confirm both displayed paths match the private handoff. Choose **Edit Selection…**, skip `.next` and press **Done**. Only `second project/.next-local` should remain selected. **Clean 1 item** authorizes that removal immediately. To test cancellation, press **Cancel** during the first five seconds, before the recheck. Expect **Not run** if stopped in time. Otherwise check the receipt before continuing. A completed removal leaves the skipped sibling intact.
 7. **Reopen.** Quit using **Menu → Quit StorageBar QA** and reopen the same app. Check **History**, **Check Bookmark**, the sample time and the remaining project count. A scan must never repeat a removal.
 
+## Practice Scan Scope
+
+In builds with [Scan Scope](scan-scope.md), use **Scan Scope…** beside **Check Bookmark** or in **Menu**. Look for **QA Practice**. Use **Add Repository…** to add Calendar. Choose **Add Worktree Folder…** under Calendar and add Experiments. Protect Experiments, turn off Docker and choose **Save Practice**. Reopen and confirm your choices. Remove Calendar, press **Cancel**, and verify it remains when you reopen. The practice menus offer synthetic paths. These choices stay in this QA copy and leave both disposable projects and their scan rules alone.
+
 ## Reset and report
 
 Choose **Ready** in the sample menu to reset the scenario. Restore any changed sample rules in **Settings**. To start with fresh projects, use a [newly staged QA copy](testing.md#isolated-local-qa-app). Keep the previous folder and History intact. Never replace a removed output by hand or reuse an approval.
