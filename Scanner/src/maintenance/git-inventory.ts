@@ -35,7 +35,7 @@ function checked(run: Command, path: string, ...args: string[]): string {
 
 // rev-parse terminates a path with a single newline. Other whitespace
 // belongs to the path and can distinguish two different registrations.
-function gitPath(run: Command, root: string, ...args: string[]) {
+export function gitPath(run: Command, root: string, ...args: string[]) {
   return checked(run, root, "rev-parse", ...args).replace(/\n$/, "");
 }
 

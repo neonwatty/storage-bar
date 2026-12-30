@@ -1,5 +1,11 @@
 import { registrationEvidence } from "./entry.js";
-import { commonGitDir, git, type Worktree } from "./git-inventory.js";
+import {
+  commonGitDir,
+  git,
+  gitPath,
+  requireCheckoutRoot,
+  type Worktree,
+} from "./git-inventory.js";
 import { lstatSync } from "node:fs";
 import { join } from "node:path";
 import { identity, inspectFiles } from "./identity.js";
@@ -9,19 +15,15 @@ import type { Command } from "./system.js";
 // through each survivor and verify its reciprocal registration independently.
 export function survivor(run: Command, tree: Worktree, shared: string) {
   const { path } = tree;
-  const root = git(run, path, "rev-parse", "--show-toplevel");
+  requireCheckoutRoot(run, path);
   const head = git(run, path, "rev-parse", "HEAD");
-  const admin = git(run, path, "rev-parse", "--absolute-git-dir");
+  const directory = gitPath(run, path, "--absolute-git-dir");
   if (
-    root.status !== 0 ||
-    root.output.trim() !== path ||
     head.status !== 0 ||
     head.output.trim() !== tree.head ||
-    admin.status !== 0 ||
     commonGitDir(run, path) !== shared
   )
     throw new Error("Surviving checkout could not be verified");
-  const directory = admin.output.trim();
   const registration = tree.main
     ? identity(directory)
     : registrationEvidence(directory, path).id;

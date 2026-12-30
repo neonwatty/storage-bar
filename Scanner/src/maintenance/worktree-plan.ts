@@ -37,8 +37,7 @@ function baseHold(
   const hold = scopeHold(tree, project, scan.config);
   if (hold) return [hold];
   if (!canonicalDir(path)) return ["Worktree path missing or noncanonical"];
-  if (project.worktreeMode === "all" || project.worktreeMode === "selected")
-    requireLinkedCheckout(scan.run, project.path, tree);
+  requireLinkedCheckout(scan.run, project.path, tree);
   return [];
 }
 
