@@ -66,6 +66,51 @@ struct ScanScopeTests {
         #expect(throws: ScopeError.invalid) { try ScopeDocument(Data(input.utf8)) }
     }
 
+    @Test func restoringProjectInSameDraftPreservesPublicationRule() throws {
+        let source = """
+            {"repositories":[{"path":"/Demo/Notes","worktreeRoots":["/Demo/Branches"],
+             "publishedRef":"refs/remotes/origin/main"}]}
+            """
+        let current = try ScopeDocument(Data(source.utf8))
+        var draft = current.scope
+        draft.repositories.removeAll()
+        try draft.add("/Demo/Notes", to: .repository, original: current.scope)
+        try draft.add("/Demo/Branches", to: .root("/Demo/Notes"))
+        #expect(draft == current.scope)
+        draft.orbStack = false
+        let saved = try current.changing(to: draft)
+        #expect(saved.scope.repositories.first?.publishedRef == "refs/remotes/origin/main")
+    }
+
+    @Test func acceptsScannerFolderSpellings() throws {
+        let source = """
+            {"repositories":[{"path":"/Demo/Notes/","worktreeRoots":["/Demo//Branches/","/Demo/Branches"]}],
+             "protectedPaths":["/Demo/Release/","/Demo/Release"]}
+            """
+        let current = try ScopeDocument(Data(source.utf8))
+        #expect(current.scope.protectedPaths == ["/Demo/Release"])
+        #expect(current.scope.repositories.first?.path == "/Demo/Notes")
+        #expect(current.scope.repositories.first?.worktreeRoots == ["/Demo/Branches"])
+        var draft = current.scope
+        draft.orbStack = false
+        #expect(try current.changing(to: draft).scope == draft)
+    }
+
+    @Test(arguments: ["null", "false", "0", "1.5", "9007199254740991"])
+    func malformedPolicyIsNeverReplaced(_ value: String) async throws {
+        defer { removeFixture() }
+        _ = try await fixture()
+        let input = """
+            {"repositories":[],"generatedDays":7,"worktreeDays":7,"protectedPaths":[],"stoppedDays":\(value),
+             "policyRevision":"v1:aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa"}
+            """
+        let data = Data(input.utf8)
+        try data.write(to: file)
+        let store = ScopeStore(home: home)
+        await #expect(throws: ScopeError.invalid) { try await store.load() }
+        #expect(try Data(contentsOf: file) == data)
+    }
+
     @Test func duplicateFoldersAndRepositoryProtectionsAreRejected() throws {
         var draft = ScanScope()
         try draft.add("/Work/Notes", to: .repository)

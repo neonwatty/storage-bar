@@ -31,13 +31,14 @@ struct ScanScope: Equatable, Sendable {
         }
     }
 
-    mutating func add(_ path: String, to selection: Selection) throws {
+    mutating func add(_ path: String, to selection: Selection, original: ScanScope? = nil) throws {
         guard Self.valid(path) else { throw ScopeError.invalidPath }
         switch selection {
         case .repository:
             guard !repositories.contains(where: { $0.path == path }) else { throw ScopeError.duplicate }
             guard !protectedPaths.contains(where: { Self.includes($0, path) }) else { throw ScopeError.overlap }
-            repositories.append(Project(path: path))
+            let existing = original?.repositories.first { $0.path == path }
+            repositories.append(Project(path: path, publishedRef: existing?.publishedRef))
         case .root(let project):
             guard let index = repositories.firstIndex(where: { $0.path == project }) else { throw ScopeError.stale }
             guard !repositories[index].worktreeRoots.contains(path) else { throw ScopeError.duplicate }

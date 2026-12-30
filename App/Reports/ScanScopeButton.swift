@@ -2,7 +2,9 @@ import AppKit
 import SwiftUI
 
 struct ScanScopeButton: View {
-    @Environment(\.openWindow) private var openWindow
+    #if STORAGEBAR_LOCAL_QA
+        @Environment(\.openWindow) private var openWindow
+    #endif
 
     var body: some View {
         #if STORAGEBAR_LOCAL_QA

@@ -200,7 +200,7 @@ struct ScopeView: View {
 
     private func add(_ path: String, to selection: ScanScope.Selection) {
         do {
-            try draft.add(path, to: selection)
+            try draft.add(path, to: selection, original: document?.scope)
             errorMessage = nil
         } catch { errorMessage = error.localizedDescription }
     }

@@ -23,7 +23,8 @@ Use the [scanner's existing configuration](scanner.md) for both manual and sched
 
 - [x] With synthetic paths, test round trips, malformed settings, unsafe destinations, lock contention and stale drafts.
 - [x] Check manual and scheduled inventories against isolated Git and Docker fixtures. Verify protected and out-of-scope worktrees cannot supply candidates.
-- [ ] Run `make project` and `make check` on the signed QA and regular targets. Compare the original configuration without publishing machine details.
+- [x] Run `make project` and verify that the regular app embeds the editor with the existing sandbox entitlements on the main app. Compare the original configuration without publishing machine details.
+- [ ] Track final `make check`, signed QA walkthrough, independent review, required checks and landed revision in [PR #45](https://github.com/neonwatty/storage-bar/pull/45).
 
 ### How to use Scan Scope
 
@@ -35,4 +36,4 @@ The editor is a separate, non-sandboxed Mac helper embedded in the regular app. 
 
 ### Receipt
 
-Base and recovery point [#44](https://github.com/neonwatty/storage-bar/pull/44) at `c000685`. Focused Swift tests passed for settings persistence and conflicting edits. Both scanner entry points passed isolated coverage checks. A cross-check using editor output confirmed that a nested protection also holds sibling generated outputs within that worktree. See the PR receipt for final builds, signed practice checks, independent review and macOS CI. Deployment and live acceptance remain with the owner.
+Base and recovery point [#44](https://github.com/neonwatty/storage-bar/pull/44) at `c000685`. Focused Swift tests passed for settings persistence and conflicting edits. Both scanner entry points passed isolated coverage checks. A cross-check using editor output confirmed that a nested protection also holds sibling generated outputs within that worktree. The initial build at `5b207bb` passed 357 scanner, 204 Debug and six standalone Release tests but failed Periphery on two unused properties. Independent review identified null policy fields, trailing folder slashes and a lost publication ref after removing and re-adding a project in one draft. The fixes include regression tests. Focused Swift tests and lint passed. [PR #45](https://github.com/neonwatty/storage-bar/pull/45) carries the exact final revision, builds, signed practice checks, review and macOS CI. Deployment and live acceptance remain with the owner.
