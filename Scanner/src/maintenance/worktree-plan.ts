@@ -1,6 +1,6 @@
 import { discoverWorktrees, scopeHold } from "./worktree-scope.js";
 import { dependencyHold, trackedDependencies } from "./dependencies.js";
-import { bindCheckout, entry, requireLinkedCheckout } from "./entry.js";
+import { bindCheckout, entry, linkedCheckoutHold } from "./entry.js";
 import { identity, inspectFiles } from "./identity.js";
 import { activityForTree, type Activity } from "./activity.js";
 import { type Config, type Repository } from "./config.js";
@@ -37,8 +37,8 @@ function baseHold(
   const hold = scopeHold(tree, project, scan.config);
   if (hold) return [hold];
   if (!canonicalDir(path)) return ["Worktree path missing or noncanonical"];
-  requireLinkedCheckout(scan.run, project.path, tree);
-  return [];
+  const registration = linkedCheckoutHold(scan.run, project.path, tree);
+  return registration ? [registration] : [];
 }
 
 function activityReasons(

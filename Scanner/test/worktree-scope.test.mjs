@@ -258,3 +258,15 @@ test("a newly pinned chat outside saved folders blocks planning and the final id
     assert.equal(heldItem.approval, undefined);
   }
 });
+
+test("a new worktree without an index holds only that registration", (t) => {
+  const f = fixture(t, "separate");
+  const next = join(f.env.HOME, "not populated");
+  save(f, { worktreeMode: "all", worktreeRoots: [] });
+  f.git("worktree", "add", "--detach", "--no-checkout", next);
+  for (const plan of [f.scan(), daily(f, "unpopulated")]) {
+    assert.deepEqual(plan.issues, []);
+    held(plan, next, "Git registration evidence incomplete");
+    assert.equal(row(plan, f.target).decision, "candidate");
+  }
+});

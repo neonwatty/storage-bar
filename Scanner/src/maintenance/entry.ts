@@ -106,8 +106,7 @@ function registrationPointers(
     resolve(directory, back.text) !== join(registered, ".git") ||
     resolve(directory, pointer(join(directory, "commondir")).text) !==
       dirname(dirname(directory)) ||
-    !lstatSync(join(directory, "HEAD")).isFile() ||
-    !lstatSync(join(directory, "index")).isFile()
+    !lstatSync(join(directory, "HEAD")).isFile()
   )
     throw new Error("Unverified linked checkout");
   return { marker, link, back };
@@ -115,7 +114,7 @@ function registrationPointers(
 
 // A stale Git listing can point to another checkout of the same repository.
 // Verify both pointers before reading status or considering generated outputs.
-export function requireLinkedCheckout(
+export function linkedCheckoutHold(
   run: Command,
   project: string,
   tree: Worktree,
@@ -138,6 +137,15 @@ export function requireLinkedCheckout(
     commonGitDir(run, root) !== shared
   )
     throw new Error("Linked checkout changed during discovery");
+  // An absent index holds this checkout. It does not invalidate other
+  // registrations or require a status command in an incomplete checkout.
+  if (!hasIndex(directory)) return "Git registration evidence incomplete";
+}
+
+function hasIndex(directory: string) {
+  return lstatSync(join(directory, "index"), {
+    throwIfNoEntry: false,
+  })?.isFile();
 }
 
 // Keep stable metadata separate from the two pointers Git updates on a move.
@@ -152,6 +160,7 @@ export function registrationEvidence(
     root,
     registered,
   );
+  if (!hasIndex(directory)) throw new Error("Unverified linked checkout");
   const files = inspectFiles(directory, false, directory, link);
   const stable = [
     identity(directory),
