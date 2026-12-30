@@ -6,7 +6,7 @@
 
 **Earlier baseline** Phases 1–4 and [PRs #6–8](#phase-5--enable-real-cache-cleanup) merged. [PR #9](https://github.com/neonwatty/storage-bar/pull/9) passed independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52401072100) at `a585832` and merged at `39d96c0`. [PR #10](https://github.com/neonwatty/storage-bar/pull/10) merged the longer plan at `3c32f6f`. The pilot rehearsal used disposable projects. The ordinary app and morning job remain report-only. [5C.3](#5c3--pilot-one-real-cache) records the remaining live work.
 
-[Engineering run](#authorized-engineering-run) · [Mac-first roadmap](roadmap.md) · [Approval gates](#when-the-run-can-continue) · [PR receipts](#checklist-for-every-pr) · [Approved UX](fixture-ux-plan.md)
+[Local QA](#local-qa-preparation) · [Engineering run](#authorized-engineering-run) · [Mac-first roadmap](roadmap.md) · [Approval gates](#when-the-run-can-continue) · [PR receipts](#checklist-for-every-pr) · [Approved UX](fixture-ux-plan.md)
 
 ## Longer autonomous runs
 
@@ -1088,6 +1088,49 @@ Every merge below matched its reviewed tree. Counts are local passing tests on t
 | 12b | [#36](https://github.com/neonwatty/storage-bar/pull/36) | `3856bf1` | `9d2279f` | 345 / 185 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52601606680) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52603397890) |
 | 12c | [#37](https://github.com/neonwatty/storage-bar/pull/37) | `9c80a42` | `96d913e` | 349 / 186 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52606440915) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52608224635) |
 | 12d | [#38](https://github.com/neonwatty/storage-bar/pull/38) | `5bf1c98` | `1d07b95` | 355 / 192 | [PR](https://github.com/neonwatty/storage-bar/actions/runs/52609524061) · [main](https://github.com/neonwatty/storage-bar/actions/runs/52611052676) |
+
+## Local QA preparation
+
+**Goal** Hand off one clearly labeled Mac app for a guided manual walkthrough. Begin at [#39](https://github.com/neonwatty/storage-bar/pull/39), `455f12c`. Preserve the [read-only package and its evidence](#frozen-candidate-and-recovery). This run stops before owner QA. [Live acceptance](#storage-release-acceptance) and Bonsai remain separate decisions.
+
+**Boundary** Use one development Mac, a distinct test identity, synthetic reports and disposable resources created by this run. Keep the sample simulation separate from changes to test files. Leave everyday apps, data, permissions, services, Docker and jobs alone. Use private fixtures for scheduling. Leave physical sleep and elapsed seven-day and 30-day trials open. Never change system appearance or time for a test.
+
+**Delivery** Follow the [PR checklist](#checklist-for-every-pr) and [receipt template](#pr-receipt-template) for each slice, including the plan and handoff. Split implementation as needed. In a clean worktree run `npm --prefix Scanner ci` with the pinned Node, `make check` and `git diff --check`. Require passing scanner and Swift tests, strict lint, Release builds, Periphery, independent review and green macOS quality at the reviewed head. Verify the merge tree and main checks. Record failures, retries and observed results separately from simulation. Keep machine details private.
+
+### QA1 — Isolate the app and establish a baseline
+
+- [ ] **Work** Stage a separate locally signed QA app with a stable identity across two versions. Map each workflow to its test data. Revisit the [supplementary Release test failure](#5c3--pilot-one-real-cache) without changing signing protections.
+- [ ] **Verify** Launch and quit the earlier build. Check signatures, scanner and registration. Try a missing or mismatched registration. Expect no effect and no fallback to everyday storage. Verify ordinary builds cannot enter this QA session through launch arguments or report data.
+- [ ] **Done** Retain a verified baseline, its test state and recovery instructions. Account for any remaining test-host limit.
+- **Receipt** Pending. The plan PR tracks its own review and checks.
+
+### QA2 — Unify the walkthrough
+
+- [ ] **Work** After QA1, connect the menu, Review, Scan Now, selection, progress, History, Settings and scheduling in one isolated application. Label simulated results and actual disposable effects.
+- [ ] **Verify** Follow [Sample approval](testing.md#sample-approval) and [Disposable cache execution](testing.md#disposable-cache-execution) where applicable. Inspect empty, ready, held, stale, incomplete and unavailable states. Compare a single approved effect with the receipt and disk. Check cancellation, replacement after review, skip and replay. No sample command may execute.
+- [ ] **Done** All walkthrough steps use one app. Relaunch preserves the expected settings and disposable History. A changed target stays intact.
+- **Receipt** Pending QA1.
+
+### QA3 — Check appearance and the menu
+
+- [ ] **Work** Exercise QA2 in light and dark appearance inside the app. Inspect contrast, keyboard access, labels, resizing, busy states, warnings and receipts.
+- [ ] **Verify** Open the status item, scan twice in quick succession and reopen Review. Check duplicate prevention, the eligibility dot, quit and relaunch. Stale and incomplete reports must never show the dot.
+- [ ] **Done** Record observations by appearance and surface. Recheck fixes. If the driver cannot reach the local status item, leave that interaction open with exact steps for the owner.
+- **Receipt** Pending QA2.
+
+### QA4 — Upgrade and recover at the same destination
+
+- [ ] **Work** Seed the earlier installation with a synthetic folder bookmark, rules, scanner location, private schedule, receipts and spent approvals. Preserve a verified copy. Upgrade at the same test path and identity with the candidate from QA3.
+- [ ] **Verify** Reopen and check the bookmark and state. Observe one private [daily trigger](../scripts/schedule-fixture/README.md) and read-only report. Check manual scans, simulated wake and missed runs. Restore the disabled baseline and verify the temporary job is absent.
+- [ ] **Done** Rehearse a failed update separately. Reopen the previous working app and compare preserved records. Require no repeated effects, lost History or duplicate trigger. Record side-by-side checks separately.
+- **Receipt** Pending QA3.
+
+### QA5 — Hand off for manual testing
+
+- [ ] **Work** After QA4, freeze the tested revision. Provide a short walkthrough, expected results, reset instructions, observed limitations and a private launch location.
+- [ ] **Verify** Repeat the affected checks on the final build. Start a fresh walkthrough without reusing a spent approval or overwriting evidence. Confirm no test job remains active.
+- [ ] **Done** Deliver the verified app with any open owner checks clearly marked. Stop before manual QA, live changes and migration.
+- **Receipt** Pending QA4.
 
 ## Milestone B — Bring Bonsai to the Mac
 
