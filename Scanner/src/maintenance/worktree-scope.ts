@@ -21,6 +21,9 @@ export function scopeHold(tree: Worktree, project: Repository, config: Config) {
   if (config.protectedPaths.some((root) => beneath(path, root)))
     return "Protected path";
   if (tree.guarded) return "Git marks the worktree locked or prunable";
+  // Git lists an unborn branch with an all-zero object ID until its first commit.
+  if (tree.branch && tree.head && /^(?:0{40}|0{64})$/.test(tree.head))
+    return "Branch has no commits";
 }
 
 // Keep every registration for nested-checkout checks. Only the included

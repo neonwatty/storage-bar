@@ -270,3 +270,21 @@ test("a new worktree without an index holds only that registration", (t) => {
     assert.equal(row(plan, f.target).decision, "candidate");
   }
 });
+
+test("an orphan branch enters detailed inventory after its first commit", (t) => {
+  const f = fixture(t, "separate");
+  const next = join(f.env.HOME, "unborn");
+  save(f, { worktreeMode: "all", worktreeRoots: [] });
+  f.git("worktree", "add", "--detach", next);
+  f.git("-C", next, "switch", "--orphan", "new-branch");
+  for (const plan of [f.scan(), daily(f, "before-first-commit")]) {
+    assert.deepEqual(plan.issues, []);
+    held(plan, next, "Branch has no commits");
+    assert.equal(row(plan, f.target).decision, "candidate");
+  }
+  f.git("-C", next, "commit", "--allow-empty", "-m", "First commit");
+  for (const plan of [f.scan(), daily(f, "committed")]) {
+    assert.deepEqual(plan.issues, []);
+    assert.ok(row(plan, next).lastActivityAt);
+  }
+});
