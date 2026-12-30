@@ -1110,31 +1110,34 @@ Every merge below matched its reviewed tree. Counts are local passing tests on t
 
 ### QA2 — Unify the walkthrough
 
-- [ ] **Work** After QA1, connect the menu, Review, Scan Now, selection, progress, History, Settings and scheduling in one isolated application. Label simulated results and actual disposable effects.
-- [ ] **Verify** Follow [Sample approval](testing.md#sample-approval) and [Disposable cache execution](testing.md#disposable-cache-execution) where applicable. Inspect empty, ready, held, stale, incomplete and unavailable states. Compare a single approved effect with the receipt and disk. Check cancellation, replacement after review, skip and replay. No sample command may execute.
-- [ ] **Done** All walkthrough steps use one app. Relaunch preserves the expected settings and disposable History. A changed target stays intact.
-- **Receipt** [Unified walkthrough](testing.md#unified-walkthrough) in progress. In an early signed build, automation reached the receipt too late to cancel. Both backed-up outputs were removed and source files matched. With a five-second pause, cancellation left both untouched. Changing a generated file after review resulted in a hold and preserved the new contents. Repeat on the reviewed package.
+- [x] **Work** After QA1, connect the menu, Review, Scan Now, selection, progress, History, Settings and scheduling in one isolated application. Label simulated results and actual disposable effects.
+- [x] **Verify** Follow [Sample approval](testing.md#sample-approval) and [Disposable cache execution](testing.md#disposable-cache-execution) where applicable. Inspect empty, ready, held, stale, incomplete and unavailable states. Compare a single approved effect with the receipt and disk. Check cancellation, replacement after review, skip and replay. No sample command may execute.
+- [x] **Done** All walkthrough steps use one app. Relaunch preserves the expected settings and disposable History. A changed target stays intact.
+- **Receipt** [Unified walkthrough](testing.md#unified-walkthrough) verified. In an early signed build, automation reached the receipt too late to cancel. Both backed-up outputs were removed and source files matched. With a five-second pause, cancellation left both untouched. Changing a generated file after review resulted in a hold and preserved the new contents. The signed head repeated both checks. A fresh review removed only the second output. Its receipt and spent approval matched disk. The failure simulation changed neither project nor the journal. Automated tests cover replay and incomplete reports. [#43](https://github.com/neonwatty/storage-bar/pull/43) landed as `636244a` with the reviewed tree after independent review and [macOS quality](https://github.com/neonwatty/storage-bar/actions/runs/52653408289). Local checks passed 355 scanner and 196 Swift tests with no failures or skips, strict lint, Release and Periphery. The [main workflow](https://github.com/neonwatty/storage-bar/actions/runs/52654810286) is recorded in the PR receipt. Six standalone Release report cases passed separately.
 
 ### QA3 — Check appearance and the menu
 
-- [ ] **Work** Exercise QA2 in light and dark appearance inside the app. Inspect contrast, keyboard access, labels, resizing, busy states, warnings and receipts.
-- [ ] **Verify** Open the status item, scan twice in quick succession and reopen Review. Check duplicate prevention, the eligibility dot, quit and relaunch. Stale and incomplete reports must never show the dot.
-- [ ] **Done** Record observations by appearance and surface. Recheck fixes. If the driver cannot reach the local status item, leave that interaction open with exact steps for the owner.
-- **Receipt** Pending QA2.
+- [x] **Work** Exercise QA2 in light and dark appearance inside the app. Inspect contrast, keyboard access, labels, resizing, busy states, warnings and receipts.
+- [x] **Verify** Check duplicate prevention, the eligibility dot, quit and relaunch through the shared menu and tests. Stale and incomplete reports must never show the dot.
+- [ ] **Owner check** Open the physical status item, scan twice in quick succession and reopen Review. Try the narrowest window width.
+- [x] **Done** Record observations by appearance and surface. Recheck fixes. If the driver cannot reach the local status item, leave that interaction open with exact steps for the owner.
+- **Receipt** On the signed build, light Review and a dark held receipt were readable at default size. Zoom and restore preserved the receipt. Return closed it. The shared window menu opened Review, refreshed stale data and quit the app. The indicator cleared for empty, stale, offline and busy states. Tests rejected a second scan and switching sources while busy. The local driver could not target the physical status item or confirm the minimum width. The owner checks both in the [walkthrough](local-qa.md).
 
 ### QA4 — Upgrade and recover at the same destination
 
-- [ ] **Work** Seed the earlier installation with a synthetic folder bookmark, rules, scanner location, private schedule, receipts and spent approvals. Preserve a verified copy. Upgrade at the same test path and identity with the candidate from QA3.
-- [ ] **Verify** Reopen and check the bookmark and state. Observe one private [daily trigger](../scripts/schedule-fixture/README.md) and read-only report. Check manual scans, simulated wake and missed runs. Restore the disabled baseline and verify the temporary job is absent.
-- [ ] **Done** Rehearse a failed update separately. Reopen the previous working app and compare preserved records. Require no repeated effects, lost History or duplicate trigger. Record side-by-side checks separately.
-- **Receipt** Pending QA3.
+- [x] **Work** Seed the earlier installation with a synthetic folder bookmark, rules, scanner location, private schedule, receipts and spent approvals. Preserve a verified copy. Upgrade at the same test path and identity with the candidate from QA3.
+- [x] **Verify** Reopen and check the bookmark and state. Observe one private [daily trigger](../scripts/schedule-fixture/README.md) and read-only report. Check manual scans, simulated wake and missed runs. Restore the disabled baseline and verify the temporary job is absent.
+- [x] **Done** Rehearse a failed update separately. Reopen the previous working app and compare preserved records. Require no repeated effects, lost History or duplicate trigger. Record side-by-side checks separately.
+- **Receipt** Upgraded the locally signed QA app from `8b460e6` to the reviewed `b5122f6` build at the same path with the earlier identity and project binding. A mismatched registration blocked scans and retry. Restoring the original app reopened its receipt and bookmark. With the matching registration the update kept the protection rule, simulated time, bookmark, scanner, single receipt and spent approval across relaunch. A manual rescan repeated no effect. The bookmark points inside the test container. Everyday installation, production signing and external folder access remain open.
+
+**Scheduling** The sample time is a simulation. Separately, one private test job recovered from an injected replacement failure and ran once with the app closed. Its single dated report matched the empty manual inventory with zero issues. Restoring the disabled schedule recovered the original definition checksum. The test registration was absent afterward. Wake and missed runs used synthetic events.
 
 ### QA5 — Hand off for manual testing
 
-- [ ] **Work** After QA4, freeze the tested revision. Provide a short walkthrough, expected results, reset instructions, observed limitations and a private launch location.
-- [ ] **Verify** Repeat the affected checks on the final build. Start a fresh walkthrough without reusing a spent approval or overwriting evidence. Confirm no test job remains active.
-- [ ] **Done** Deliver the verified app with any open owner checks clearly marked. Stop before manual QA, live changes and migration.
-- **Receipt** Pending QA4.
+- [x] **Work** After QA4, freeze the tested revision. Provide a short walkthrough, expected results, reset instructions, observed limitations and a private launch location.
+- [x] **Verify** Repeat the affected checks on the final build. Start a fresh walkthrough without reusing a spent approval or overwriting evidence. Confirm no test job remains active.
+- [x] **Done** Deliver the verified app with any open owner checks clearly marked. Stop before manual QA, live changes and migration.
+- **Receipt** The [owner walkthrough](local-qa.md) uses a new private installation from `636244a`. Launch showed two ready items and empty History. The shared menu rescanned both projects. After quit both matched independent copies, with no receipt or spent approval. The scheduling fixture remained off. The [handoff PR](https://github.com/neonwatty/storage-bar/pull/44) tracks its own review, merge and main verification. Private paths, identity, checksums and recovery copies stay outside Git. Owner QA is next.
 
 ## Milestone B — Bring Bonsai to the Mac
 

@@ -40,6 +40,8 @@ codesign --verify --strict --deep "$app"
 
 ### Unified walkthrough
 
+For hands-on checks, follow the [manual QA guide](local-qa.md).
+
 Use **Sample Data** to simulate a ready, empty, stale or offline review. The **Menu** button uses the same actions and drive indicator as the status item. Test the actual menu bar separately. Switch between **Light** and **Dark** inside the window. Return to **Test Projects** for the two staged outputs.
 
 Check both test paths against their independent backups before confirming any removal. This build pauses five seconds before each disposable project recheck to give you time to press **Cancel**. Verify **Not run** and compare both folders. Use a fresh review to test a changed output or skip one sibling. Compare History with the exact paths, receipt and spent claim after relaunch. [QA2–QA4](remaining-plan.md#local-qa-preparation) track the signed walkthrough and upgrade results.
