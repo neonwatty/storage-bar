@@ -11,6 +11,8 @@ struct ScopeView: View {
     @State private var errorMessage: String?
     @State private var saved = false
     @State private var confirmingReload = false
+    @State private var supportsRules = false
+    @State private var generation = UUID()
     let store: ScopeStore
     private var practice: Bool { store.practice }
 
@@ -49,7 +51,7 @@ struct ScopeView: View {
                 .font(.title2.bold())
             Text(
                 practice
-                    ? "Try sample folders here. Saving affects only this practice window. Test Projects stay separate."
+                    ? "Try sample worktrees here. Your choices stay in this window and leave Test Projects unchanged."
                     : "Applies to the next Scan Now and daily scan. Saving leaves existing reports and files in place."
             )
             .foregroundStyle(.secondary)
@@ -61,38 +63,27 @@ struct ScopeView: View {
 
     private var projects: some View {
         Section {
-            ForEach(draft.repositories, id: \.path.scanPathID) { project in
-                VStack(alignment: .leading, spacing: 8) {
-                    pathRow(project.path, symbol: "folder.fill", kind: "repository") {
-                        draft.repositories.removeAll { $0.path.scanPathID == project.path.scanPathID }
+            ForEach($draft.repositories, id: \.path.scanPathID) { $project in
+                let repository = project.path
+                VStack(alignment: .leading, spacing: 10) {
+                    pathRow(repository, symbol: "folder.fill", kind: "repository") {
+                        draft.repositories.removeAll { $0.path.scanPathID == repository.scanPathID }
                     }
-                    VStack(alignment: .leading, spacing: 6) {
-                        if project.worktreeRoots.isEmpty {
-                            Text("No linked worktrees included.").foregroundStyle(.secondary)
-                        }
-                        ForEach(project.worktreeRoots, id: \.scanPathID) { root in
-                            pathRow(root, symbol: "arrow.triangle.branch", kind: "worktree folder") {
-                                guard
-                                    let index = draft.repositories.firstIndex(where: {
-                                        $0.path.scanPathID == project.path.scanPathID
-                                    })
-                                else { return }
-                                draft.repositories[index].worktreeRoots.removeAll { $0.scanPathID == root.scanPathID }
-                            }
-                        }
-                        addButton(.root(project.path))
-                    }
-                    .padding(.leading, 24)
+                    WorktreeRuleView(
+                        project: $project, store: store, protections: draft.protectedPaths + store.builtInProtections,
+                        addFolder: addButton(.root(repository)))
                 }
+                .padding(.vertical, 4)
             }
+            .id(generation)
             if draft.repositories.isEmpty { Text("No Git repositories included.").foregroundStyle(.secondary) }
             addButton(.repository)
         } header: {
             Text("Git repositories")
         } footer: {
             Text(
-                "Choose trusted repositories, then add folders containing their linked worktrees. Git "
-                    + "lists all checkouts. Only linked worktrees in the selected folders get a detailed scan."
+                "Choose trusted Git repositories. Each scan checks their current registrations. The main "
+                    + "checkout is always skipped. Inclusion in scope does not authorize cleanup."
             )
         }
     }
@@ -168,8 +159,16 @@ struct ScopeView: View {
 
     private var changed: Bool { document != nil && draft != document?.scope }
 
+    private var needsUpdate: Bool {
+        !supportsRules && draft.repositories.contains(where: \.requiresWorktreeRules)
+    }
+
     private var footer: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if needsUpdate && errorMessage == nil {
+                Text(ScopeError.scannerUpdate.localizedDescription)
+                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
             if let errorMessage {
                 Label(errorMessage, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
@@ -185,7 +184,7 @@ struct ScopeView: View {
                 Button(changed ? "Cancel" : "Close") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(practice ? "Save Practice" : "Save Scope", action: save)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!changed)
+                    .disabled(!changed || needsUpdate)
             }
         }
         .padding(16)
@@ -218,6 +217,8 @@ struct ScopeView: View {
             defer { busy = false }
             do {
                 let current = try await store.load()
+                supportsRules = await store.supportsWorktreeRules()
+                generation = UUID()
                 document = current
                 draft = current.scope
             } catch {

@@ -14,6 +14,14 @@ make check
 
 The focused check verifies formatting, lints, type-checks, builds, and runs the fixture suite. Use `npm --prefix Scanner run format` to apply formatting. The full check also verifies the Swift app.
 
+## Linked worktree scope
+
+Each repository may specify `worktreeMode` as `all`, `folders` or `selected`. Omitting the mode retains the original folder policy. In folder mode a missing `worktreeRoots` defaults to the repository directory and an empty array includes nothing. `selectedWorktrees` and `excludedWorktrees` are optional arrays of exact absolute paths. Exclusions override inclusion in all modes. The primary checkout and protected paths always stay held. See [Scan Scope](scan-scope.md#how-to-use-scan-scope) for the editor.
+
+The manual and scheduled planners discover Git registrations afresh. The configuration fingerprint tracks the rules independently of the current list. Live chat activity for the report covers the discovered linked paths that pass scope and Git guard checks. Final idle checks include the reviewed path and any private staging paths.
+
+**Release compatibility** Roll out the same scanner package to both launchers before enabling new rules. The editor checks for `worktreeScopeVersion` 1 in the package resolved from the manual launcher before saving. It cannot verify the separate live job. Confirm the scheduled launcher uses that same revision during installation. A legacy package can still read ordinary folder rules without the additional keys. Before reverting to an older scanner, restore its matching configuration. No installation or job changes are part of this feature.
+
 ## Dependency proof
 
 A fresh scan may qualify an ignored `node_modules` only when both normal idle and activity checks pass and the scanner can account for every file. The first supported layout is a standalone npm project with 1–16 direct unscoped dependencies, an npm v3 lock and tracked local `file:package.tgz` archives in the project root. The manifest, lock and archive bytes must match the Git index and HEAD. The scanner checks archive integrity, package identities, the installation marker and the entire installed tree. The archive reader accepts a bounded subset of ordinary npm pack files. It never extracts files, runs npm or executes project code.

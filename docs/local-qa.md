@@ -16,7 +16,12 @@ Allow 30–60 minutes. Open **StorageBar QA** from the private handoff. Keep it 
 
 ## Practice Scan Scope
 
-In builds with [Scan Scope](scan-scope.md), use **Scan Scope…** beside **Check Bookmark** or in **Menu**. Look for **QA Practice**. Use **Add Repository…** to add Calendar. Choose **Add Worktree Folder…** under Calendar and add Experiments. Protect Experiments, turn off Docker and choose **Save Practice**. Reopen and confirm your choices. Remove Calendar, press **Cancel**, and verify it remains when you reopen. The practice menus offer synthetic paths. These choices stay in this QA copy and leave both disposable projects and their scan rules alone.
+Open [Scan Scope…](scan-scope.md#how-to-use-scan-scope) beside **Check Bookmark** or in **Menu**. Look for **QA Practice**. The practice copy uses synthetic registrations and never queries your projects.
+
+1. In a fresh copy, Notes shows **All linked worktrees** with three discovered, two included and one protected. Press **Simulate New Worktree**. Expect four discovered and three included without changing or saving the rule.
+2. Uncheck the new path and choose **Save Practice**. Close and reopen, then simulate the same path again. It should still be excluded. Check it and save to restore the original rule. The simulation resets when the window closes.
+3. Try **Worktrees in selected folders** and **Add Worktree Folder…**. Only paths inside those folders can be checked. Try **Individual worktrees** and check just one entry. **Cancel** should discard your edits.
+4. Use **Add Repository…** to add Calendar. Confirm it starts with **All linked worktrees**. Cancel and verify the disposable test projects are unchanged.
 
 ## Reset and report
 

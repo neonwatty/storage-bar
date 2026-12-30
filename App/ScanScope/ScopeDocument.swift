@@ -79,7 +79,10 @@ struct ScopeDocument: Sendable {
     }
 
     private static func project(_ object: [String: Any]) throws -> ScanScope.Project {
-        guard Set(object.keys).isSubset(of: ["path", "publishedRef", "worktreeRoots"]),
+        let keys = ["path", "publishedRef", "worktreeRoots", "worktreeMode", "selectedWorktrees", "excludedWorktrees"]
+        guard Set(object.keys).isSubset(of: keys),
+            let name = (object["worktreeMode"] ?? "folders") as? String,
+            let mode = ScanScope.Mode(rawValue: name),
             let raw = object["path"]
         else { throw ScopeError.invalid }
         let path = try absolute(raw)
@@ -90,7 +93,10 @@ struct ScopeDocument: Sendable {
             else { throw ScopeError.invalid }
         }
         let roots = try paths(object["worktreeRoots"] ?? [path])
-        return ScanScope.Project(path: path, worktreeRoots: roots, publishedRef: reference)
+        return try ScanScope.Project(
+            path: path, worktreeRoots: roots, publishedRef: reference, worktreeMode: mode,
+            selectedWorktrees: paths(object["selectedWorktrees"] ?? []),
+            excludedWorktrees: paths(object["excludedWorktrees"] ?? []))
     }
 
     private static func absolute(_ value: Any) throws -> String {

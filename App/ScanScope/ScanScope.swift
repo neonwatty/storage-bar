@@ -6,23 +6,6 @@ extension String {
 }
 
 struct ScanScope: Equatable, Sendable {
-    struct Project: Codable, Equatable, Sendable {
-        let path: String
-        var worktreeRoots: [String]
-        let publishedRef: String?
-
-        static func == (lhs: Self, rhs: Self) -> Bool {
-            lhs.path.scanPathID == rhs.path.scanPathID && lhs.publishedRef == rhs.publishedRef
-                && lhs.worktreeRoots.map(\.scanPathID) == rhs.worktreeRoots.map(\.scanPathID)
-        }
-
-        init(path: String, worktreeRoots: [String] = [], publishedRef: String? = nil) {
-            self.path = path
-            self.worktreeRoots = worktreeRoots
-            self.publishedRef = publishedRef
-        }
-    }
-
     var repositories: [Project] = []
     var protectedPaths: [String] = []
     var orbStack = false
@@ -55,7 +38,12 @@ struct ScanScope: Equatable, Sendable {
             }
             guard !protectedPaths.contains(where: { Self.includes($0, path) }) else { throw ScopeError.overlap }
             let existing = original?.repositories.first { $0.path.scanPathID == path.scanPathID }
-            repositories.append(Project(path: path, publishedRef: existing?.publishedRef))
+            repositories.append(
+                Project(
+                    path: path, publishedRef: existing?.publishedRef, worktreeMode: existing?.worktreeMode ?? .all,
+                    selectedWorktrees: existing?.selectedWorktrees ?? [],
+                    excludedWorktrees: existing?.excludedWorktrees ?? [])
+            )
         case .root(let project):
             guard let index = repositories.firstIndex(where: { $0.path.scanPathID == project.scanPathID }) else {
                 throw ScopeError.stale
@@ -88,8 +76,12 @@ struct ScanScope: Equatable, Sendable {
 enum ScopeError: LocalizedError {
     case builtIn, invalid, invalidPath, duplicate, overlap, repository, stale, busy, unsafe, write
 
+    case scannerUpdate
+
     var errorDescription: String? {
         switch self {
+        case .scannerUpdate:
+            "Update the manual and daily scanners before saving worktree rules. Your settings are unchanged."
         case .builtIn: "That repository is inside a permanently protected folder."
         case .invalid: "The scanner settings are invalid or unsupported. Check maintenance.json and reload."
         case .invalidPath: "Choose a specific folder below the disk or home folder."

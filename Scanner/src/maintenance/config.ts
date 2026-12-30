@@ -8,6 +8,9 @@ export interface Repository {
   path: string;
   worktreeRoots: string[];
   publishedRef: string | null;
+  worktreeMode?: "all" | "folders" | "selected";
+  selectedWorktrees?: string[];
+  excludedWorktrees?: string[];
 }
 
 export interface Config {
@@ -64,7 +67,23 @@ function number(value: unknown, fallback: number, label: string): number {
 
 function repo(value: unknown): Repository {
   const input = object(value);
-  keys(input, ["path", "worktreeRoots", "publishedRef"]);
+  keys(input, [
+    "path",
+    "worktreeRoots",
+    "publishedRef",
+    "worktreeMode",
+    "selectedWorktrees",
+    "excludedWorktrees",
+  ]);
+  const { worktreeMode, selectedWorktrees, excludedWorktrees } = input;
+  if (
+    worktreeMode !== undefined &&
+    worktreeMode !== "all" &&
+    worktreeMode !== "folders" &&
+    worktreeMode !== "selected"
+  ) {
+    throw new Error("Invalid worktree mode");
+  }
   const path = absolute(input.path);
   const publishedRef = input.publishedRef ?? null;
   if (
@@ -81,6 +100,15 @@ function repo(value: unknown): Repository {
     worktreeRoots:
       input.worktreeRoots === undefined ? [path] : paths(input.worktreeRoots),
     publishedRef,
+    // Keep legacy fingerprints stable. Only saved rules enter the fingerprint,
+    // never the changing set of Git registrations discovered during a scan.
+    ...(worktreeMode === undefined ? {} : { worktreeMode }),
+    ...(selectedWorktrees === undefined
+      ? {}
+      : { selectedWorktrees: paths(selectedWorktrees) }),
+    ...(excludedWorktrees === undefined
+      ? {}
+      : { excludedWorktrees: paths(excludedWorktrees) }),
   };
 }
 

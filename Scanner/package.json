@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "Local storage inventory and report tooling for StorageBar",
   "private": true,
+  "worktreeScopeVersion": 1,
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
