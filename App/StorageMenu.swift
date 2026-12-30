@@ -14,6 +14,13 @@ struct StorageMenu: View {
                 reports: reports, title: reportActionTitle, showWindow: showWindow, scanNow: scanNow,
                 reload: reloadAction)
         }
+        #if STORAGEBAR_LOCAL_QA
+            ScanScopeButton()
+        #else
+            if workspace.allowsDailyReports && workspace.source == .reports {
+                ScanScopeButton()
+            }
+        #endif
         if workspace.routine != nil, workspace.source != .routine {
             Button("Back to Cleanup", action: returnToCleanup)
                 .disabled(workspace.active?.isBusy == true || reports.isScanning)

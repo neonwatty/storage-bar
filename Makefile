@@ -14,7 +14,7 @@ open: project
 	open $(PROJECT)
 
 format:
-	xcrun swift-format format --in-place --recursive App ScanWorker CacheWorker Scheduling scripts/schedule-fixture Tests RoutineRelease
+	xcrun swift-format format --in-place --recursive App ScopeEditor ScanWorker CacheWorker Scheduling scripts/schedule-fixture Tests RoutineRelease
 
 lint: tools
 	xcrun swiftc -swift-version 6 -warnings-as-errors -typecheck Scheduling/*.swift scripts/schedule-fixture/Driver/*.swift scripts/schedule-fixture/main.swift
@@ -22,7 +22,7 @@ lint: tools
 	bash -n scripts/stage-schedule-settings
 	bash -n scripts/stage-routine-release
 	bash -n scripts/stage-local-qa
-	xcrun swift-format lint --strict --recursive App ScanWorker CacheWorker Scheduling scripts/schedule-fixture Tests RoutineRelease
+	xcrun swift-format lint --strict --recursive App ScopeEditor ScanWorker CacheWorker Scheduling scripts/schedule-fixture Tests RoutineRelease
 	.tools/bin/swiftlint lint --strict --no-cache
 
 test: project

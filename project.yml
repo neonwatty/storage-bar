@@ -23,6 +23,12 @@ targets:
         copy:
           destination: wrapper
           subpath: Contents/XPCServices
+      - target: StorageBarScope
+        link: false
+        embed: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
       - target: StorageBarScanWorker
         link: false
         embed: true
@@ -63,6 +69,20 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: me.neonwatty.storagebar.cacheworker
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+  StorageBarScope:
+    type: application
+    platform: macOS
+    sources: [ScopeEditor, App/ScanScope, App/Reports/AccountHome.swift]
+    info:
+      path: .generated/ScopeInfo.plist
+      properties:
+        LSUIElement: true
+        NSDesktopFolderUsageDescription: Choose a trusted project or folder to include in StorageBar scans.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: me.neonwatty.storagebar.scope
         ENABLE_HARDENED_RUNTIME: YES
         SKIP_INSTALL: YES
   StorageBarScanWorker:

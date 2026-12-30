@@ -31,6 +31,7 @@ struct ReportReview: View {
                     Button("Review Cache…") { detail = .pilot }
                         .disabled(reports.isScanning)
                 }
+                ScanScopeButton()
                 Button("Try Sample", action: showSample)
             }
             .padding(16)

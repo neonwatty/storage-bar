@@ -47,6 +47,9 @@ struct StorageBarApp: App {
             sample: CleanupPreview(fixtures: Self.runner()), sampleLaunch: Self.sampleLaunch)
     #endif
     @State private var reports = LiveStorageReports()
+    #if STORAGEBAR_LOCAL_QA
+        @AppStorage("qaAppearance") private var appearance = QAAppearance.system
+    #endif
 
     var body: some Scene {
         MenuBarExtra {
@@ -71,6 +74,18 @@ struct StorageBarApp: App {
             .defaultSize(width: 520, height: 470)
         #endif
         .defaultLaunchBehavior(.presented)
+        #if STORAGEBAR_LOCAL_QA
+            Window("Scan Scope", id: "scope") {
+                ScopeView(
+                    store: ScopeStore(
+                        home: URL.applicationSupportDirectory.appending(component: "ScopePractice"),
+                        practice: true)
+                )
+                .preferredColorScheme(appearance.scheme)
+            }
+            .defaultSize(width: 630, height: 660)
+            .defaultLaunchBehavior(.suppressed)
+        #endif
     }
 
     private var indicator: MenuBarIndicator {
