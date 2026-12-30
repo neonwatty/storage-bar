@@ -61,20 +61,23 @@ struct ScopeView: View {
 
     private var projects: some View {
         Section {
-            ForEach(draft.repositories, id: \.path) { project in
+            ForEach(draft.repositories, id: \.path.scanPathID) { project in
                 VStack(alignment: .leading, spacing: 8) {
                     pathRow(project.path, symbol: "folder.fill", kind: "repository") {
-                        draft.repositories.removeAll { $0.path == project.path }
+                        draft.repositories.removeAll { $0.path.scanPathID == project.path.scanPathID }
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         if project.worktreeRoots.isEmpty {
                             Text("No linked worktrees included.").foregroundStyle(.secondary)
                         }
-                        ForEach(project.worktreeRoots, id: \.self) { root in
+                        ForEach(project.worktreeRoots, id: \.scanPathID) { root in
                             pathRow(root, symbol: "arrow.triangle.branch", kind: "worktree folder") {
-                                guard let index = draft.repositories.firstIndex(where: { $0.path == project.path })
+                                guard
+                                    let index = draft.repositories.firstIndex(where: {
+                                        $0.path.scanPathID == project.path.scanPathID
+                                    })
                                 else { return }
-                                draft.repositories[index].worktreeRoots.removeAll { $0 == root }
+                                draft.repositories[index].worktreeRoots.removeAll { $0.scanPathID == root.scanPathID }
                             }
                         }
                         addButton(.root(project.path))
@@ -96,8 +99,10 @@ struct ScopeView: View {
 
     private var exclusions: some View {
         Section {
-            ForEach(draft.protectedPaths, id: \.self) { path in
-                pathRow(path, symbol: "shield", kind: "protection") { draft.protectedPaths.removeAll { $0 == path } }
+            ForEach(draft.protectedPaths, id: \.scanPathID) { path in
+                pathRow(path, symbol: "shield", kind: "protection") {
+                    draft.protectedPaths.removeAll { $0.scanPathID == path.scanPathID }
+                }
             }
             addButton(.protection)
         } header: {

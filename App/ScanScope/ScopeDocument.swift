@@ -10,7 +10,7 @@ struct ScopeDocument: Sendable {
         let object = try Self.object(source)
         guard let projects = object["repositories"] as? [[String: Any]] else { throw ScopeError.invalid }
         let repositories = try projects.map(Self.project)
-        guard Set(repositories.map(\.path)).count == repositories.count else { throw ScopeError.invalid }
+        guard Set(repositories.map(\.path.scanPathID)).count == repositories.count else { throw ScopeError.invalid }
         let protections = try Self.paths(object["protectedPaths"] is NSNull ? [] : object["protectedPaths"] ?? [])
         let docker = object["orbStack"] ?? true
         guard let enabled = docker as? Bool, CFGetTypeID(docker as CFTypeRef) == CFBooleanGetTypeID() else {
@@ -102,7 +102,7 @@ struct ScopeDocument: Sendable {
 
     private static func paths(_ value: Any) throws -> [String] {
         guard let values = value as? [String] else { throw ScopeError.invalid }
-        var seen = Set<String>()
-        return try values.map { try absolute($0) }.filter { seen.insert($0).inserted }
+        var seen = Set<Data>()
+        return try values.map { try absolute($0) }.filter { seen.insert($0.scanPathID).inserted }
     }
 }

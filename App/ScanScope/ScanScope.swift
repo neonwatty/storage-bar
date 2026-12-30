@@ -1,10 +1,20 @@
 import Foundation
 
+extension String {
+    // Match the scanner's exact path comparisons, including distinct Unicode spellings.
+    var scanPathID: Data { Data(utf8) }
+}
+
 struct ScanScope: Equatable, Sendable {
     struct Project: Codable, Equatable, Sendable {
         let path: String
         var worktreeRoots: [String]
         let publishedRef: String?
+
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.path.scanPathID == rhs.path.scanPathID && lhs.publishedRef == rhs.publishedRef
+                && lhs.worktreeRoots.map(\.scanPathID) == rhs.worktreeRoots.map(\.scanPathID)
+        }
 
         init(path: String, worktreeRoots: [String] = [], publishedRef: String? = nil) {
             self.path = path
@@ -16,6 +26,11 @@ struct ScanScope: Equatable, Sendable {
     var repositories: [Project] = []
     var protectedPaths: [String] = []
     var orbStack = false
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.repositories == rhs.repositories && lhs.orbStack == rhs.orbStack
+            && lhs.protectedPaths.map(\.scanPathID) == rhs.protectedPaths.map(\.scanPathID)
+    }
 
     enum Selection: Equatable, Sendable {
         case repository
@@ -35,23 +50,31 @@ struct ScanScope: Equatable, Sendable {
         guard Self.valid(path) else { throw ScopeError.invalidPath }
         switch selection {
         case .repository:
-            guard !repositories.contains(where: { $0.path == path }) else { throw ScopeError.duplicate }
+            guard !repositories.contains(where: { $0.path.scanPathID == path.scanPathID }) else {
+                throw ScopeError.duplicate
+            }
             guard !protectedPaths.contains(where: { Self.includes($0, path) }) else { throw ScopeError.overlap }
-            let existing = original?.repositories.first { $0.path == path }
+            let existing = original?.repositories.first { $0.path.scanPathID == path.scanPathID }
             repositories.append(Project(path: path, publishedRef: existing?.publishedRef))
         case .root(let project):
-            guard let index = repositories.firstIndex(where: { $0.path == project }) else { throw ScopeError.stale }
-            guard !repositories[index].worktreeRoots.contains(path) else { throw ScopeError.duplicate }
+            guard let index = repositories.firstIndex(where: { $0.path.scanPathID == project.scanPathID }) else {
+                throw ScopeError.stale
+            }
+            guard !repositories[index].worktreeRoots.contains(where: { $0.scanPathID == path.scanPathID }) else {
+                throw ScopeError.duplicate
+            }
             repositories[index].worktreeRoots.append(path)
         case .protection:
-            guard !protectedPaths.contains(path) else { throw ScopeError.duplicate }
+            guard !protectedPaths.contains(where: { $0.scanPathID == path.scanPathID }) else {
+                throw ScopeError.duplicate
+            }
             guard !repositories.contains(where: { Self.includes(path, $0.path) }) else { throw ScopeError.overlap }
             protectedPaths.append(path)
         }
     }
 
     static func includes(_ folder: String, _ path: String) -> Bool {
-        folder == "/" || path == folder || path.hasPrefix(folder + "/")
+        folder == "/" || path.scanPathID == folder.scanPathID || path.utf8.starts(with: (folder + "/").utf8)
     }
 
     static func valid(_ path: String) -> Bool {

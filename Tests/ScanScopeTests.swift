@@ -82,6 +82,29 @@ struct ScanScopeTests {
         #expect(saved.scope.repositories.first?.publishedRef == "refs/remotes/origin/main")
     }
 
+    @Test func distinctUnicodeSpellingsRetainBothProtectionsAndRoots() throws {
+        let first = "/Demo/Caf\u{00e9}"
+        let second = "/Demo/Cafe\u{0301}"
+        let source = """
+            {"repositories":[{"path":"/Demo/Notes","worktreeRoots":["\(first)","\(second)"]}],
+             "protectedPaths":["\(first)","\(second)"]}
+            """
+        let current = try ScopeDocument(Data(source.utf8))
+        var draft = current.scope
+        draft.orbStack.toggle()
+        let result = try current.changing(to: draft)
+        let data = try #require(JSONSerialization.jsonObject(with: result.source) as? [String: Any])
+        let protections = try #require(data["protectedPaths"] as? [String])
+        let paths = [Data(first.utf8), Data(second.utf8)]
+        #expect(protections.map { Data($0.utf8) } == paths)
+        #expect(result.scope.repositories.first?.worktreeRoots.map { Data($0.utf8) } == paths)
+        #expect(!ScanScope.includes(first, second + "/branch"))
+        var alternate = ScanScope(protectedPaths: [first])
+        #expect(alternate != ScanScope(protectedPaths: [second]))
+        try alternate.add(second, to: .protection)
+        #expect(alternate.protectedPaths.count == 2)
+    }
+
     @Test func acceptsScannerFolderSpellings() throws {
         let source = """
             {"repositories":[{"path":"/Demo/Notes/","worktreeRoots":["/Demo//Branches/","/Demo/Branches"]}],
