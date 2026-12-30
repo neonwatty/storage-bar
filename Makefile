@@ -1,4 +1,4 @@
-.PHONY: tools project open format lint test release routine-release dead-code scanner-check check
+.PHONY: tools project open format lint test release routine-release report-test dead-code scanner-check check
 .NOTPARALLEL:
 
 PROJECT := StorageBar.xcodeproj
@@ -34,6 +34,10 @@ routine-release: project
 	xcodebuild -quiet -project $(PROJECT) -scheme StorageBarRoutine -destination 'platform=macOS,arch=$(shell uname -m)' \
 		-configuration Release -derivedDataPath .build/routine COMPILER_INDEX_STORE_ENABLE=YES clean build
 
+report-test: project
+	xcodebuild -quiet -project $(PROJECT) -scheme StorageBarReportTests -destination 'platform=macOS,arch=$(shell uname -m)' \
+		-configuration Release -derivedDataPath .build/reports test
+
 dead-code: release routine-release
 	.tools/bin/periphery scan --project $(PROJECT) --schemes StorageBar StorageBarRoutine --exclude-tests --skip-build \
 		--index-store-path .build/release/Index.noindex/DataStore .build/routine/Index.noindex/DataStore \
@@ -42,4 +46,4 @@ dead-code: release routine-release
 scanner-check:
 	npm --prefix Scanner run check
 
-check: scanner-check lint test dead-code
+check: scanner-check lint test report-test dead-code

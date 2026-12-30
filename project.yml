@@ -171,7 +171,32 @@ targets:
       - *reportEntry
       - *reportError
       - *cleanupItem
+  StorageBarReportTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - Tests/DailyStorageReportTests.swift
+      - Tests/ReportSnapshotTests.swift
+      - *dailyReport
+      - *reportEntry
+      - *reportError
+      - *cleanupItem
+      - App/Reports/ReportFolder.swift
+      - App/Reports/ReportSnapshot.swift
+      - App/Reports/ManualScanStatus.swift
+      - App/Reports/ScanPaths.swift
+      - App/Reports/AccountHome.swift
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) STORAGEBAR_REPORT_TESTS"
 schemes:
+  StorageBarReportTests:
+    build:
+      targets:
+        StorageBarReportTests: [test]
+    test:
+      config: Release
+      targets: [StorageBarReportTests]
   StorageBarRoutine:
     build:
       targets:

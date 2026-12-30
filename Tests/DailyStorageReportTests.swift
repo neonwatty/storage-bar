@@ -1,7 +1,9 @@
 import Foundation
 import Testing
 
-@testable import StorageBar
+#if !STORAGEBAR_REPORT_TESTS
+    @testable import StorageBar
+#endif
 
 struct DailyStorageReportTests {
     private let reportJSON = """
